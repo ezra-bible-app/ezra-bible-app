@@ -17,9 +17,11 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 const eventController = require('./event_controller.js');
+const Hammer = require('../../../lib/hammerjs/hammer.js');
 
 /**
  * The MobileTabMenuController handles the fullscreen tab menu for mobile devices.
+ * Swiping the verse-list menu left or right selects the adjacent tab in that direction.
  * 
  * @category Controller
  */
@@ -29,6 +31,7 @@ class MobileTabController {
     this.mobileTabTiles = null;
     this.mobileTabMenuCloseButton = null;
     this.tabButtons = [];
+    this.swipeMenus = new Map();
     this.isInitialized = false;
   }
 
@@ -96,8 +99,39 @@ class MobileTabController {
       button.style.display = 'flex';
       this.tabButtons.push(button);
     });
-    
+
+    const menus = document.querySelectorAll('#verse-list-tabs .verse-list-menu');
+    this.swipeMenus.forEach((hammer, menu) => {
+      if (!document.getElementById('verse-list-tabs').contains(menu)) {
+        hammer.destroy();
+        this.swipeMenus.delete(menu);
+      }
+    });
+
+    menus.forEach(menu => {
+      if (this.swipeMenus.has(menu)) {
+        return;
+      }
+
+      const hammer = new Hammer(menu, {
+        recognizers: [
+          [Hammer.Swipe, { direction: Hammer.DIRECTION_HORIZONTAL }],
+        ]
+      });
+      hammer.on('swipeleft', () => this.selectAdjacentTab(-1));
+      hammer.on('swiperight', () => this.selectAdjacentTab(1));
+      this.swipeMenus.set(menu, hammer);
+    });
+
     this.updateTabCountBadges();
+  }
+
+  selectAdjacentTab(offset) {
+    const tabController = app_controller.tab_controller;
+    const index = tabController.getSelectedTabIndex() + offset;
+    if (index >= 0 && index < tabController.getTabCount()) {
+      tabController.tabs.tabs('select', index);
+    }
   }
 
   showMobileTabMenu() {
