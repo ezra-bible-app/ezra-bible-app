@@ -123,7 +123,9 @@ class OptionsMenu {
     this._bookChapterNavOption = this.initConfigOption('showBookChapterNavigationOption', () => { this.showOrHideBookChapterNavigationBasedOnOption(); }, bookChapterNavDefault);
     this._headerNavOption = this.initConfigOption('showHeaderNavigationOption', () => { this.showOrHideHeaderNavigationBasedOnOption(); });
     this._tabSearchOption = this.initConfigOption('showTabSearchOption', () => { this.showOrHideTabSearchFormBasedOnOption(undefined, true); });
-    this._bookMenuInEmptyTabsOption = this.initConfigOption('showBookMenuInEmptyTabsOption', () => {});
+    this._bookMenuInEmptyTabsOption = this.initConfigOption('showBookMenuInEmptyTabsOption', async () => {
+      await app_controller.book_selection_menu.refreshInlineMenus();
+    });
     this._verseListNewTabOption = this.initConfigOption('openVerseListsInNewTabOption', () => {}, openVerseListsInNewTabByDefault);
     this._userDataIndicatorOption = this.initConfigOption('showUserDataIndicatorOption', () => { this.showOrHideUserDataIndicatorsBasedOnOption(); }, userDataIndicatorDefault);
     this._tagsOption = this.initConfigOption('showTagsOption', () => { this.showOrHideVerseTagsBasedOnOption(); });
@@ -156,10 +158,13 @@ class OptionsMenu {
     });
 
     eventController.subscribe('on-tab-selected', async (tabIndex) => {
+      // The refresh below is throttled, so the navigation pane visibility must be applied separately
+      this.showOrHideBookChapterNavigationBasedOnOption(tabIndex);
       await this.refreshViewBasedOnOptions(tabIndex);
     });
 
     eventController.subscribe('on-tab-added', async (tabIndex) => {
+      this.showOrHideBookChapterNavigationBasedOnOption(tabIndex);
       await this.refreshViewBasedOnOptions(tabIndex);
 
       this.initCurrentOptionsMenu(tabIndex);

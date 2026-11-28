@@ -31,6 +31,8 @@ class BookSelectionMenu {
     this.init_completed = false;
     this.recentPassagesKey = 'recentPassages';
     this.chapterMenuOpenedFromBookMenu = false;
+    this.inlineMenuVersion = 0;
+    this.inlineMenuRevision = 0;
 
     eventController.subscribe('on-startup-completed', async () => {
       await this.init();
@@ -118,10 +120,11 @@ class BookSelectionMenu {
     this.subscribeForEvents();
     await this.renderRecentPassages(); // Render recent passages on initialization
     this.init_completed = true;
+    await this.refreshInlineMenus();
   }
 
-  initLinks() {
-    var menu = $('#app-container').find('#book-selection-menu-book-list');
+  initLinks(menuElement=this.getBookSelectionMenuList(), targetTab=null, inlineMenu=null) {
+    var menu = $(menuElement);
     var links = menu.find('a');
 
     for (var i = 0; i < links.length; i++) {
@@ -135,7 +138,7 @@ class BookSelectionMenu {
         var current_book_title = $(event.target).html();
         var current_reference_book_title = $(event.target).attr('book-name');
 
-        this.selectBibleBook(current_link_href, current_book_title, current_reference_book_title);
+        this.selectBibleBook(current_link_href, current_book_title, current_reference_book_title, null, true, targetTab, inlineMenu);
       });
     }
   }
@@ -143,6 +146,7 @@ class BookSelectionMenu {
   subscribeForEvents() {
     eventController.subscribe('on-translation1-changed', async () => {
       await this.syncCurrentBookMenuState();
+      await this.refreshInlineMenus();
     });
 
     eventController.subscribe('on-translation-added', async (moduleCode) => {
@@ -151,6 +155,7 @@ class BookSelectionMenu {
       if (bibleModules.length == 1) { // First Bible module added. In this case we need to update the book list
         await this.syncCurrentBookMenuState(undefined, moduleCode);
       }
+      await this.refreshInlineMenus();
     });
 
     eventController.subscribe('on-tab-selected', async (tabIndex) => {
@@ -162,17 +167,91 @@ class BookSelectionMenu {
       }
 
       await this.syncCurrentBookMenuState(tabIndex);
+      await this.refreshInlineMenus();
     });
 
     eventController.subscribe('on-tab-added', async () => {
       this.clearSelectedBookInMenu();
+      await this.refreshInlineMenus();
     });
 
     eventController.subscribe('on-locale-changed', async () => {
       await this.localizeBookSelectionMenu();
       await this.syncCurrentBookMenuState();
       await this.renderRecentPassages();
+      await this.refreshInlineMenus(true);
     });
+
+    eventController.subscribeMultiple(['on-tab-controller-loaded', 'on-tab-removed', 'on-translation-removed', 'on-all-translations-removed', 'on-bible-text-loaded'], async () => {
+      await this.refreshInlineMenus();
+    });
+  }
+
+  async refreshInlineMenus(rebuild=false) {
+    if (!this.init_completed) {
+      return;
+    }
+
+    const version = ++this.inlineMenuVersion;
+    if (rebuild) {
+      this.inlineMenuRevision++;
+    }
+    const revision = this.inlineMenuRevision;
+    const tabs = app_controller.tab_controller.getAllTabs();
+    const enabled = app_controller.optionsMenu._bookMenuInEmptyTabsOption.isChecked;
+
+    for (const tab of tabs) {
+      const tabElement = document.getElementById(tab.elementId);
+      const container = tabElement && tabElement.querySelector('.inline-book-menu');
+      if (!container) {
+        continue;
+      }
+
+      const translationId = tab.getBibleTranslationId();
+      if (!enabled || tab.getTextType() != null || !translationId) {
+        container.style.display = 'none';
+        container.classList.remove('select-chapter');
+        container.replaceChildren();
+        delete container.translationId;
+        delete container.menuRevision;
+        continue;
+      }
+
+      if (container.menuRevision === revision && container.translationId === translationId && container.childElementCount > 0) {
+        container.style.display = '';
+        continue;
+      }
+
+      container.style.display = 'none';
+      container.classList.remove('select-chapter');
+      const list = this.getBookSelectionMenuList().cloneNode(true);
+      list.removeAttribute('id');
+      list.className = 'inline-book-list';
+      const backButton = list.querySelector('#bookMenuBackButton');
+      if (backButton) {
+        backButton.parentElement.remove();
+      }
+      this.sanitizeBookSelectionMenuState(list);
+      await this.updateAvailableBooksForList(list, translationId);
+      if (version !== this.inlineMenuVersion) {
+        return;
+      }
+
+      const chapterList = document.createElement('div');
+      chapterList.className = 'inline-book-chapters';
+      this.initLinks(list, tab, container);
+      await this.renderRecentPassages(list, tab, container);
+      if (version !== this.inlineMenuVersion || !container.isConnected ||
+          !app_controller.tab_controller.getAllTabs().includes(tab) ||
+          tab.getTextType() != null || tab.getBibleTranslationId() !== translationId ||
+          !app_controller.optionsMenu._bookMenuInEmptyTabsOption.isChecked) {
+        return;
+      }
+      container.replaceChildren(list, chapterList);
+      container.translationId = translationId;
+      container.menuRevision = revision;
+      container.style.display = '';
+    }
   }
 
   async localizeBookSelectionMenu() {
@@ -227,78 +306,108 @@ class BookSelectionMenu {
         currentBibleTranslationId = moduleCode;
       }
 
-      var moduleHasApocryphalBooks = await swordModuleHelper.moduleHasApocryphalBooks(currentBibleTranslationId);
+      await this.updateAvailableBooksForList(this.getBookSelectionMenuList(), currentBibleTranslationId);
+    }
+  }
 
-      if (currentBibleTranslationId != null) {
-        const books = await ipcNsi.getBookList(currentBibleTranslationId);
-        let bookLinks = document.getElementById('book-selection-menu-book-list').querySelectorAll('li');
+  async updateAvailableBooksForList(menuBookList, currentBibleTranslationId) {
+    var moduleHasApocryphalBooks = await swordModuleHelper.moduleHasApocryphalBooks(currentBibleTranslationId);
 
-        for (let i = 0; i < bookLinks.length; i++) {
-          let currentBookLink = bookLinks[i];
+    if (currentBibleTranslationId != null) {
+      const books = await ipcNsi.getBookList(currentBibleTranslationId);
+      let bookLinks = menuBookList.querySelectorAll('li');
 
-          if (currentBookLink.getAttribute('class') != null) {
-            let currentBook = currentBookLink.getAttribute('class').split(' ')[0];
-            let currentBookId = currentBook.split('-')[1];
+      for (let i = 0; i < bookLinks.length; i++) {
+        let currentBookLink = bookLinks[i];
 
-            if (books.includes(currentBookId)) {
-              currentBookLink.classList.remove('book-unavailable');
-              currentBookLink.classList.add('book-available');
-            } else {
-              currentBookLink.classList.add('book-unavailable');
-              currentBookLink.classList.remove('book-available');
-            }
+        if (currentBookLink.getAttribute('class') != null) {
+          let currentBook = currentBookLink.getAttribute('class').split(' ')[0];
+          let currentBookId = currentBook.split('-')[1];
+
+          if (books.includes(currentBookId)) {
+            currentBookLink.classList.remove('book-unavailable');
+            currentBookLink.classList.add('book-available');
+          } else {
+            currentBookLink.classList.add('book-unavailable');
+            currentBookLink.classList.remove('book-available');
           }
         }
       }
+    }
 
-      let apocryphalBookList = document.getElementsByClassName('apocryphal-books')[0];
+    let apocryphalBookList = menuBookList.querySelector('.apocryphal-books');
 
-      if (apocryphalBookList != null) {
-        if (moduleHasApocryphalBooks) {
-          apocryphalBookList.style.display = '';
-        } else {
-          apocryphalBookList.style.display = 'none';
-        }
+    if (apocryphalBookList != null) {
+      if (moduleHasApocryphalBooks) {
+        apocryphalBookList.style.display = '';
+      } else {
+        apocryphalBookList.style.display = 'none';
       }
     }
   }
 
+  isInTabMenuValid(targetTab, inlineMenu, translationId) {
+    return inlineMenu && inlineMenu.isConnected &&
+      app_controller.optionsMenu._bookMenuInEmptyTabsOption.isChecked &&
+      app_controller.tab_controller.getTab() === targetTab &&
+      targetTab.getTextType() == null &&
+      targetTab.getBibleTranslationId() === translationId;
+  }
+
   /**
    * Selects a Bible book and optionally a chapter.
-   * 
+   *
    * @param {string} bookCode - The short code of the book (e.g., "Gen" for Genesis).
    * @param {string} bookTitle - The localized title of the book.
    * @param {string} referenceBookTitle - The reference title of the book.
-   * @param {number|null} currentChapter - The chapter to load (default is null, which loads the first chapter).
-   * @param {boolean} interactive - Whether the selection is interactive (default is true).
+   * @param {number|null} currentChapter - The chapter to load (default is null).
+   * @param {boolean} interactive - Whether the selection is interactive.
+   * @param {Tab|null} targetTab - The originating tab for an inline menu.
+   * @param {HTMLElement|null} inlineMenu - The originating inline menu.
    * @returns {Promise<void>}
    */
-  async selectBibleBook(bookCode, bookTitle, referenceBookTitle, currentChapter = null, interactive=true) {
-    const tab = app_controller.tab_controller.getTab();
-    this.currentBibleTranslationId = tab.getBibleTranslationId();
-    this.currentSecondBibleTranslationId = tab.getSecondBibleTranslationId();
+  async selectBibleBook(bookCode, bookTitle, referenceBookTitle, currentChapter = null, interactive=true, targetTab=null, inlineMenu=null) {
+    const tab = targetTab || app_controller.tab_controller.getTab();
+    const translationId = tab.getBibleTranslationId();
+    const secondTranslationId = tab.getSecondBibleTranslationId();
+    if (targetTab && !this.isInTabMenuValid(targetTab, inlineMenu, translationId)) {
+      return;
+    }
+    if (!targetTab) {
+      this.currentBibleTranslationId = translationId;
+      this.currentSecondBibleTranslationId = secondTranslationId;
+    }
 
-    if (this.currentBibleTranslationId == null || this.currentBibleTranslationId == undefined) {
+    if (translationId == null) {
       return;
     }
 
     if (window.Sentry != null) {
       Sentry.addBreadcrumb({
         category: "app",
-        message: `Selected book ${bookCode} using translation ${this.currentBibleTranslationId}`,
+        message: `Selected book ${bookCode} using translation ${translationId}`,
         level: "info",
       });
     }
 
-    var books = await ipcNsi.getBookList(this.currentBibleTranslationId);
+    var books = await ipcNsi.getBookList(translationId);
     if (!books.includes(bookCode)) {
       return;
     }
 
     const selectChapterBeforeLoading = app_controller.optionsMenu._selectChapterBeforeLoadingOption;
-    const bookChapterCount = await ipcNsi.getBookChapterCount(this.currentBibleTranslationId, bookCode);
+    const bookChapterCount = await ipcNsi.getBookChapterCount(translationId, bookCode);
+    if (targetTab && !this.isInTabMenuValid(targetTab, inlineMenu, translationId)) {
+      return;
+    }
 
     if ((selectChapterBeforeLoading.isChecked || currentChapter != null) && bookChapterCount > 1 && interactive) {
+      if (targetTab) {
+        await this.loadChapterList(bookChapterCount, currentChapter, inlineMenu, targetTab, {
+          bookCode, bookTitle, referenceBookTitle, translationId, secondTranslationId
+        });
+        return;
+      }
       const bookMenu = document.getElementById('book-selection-menu');
       bookMenu.classList.add('select-chapter');
 
@@ -312,53 +421,66 @@ class BookSelectionMenu {
       await this.loadChapterList(bookChapterCount, currentChapter);
     } else {
       const instantLoad = await app_controller.translation_controller.isInstantLoadingBook(
-        this.currentBibleTranslationId,
-        this.currentSecondBibleTranslationId,
+        translationId,
+        secondTranslationId,
         bookCode
       );
 
+      if (targetTab && !this.isInTabMenuValid(targetTab, inlineMenu, translationId)) {
+        return;
+      }
       const chapterToLoad = currentChapter || 1; // Use the selected chapter or default to 1
-      app_controller.text_controller.loadBook(
+      const loaded = await app_controller.text_controller.loadBook(
         bookCode,
         bookTitle,
         referenceBookTitle,
         instantLoad,
-        chapterToLoad
+        chapterToLoad,
+        false,
+        targetTab,
+        inlineMenu
       );
 
       // Update recent passages with the correct chapter
-      await this.updateRecentPassages(bookCode, chapterToLoad);
+      if (loaded !== false) {
+        await this.updateRecentPassages(bookCode, chapterToLoad);
+      }
     }
   }
 
-  async loadChapterList(bookChapterCount, currentChapter=null) {
-    var menuChapterList = document.getElementById('book-selection-menu-chapter-list');
+  async loadChapterList(bookChapterCount, currentChapter=null, inlineMenu=null, targetTab=null, details=null) {
+    var menuChapterList = inlineMenu ? inlineMenu.querySelector('.inline-book-chapters') : document.getElementById('book-selection-menu-chapter-list');
+    const bookTitle = details ? details.bookTitle : this.currentBookTitle;
+    if (inlineMenu) {
+      inlineMenu.classList.add('select-chapter');
+    }
     menuChapterList.innerHTML = `
       <div class="mobileButtonNavigation" style="margin-top: 1em; justify-content: center;">
-        <button id="chapterMenuBackButton" class="button" style="font-size: 0.9em">
+        <button ${inlineMenu ? '' : 'id="chapterMenuBackButton"'} class="chapter-menu-back-button button" style="font-size: 0.9em">
           <i class="fas fa-angles-left"></i>
           <span i18n="general.back"></span>
         </button>
       </div>
 
-      <h2>${this.currentBookTitle}</h2>
-      <div id='chapter-list-chapters'></div>
+      <h2></h2>
+      <div class="chapter-list-chapters" ${inlineMenu ? '' : 'id="chapter-list-chapters"'}></div>
     `;
+    menuChapterList.querySelector('h2').textContent = bookTitle;
 
     $(menuChapterList).localize();
 
-    var chapters = menuChapterList.querySelector('#chapter-list-chapters');
+    var chapters = menuChapterList.querySelector('.chapter-list-chapters');
 
     // Handle back button: close chapter list and optionally reopen book menu
-    var chapterMenuBackButton = document.getElementById('chapterMenuBackButton');
+    var chapterMenuBackButton = menuChapterList.querySelector('.chapter-menu-back-button');
     chapterMenuBackButton.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
 
-      var bookMenu = document.getElementById('book-selection-menu');
+      var bookMenu = inlineMenu || document.getElementById('book-selection-menu');
       bookMenu.classList.remove('select-chapter');
 
-      if (!this.chapterMenuOpenedFromBookMenu) {
+      if (!inlineMenu && !this.chapterMenuOpenedFromBookMenu) {
         // Close book menu completely
         this.hideBookMenu(true);
       }
@@ -380,17 +502,29 @@ class BookSelectionMenu {
         event.stopPropagation();
 
         const selectedChapter = parseInt(event.target.getAttribute('href'));
-        const instantLoad = await app_controller.translation_controller.isInstantLoadingBook(this.currentBibleTranslationId, this.currentSecondBibleTranslationId, this.currentBookCode);
+        const translationId = details ? details.translationId : this.currentBibleTranslationId;
+        const secondTranslationId = details ? details.secondTranslationId : this.currentSecondBibleTranslationId;
+        const bookCode = details ? details.bookCode : this.currentBookCode;
+        const instantLoad = await app_controller.translation_controller.isInstantLoadingBook(translationId, secondTranslationId, bookCode);
 
-        app_controller.text_controller.loadBook(this.currentBookCode,
-                                                this.currentBookTitle,
-                                                this.currentReferenceBookTitle,
-                                                instantLoad,
-                                                selectedChapter,
-                                                true); // explicitChapterNavigation = true
+        if (targetTab && !this.isInTabMenuValid(targetTab, inlineMenu, translationId)) {
+          return;
+        }
+        const loaded = await app_controller.text_controller.loadBook(
+          bookCode,
+          details ? details.bookTitle : this.currentBookTitle,
+          details ? details.referenceBookTitle : this.currentReferenceBookTitle,
+          instantLoad,
+          selectedChapter,
+          true,
+          targetTab,
+          inlineMenu
+        );
 
         // Update recent passages with the correct chapter
-        await this.updateRecentPassages(this.currentBookCode, selectedChapter);
+        if (loaded !== false) {
+          await this.updateRecentPassages(bookCode, selectedChapter);
+        }
       });
     }
   }
@@ -491,10 +625,10 @@ class BookSelectionMenu {
     return localizedBookNames;
   }
 
-  async renderRecentPassages() {
+  async renderRecentPassages(menuBookList=this.getBookSelectionMenuList(), targetTab=null, inlineMenu=null) {
     const recentPassages = await ipcSettings.get(this.recentPassagesKey, []);
-    const recentPassagesContainer = document.querySelector('.recently-opened-passages ul');
-    const recentPassagesSection = document.querySelector('.recently-opened-passages');
+    const recentPassagesContainer = menuBookList.querySelector('.recently-opened-passages ul');
+    const recentPassagesSection = menuBookList.querySelector('.recently-opened-passages');
 
     if (recentPassagesSection == null || recentPassagesContainer == null) {
       console.warn('Could not render recent passages: section markup is unavailable.');
@@ -531,7 +665,7 @@ class BookSelectionMenu {
       listItem.addEventListener('click', async () => {
         let bookLongTitle = await ipcDb.getBookLongTitle(bookCode);
         let bookTitleTranslation = await ipcDb.getBookTitleTranslation(bookCode);
-        this.selectBibleBook(bookCode, bookTitleTranslation, bookLongTitle, chapter ? parseInt(chapter) : null, false);
+        this.selectBibleBook(bookCode, bookTitleTranslation, bookLongTitle, chapter ? parseInt(chapter) : null, false, targetTab, inlineMenu);
       });
 
       recentPassagesContainer.appendChild(listItem);
@@ -557,6 +691,7 @@ class BookSelectionMenu {
 
     // Re-render the recent passages
     await this.renderRecentPassages();
+    await this.refreshInlineMenus(true);
   }
 }
 

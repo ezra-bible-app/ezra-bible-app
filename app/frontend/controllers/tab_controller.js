@@ -820,6 +820,8 @@ class TabController {
       tab.setTagIdList("");
       tab.setXrefs(null);
       tab.setReferenceVerseElementId(null);
+      tab.setSearchTerm(null);
+      tab.setTextType(null);
     }
 
     this.setCurrentTabBook(null, "", "", null);
