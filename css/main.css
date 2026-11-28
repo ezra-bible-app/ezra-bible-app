@@ -1281,7 +1281,7 @@ main.content {
   padding: 0 0.8em;
 }
 
-.verse-list-menu .fg-button:not(.tab-button) {
+.verse-list-menu .fg-button:not(.tab-button):not(.mobile-add-tab-button) {
   display: flex;
 }
 
