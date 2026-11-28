@@ -1,0 +1,574 @@
+/* This file is part of Ezra Bible App.
+
+   Copyright (C) 2019 - 2026 Ezra Bible App Development Team <contact@ezrabibleapp.net>
+
+   Ezra Bible App is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 2 of the License, or
+   (at your option) any later version.
+
+   Ezra Bible App is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with Ezra Bible App. See the file LICENSE.
+   If not, see <http://www.gnu.org/licenses/>. */
+
+#book-selection-menu {
+  width: 55em;
+  margin-right: 2em;
+  font-size: 0.9em;
+}
+
+.book-selection-menu-nav-content {
+  display: flex;
+}
+
+.inline-book-menu {
+  padding: 0.5em;
+  max-width: 55em;
+}
+
+.inline-book-list .book-selection-menu-nav-content {
+  display: block;
+}
+
+.inline-book-list .recently-opened-passages {
+  box-sizing: border-box;
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.inline-book-list .recently-opened-passages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.inline-book-list .recently-opened-passages li {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.inline-book-list .book-list-column {
+  min-width: 0;
+}
+
+.inline-book-list .apocryphal-books,
+.inline-book-list .ot-nt-divider {
+  border-left: none;
+  border-top: 1px solid lightgray;
+  margin-top: 0.2em;
+  padding-top: 0.8em;
+}
+
+.inline-book-chapters {
+  display: none;
+}
+
+.inline-book-menu.select-chapter .inline-book-list {
+  display: none;
+}
+
+.inline-book-menu.select-chapter .inline-book-chapters {
+  display: block;
+}
+
+.inline-book-chapters .mobileButtonNavigation {
+  display: flex;
+}
+
+.chapter-list-chapters {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.inline-book-chapters .chapter-list-chapters a {
+  display: block;
+  box-sizing: content-box;
+  width: 3em;
+  color: var(--text-color);
+  border-radius: 4px;
+}
+
+#book-selection-menu-book-list, #book-selection-menu-chapter-list {
+  padding: 0.5em;
+}
+
+#book-selection-menu-chapter-list {
+  display: none;
+  padding-left: 0.5em;
+  padding-right: 0.5em;
+  min-height: 20em;
+  max-height: 38.3em;
+  overflow-y: auto;
+  /* Do not use vertical overscroll animations */
+  overscroll-behavior-y: none;
+}
+
+.select-chapter #book-selection-menu-chapter-list {
+  display: block;
+}
+
+#book-selection-menu-chapter-list h2 {
+  padding-top: 0;
+  margin-bottom: 0.5em;
+}
+
+#book-selection-menu-chapter-list #chapter-list-chapters {
+  flex-direction: row;
+  align-content: flex-start;
+  max-inline-size: 35em;
+}
+
+#book-selection-menu a.current-chapter {
+  background: var(--highlight-bg);
+  border: var(--highlight-border) !important;
+  border-radius: 4px;
+}
+
+.Cordova #book-selection-menu-chapter-list #chapter-list-chapters {
+  max-inline-size: 34em;
+}
+
+#book-selection-menu-chapter-list a,
+.inline-book-chapters .chapter-list-chapters a {
+  line-height: 2.5em;
+  text-align: center;
+}
+
+#book-selection-menu-chapter-list a {
+  width: 2em;
+  height: 2.5em;
+  flex: 0 0 2.8em;
+  color: black;
+}
+
+@media only screen and (min-width: 1000px) {
+  #book-selection-menu-chapter-list #chapter-list-chapters {
+    max-inline-size: 41em;
+  }
+
+  #book-selection-menu-chapter-list a {
+    flex: 0 0 3.3em;
+  }
+}
+
+#book-selection-menu-book-list {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+
+.select-chapter #book-selection-menu-book-list {
+  display: none;
+}
+
+.book-list-column {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  grid-auto-flow: column;
+  list-style-type: none;
+  padding: 0.3em 0.8em;
+  margin-top: 0;
+  margin-bottom: 0;
+  margin-right: 1em;
+  text-align: center;
+}
+
+.ot-books {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(14, 1fr);
+  flex-basis: 53%;
+}
+
+.apocryphal-books {
+  grid-template-columns: repeat(1, 1fr);
+  grid-template-rows: repeat(14, 1fr);
+  border-left: 1px solid lightgray;
+  border-top: none;
+  padding-top: unset;
+  flex-basis: 20%;
+}
+
+.nt-books {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  flex-basis: 52%; /* 3 columns of 7 column layout + divider */
+  padding-bottom: 2em; /* to align NT and OT rows */
+}
+
+.book-1John, .book-2John, .book-3John, .book-Jude, .book-Rev {
+  grid-column-start: auto;
+}
+
+.ot-nt-divider {
+  border-left: 1px solid lightgray;
+  border-top: none;
+  margin-top: 0;
+  padding-left: 0.5em;
+}
+
+.book-list-column li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 2em;
+}
+
+.book-select-label {
+  float: left;
+}
+
+.book-select-button .ui-icon {
+  float: right;
+}
+
+.book-available a:link,
+.book-available a:hover,
+.book-available a:visited,
+.book-available a:focus
+#book-selection-menu-chapter-list a:link,
+#book-selection-menu-chapter-list a:hover,
+#book-selection-menu-chapter-list a:visited,
+#book-selection-menu-chapter-list a:focus {
+  color: black;
+}
+
+.book-list-column li a:link,
+.book-list-column li.book-available a:visited,
+.book-list-column li.book-available a:hover,
+.book-list-column li.book-available a:focus,
+#book-selection-menu-chapter-list a:link,
+#book-selection-menu-chapter-list a:visited,
+#book-selection-menu-chapter-list a:hover,
+#book-selection-menu-chapter-list a:focus,
+.inline-book-chapters .chapter-list-chapters a {
+  text-decoration: none;
+  cursor: default;
+  border: 1px solid white;
+  padding: 2px;
+  margin: 1px;
+}
+
+.book-list-column li.book-available a:link,
+.book-list-column li.book-available a:visited,
+#book-selection-menu-chapter-list a:link,
+#book-selection-menu-chapter-list a:visited,
+.inline-book-chapters .chapter-list-chapters a {
+  cursor: pointer;
+}
+
+.darkmode--activated .book-list-column li a:link,
+.darkmode--activated .book-list-column li.book-available a:visited,
+.darkmode--activated .book-list-column li.book-available a:hover,
+.darkmode--activated .book-list-column li.book-available a:focus,
+.darkmode--activated #book-selection-menu-chapter-list a:link,
+.darkmode--activated #book-selection-menu-chapter-list a:visited,
+.darkmode--activated #book-selection-menu-chapter-list a:hover,
+.darkmode--activated #book-selection-menu-chapter-list a:focus {
+  border: 1px;
+  color: var(--text-color);
+}
+
+.inline-book-list .book-list-column li a:link,
+.inline-book-list .book-list-column li a:visited {
+  border-color: transparent;
+}
+
+.inline-book-chapters .chapter-list-chapters a {
+  border-color: transparent;
+}
+
+li.book-unavailable a:link,
+li.book-unavailable a:hover,
+li.book-unavailable a:visited,
+li.book-unavailable a:focus,
+.darkmode--activated li.book-unavailable a:link,
+.darkmode--activated li.book-unavailable a:hover,
+.darkmode--activated li.book-unavailable a:visited,
+.darkmode--activated li.book-unavailable a:focus {
+  color: grey;
+}
+
+.apocryphal-books li.book-unavailable {
+  display: none;
+}
+
+.book-list-column li.book-available a:hover,
+.book-list-column li.book-available a:focus,
+#book-selection-menu-chapter-list a:hover,
+#book-selection-menu-chapter-list a:focus,
+.inline-book-chapters .chapter-list-chapters a:hover,
+.inline-book-chapters .chapter-list-chapters a:focus,
+.inline-book-chapters .chapter-list-chapters a.current-chapter {
+  /*text-decoration: underline;*/
+  border: var(--highlight-border);
+  margin: 1px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--highlight-bg);
+}
+
+.darkmode--activated .book-list-column li.book-available a:hover,
+.darkmode--activated .book-list-column li.book-available a:focus,
+.darkmode--activated #book-selection-menu-chapter-list a:hover,
+.darkmode--activated #book-selection-menu-chapter-list a:focus {
+  background: none;
+  background-color: #00396a;
+}
+
+.book-list-column li.book-selected a:link,
+.book-list-column li.book-selected a:visited,
+.book-list-column li.book-selected a:focus {
+  border: var(--highlight-border);
+  margin: 1px;
+  border-radius: 4px;
+  padding: 2px;
+  background: var(--highlight-bg);
+}
+
+.darkmode--activated .book-list-column li.book-selected a:link,
+.darkmode--activated .book-list-column li.book-selected a:visited,
+.darkmode--activated .book-list-column li.book-selected a:focus {
+  background: none;
+  background-color: #00396a;
+  border: 1px solid #00396a;
+}
+
+.recently-opened-passages {
+  margin: 1em;
+  min-width: fit-content;
+  padding: 1em 1em 0.8em;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background-color: var(--widget-bg-color);
+}
+
+.recently-opened-passages h3 {
+  margin: 0;
+  font-size: 1.2em;
+  color: var(--accent-color);
+}
+
+.recently-opened-passages ul {
+  list-style-type: none;
+  padding: 0;
+  margin: 0.5em 0 0 0;
+}
+
+.recently-opened-passages li {
+  margin: 0.3em 0;
+  padding: 0.5em;
+  border-radius: var(--border-radius);
+  background-color: var(--background-color-darker);
+  color: var(--text-color);
+  cursor: pointer;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.recently-opened-passages li:hover {
+  background-color: var(--highlight-bg-color);
+  color: var(--highlight-color);
+}
+
+@media screen and (max-width: 850px) {
+  .recently-opened-passages {
+    margin-right: 2em;
+  }
+
+  .recently-opened-passages h3 {
+    text-align: center;
+  }
+
+  .recently-opened-passages ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5em;
+    padding: 0.5em 0;
+  }
+
+  .recently-opened-passages li {
+    flex: 0 1 auto;
+    margin: 0;
+    padding: 0.5em;
+    text-align: center;
+  }
+
+  .book-selection-menu-nav-content {
+    display: block;
+  }
+
+  .inline-book-list .book-list-column {
+    max-width: 100%;
+    margin-right: 0;
+  }
+
+  #book-selection-menu {
+    height: 99.5vh;
+    width: 97%;
+    top: var(--safe-area-top) !important;
+    left: 0 !important;
+    padding-left: 1em;
+  }
+
+  #book-selection-menu .mobileButtonNavigation {
+    display: flex !important;
+  }
+
+  #book-selection-menu-book-list, #book-selection-menu-chapter-list {
+    margin-top: 3em !important;
+    padding: 0;
+    height: 92% !important;
+    overflow-y: auto;
+    overscroll-behavior-y: none; /* Prevent overscroll bounce on mobile */
+  }
+
+  .book-list-column {
+    padding-inline-start: 0px;
+    max-width: 90vw;
+  }
+
+  .ot-books {
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(10, 1fr);
+  }
+
+  .nt-books {
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(7, 1fr);
+  }
+
+  .nt-books::before {
+    content: '';
+    grid-column: 1;
+    grid-row: 7;
+  }
+
+  .apocryphal-books {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(7, 1fr);
+    border-left: none;
+    border-bottom: none;
+    border-top: 1px solid lightgray;
+    margin-top: 0.2em;
+    padding-top: 0.8em;
+  }
+
+  .book-list-column li {
+    padding: 0;
+    margin: 0;
+  }
+}
+
+@media screen and (max-aspect-ratio: 13/10) and (max-width: 850px) {
+  .ot-nt-divider {
+    border-top: 1px solid lightgray;
+    border-left: none;
+    margin-top: 0.2em;
+    padding-top: 0.8em;
+    padding-left: unset;
+  }
+}
+
+@media screen and (max-aspect-ratio: 13/10) and (min-width: 451px) and (max-width: 950px) {
+  #book-selection-menu-book-list {
+    justify-content: center;
+  }
+
+  #book-selection-menu-chapter-list {
+    max-height: unset !important;
+    justify-content: center;
+  }
+
+  #book-selection-menu-nav-content {
+    margin-top: 1em;
+  }
+
+  #book-selection-menu-chapter-list h2 {
+    margin-top: 1em;
+    text-align: center;
+  }
+
+  #book-selection-menu-chapter-list #chapter-list-chapters {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .book-list-column li {
+    text-align: center;
+  }
+}
+
+@media screen and (max-width: 450px) and (max-height: 950px) {
+  .book-list-column li {
+    line-height: 2.2em !important;
+  }
+
+  #book-selection-menu-chapter-list {
+    max-height: unset !important;
+  }
+}
+
+@media screen and (max-width: 450px) and (max-height: 740px) {
+  body:not(.keyboard-shown) .book-list-column li {
+    line-height: 1.9em !important;
+  }
+}
+
+@media screen and (max-width: 450px), (max-height: 450px) {
+  .fullscreen #book-selection-menu {
+    height: 100%;
+  }
+
+  .book-list-column li.book-selected a:link,
+  .book-list-column li.book-selected a:visited,
+  .book-list-column li.book-selected a:focus {
+    border: unset !important;
+    border-radius: unset !important;
+    background: unset !important;
+    font-weight: bold;
+  }
+
+  .Cordova #book-selection-menu-chapter-list #chapter-list-chapters {
+    max-inline-size: 24em !important;
+  }
+}
+
+@media screen and (min-aspect-ratio: 13/10) and (max-height: 450px) {
+  #book-selection-menu {
+    top: var(--safe-area-top) !important;
+    left: 0 !important;
+    height: 100% !important;
+    width: 100% !important;
+    overflow-y: scroll;
+  }
+
+  .book-list-column li {
+    line-height: 1.6em !important;
+  }
+
+  #bookMenuBackButton {
+    height: 6em;
+  }
+
+  .book-selection-menu-nav-content {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .ot-nt-divider {
+    margin-top: 0;
+    border-top: unset;
+    border-left: 1px solid lightgray;
+    padding-left: 1em;
+  }
+}
