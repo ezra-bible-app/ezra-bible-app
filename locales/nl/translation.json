@@ -402,6 +402,7 @@
     "show-book-chapter-navigation": "Toon boek/hoofdstuk-navigatie",
     "show-header-navigation": "Toon hoofdingnavigatie",
     "show-tab-search": "Toon zoekopdracht van huidig tabblad",
+    "show-book-menu-in-empty-tabs": "Show book menu in empty tabs",
     "open-verse-lists-in-new-tab": "Open verslijsten in nieuw tablad",
     "open-in-new-tab": "Openen in nieuw tabblad",
     "show-notes-tags-indicators": "Toon indicatoren voor notities/tags",

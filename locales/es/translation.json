@@ -400,6 +400,7 @@
     "show-book-chapter-navigation": "Mostrar la navegación por Libro/Capítulo",
     "show-header-navigation": "Mostrar navegación por encabezado",
     "show-tab-search": "Mostrar búsqueda en pestaña actual",
+    "show-book-menu-in-empty-tabs": "Show book menu in empty tabs",
     "open-verse-lists-in-new-tab": "Abrir la lista de versículos en una nueva pestaña",
     "open-in-new-tab": "Abrir en una nueva pestaña",
     "show-notes-tags-indicators": "Mostrar indicadores de notas/etiquetas",
