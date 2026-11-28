@@ -61,6 +61,10 @@
   min-width: 0;
 }
 
+.verse-list-container .inline-book-menu .book-list-column li {
+  line-height: 2em !important;
+}
+
 .inline-book-list .apocryphal-books,
 .inline-book-list .ot-nt-divider {
   border-left: none;
