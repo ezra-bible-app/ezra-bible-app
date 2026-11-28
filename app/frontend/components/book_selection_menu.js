@@ -194,6 +194,11 @@ class BookSelectionMenu {
     var bookTranslations = {};
     if (booksToTranslate.length > 0) {
       bookTranslations = await ipcGeneral.getBookNames(booksToTranslate);
+
+      // Reset bookTranslations if it is undefined or null
+      if (!bookTranslations) {
+        bookTranslations = {};
+      }
     }
 
     // Update the DOM in one pass using the pre-fetched translations
