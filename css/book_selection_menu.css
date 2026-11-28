@@ -28,6 +28,7 @@
 
 .inline-book-menu {
   padding: 0.5em;
+  padding-top: 0;
   max-width: 55em;
 }
 
