@@ -46,6 +46,11 @@
     display: block;
   }
 
+  .inline-book-list .book-list-column {
+    max-width: 100%;
+    margin-right: 0;
+  }
+
   #book-selection-menu {
     height: 99.5vh;
     width: 97%;

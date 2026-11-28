@@ -268,7 +268,7 @@
   "help": {
     "help-text-no-tags-book-opened": "Ak chcete začať pracovať so značkami, vytvorte svoju prvú značku kliknutím na tlačidlo <i>Nová&nbsp;značka</i>.<br/><br/>Potom môžete listovať v biblickom texte, kliknúť alebo vybrať jednotlivé verše a potom im priradiť značku, ktorú ste práve vytvorili.",
     "help-text-no-tags-no-book-opened": "Ak chcete začať pracovať so štítkami, najskôr si vyberte knihu Biblie, ktorú chcete preštudovať.",
-    "help-text-translation-available": "Ak chcete začať, vyberte knihu alebo štítok z ponuky vyššie.",
+    "help-text-translation-available": "To start, select a book, a tag or perform a search.",
     "help-text-no-translations": "Ak chcete začať, najskôr nainštalujte aspoň jeden preklad Biblie. <br/><br/>Pomocníka pri inštalácii môžete otvoriť kliknutím na ikonu Nastavení, a potom na položku <i>Nastaviť preklady</i>."
   },
   "shortcuts": {

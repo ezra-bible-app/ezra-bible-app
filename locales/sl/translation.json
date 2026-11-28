@@ -268,7 +268,7 @@
   "help": {
     "help-text-no-tags-book-opened": "Če želite začeti delati z oznakami, ustvarite svojo prvo oznako s klikom na gumb <i>Nova&nbsp;oznaka</i>.<br/><br/>Nato lahko brskate po svetopisemskem besedilu, kliknete ali povlečete in izberete vrstice in nato dodelite oznako, ki ste jo pravkar ustvarili.",
     "help-text-no-tags-no-book-opened": "Če želite začeti delati z oznakami, najprej izberite svetopisemsko knjigo, ki jo želite preučevati.",
-    "help-text-translation-available": "Za začetek izberite knjigo ali oznako v zgornjem meniju.",
+    "help-text-translation-available": "To start, select a book, a tag or perform a search.",
     "help-text-no-translations": "Za začetek najprej namestite vsaj en prevod Svetega pisma. <br/><br/>Pomočnika za namestitev lahko odprete tako, da kliknete ikono za nastavitve in nato <i>Konfiguriranje prevodov</i>."
   },
   "shortcuts": {

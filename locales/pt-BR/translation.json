@@ -268,7 +268,7 @@
   "help": {
     "help-text-no-tags-book-opened": "Para começar a trabalhar com etiquetas, crie a primeira clicando no botão <i>Nova&nbsp;etiqueta</i>.<br/><br/>Depois disso, você pode navegar pelo texto da Bíblia e clicar, ou arrastar, e selecionar versículos - e em seguida, atribua a etiqueta que você acabou de criar.",
     "help-text-no-tags-no-book-opened": "Para começar a trabalhar com etiquetas, primeiro selecione um livro da Bíblia para estudar.",
-    "help-text-translation-available": "Para começar, selecione um livro ou uma etiqueta no menu acima.",
+    "help-text-translation-available": "To start, select a book, a tag or perform a search.",
     "help-text-no-translations": "Para começar, primeiro instale pelo menos uma tradução da Bíblia. <br/><br/>Você pode abrir o assistente de instalação clicando no ícone de configurações e, em seguida, <i>Configurar traduções</i>."
   },
   "shortcuts": {

@@ -1046,6 +1046,77 @@ main.content {
   display: flex;
 }
 
+.inline-book-menu {
+  padding: 0.5em;
+  max-width: 55em;
+}
+
+.inline-book-list .book-selection-menu-nav-content {
+  display: block;
+}
+
+.inline-book-list .recently-opened-passages {
+  box-sizing: border-box;
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.inline-book-list .recently-opened-passages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.inline-book-list .recently-opened-passages li {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.inline-book-list .book-list-column {
+  min-width: 0;
+}
+
+.inline-book-list .apocryphal-books,
+.inline-book-list .ot-nt-divider {
+  border-left: none;
+  border-top: 1px solid lightgray;
+  margin-top: 0.2em;
+  padding-top: 0.8em;
+}
+
+.inline-book-chapters {
+  display: none;
+}
+
+.inline-book-menu.select-chapter .inline-book-list {
+  display: none;
+}
+
+.inline-book-menu.select-chapter .inline-book-chapters {
+  display: block;
+}
+
+.inline-book-chapters .mobileButtonNavigation {
+  display: flex;
+}
+
+.chapter-list-chapters {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.inline-book-chapters .chapter-list-chapters a {
+  display: block;
+  box-sizing: content-box;
+  width: 3em;
+  color: var(--text-color);
+  border-radius: 4px;
+}
+
 #book-selection-menu-book-list, #book-selection-menu-chapter-list {
   padding: 0.5em;
 }
@@ -1071,9 +1142,7 @@ main.content {
 }
 
 #book-selection-menu-chapter-list #chapter-list-chapters {
-  display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
   align-content: flex-start;
   max-inline-size: 35em;
 }
@@ -1088,12 +1157,16 @@ main.content {
   max-inline-size: 34em;
 }
 
+#book-selection-menu-chapter-list a,
+.inline-book-chapters .chapter-list-chapters a {
+  line-height: 2.5em;
+  text-align: center;
+}
+
 #book-selection-menu-chapter-list a {
   width: 2em;
   height: 2.5em;
-  line-height: 2.5em;
   flex: 0 0 2.8em;
-  text-align: center;
   color: black;
 }
 
@@ -1312,7 +1385,8 @@ main.content {
 #book-selection-menu-chapter-list a:link,
 #book-selection-menu-chapter-list a:visited,
 #book-selection-menu-chapter-list a:hover,
-#book-selection-menu-chapter-list a:focus {
+#book-selection-menu-chapter-list a:focus,
+.inline-book-chapters .chapter-list-chapters a {
   text-decoration: none;
   cursor: default;
   border: 1px solid white;
@@ -1323,7 +1397,8 @@ main.content {
 .book-list-column li.book-available a:link,
 .book-list-column li.book-available a:visited,
 #book-selection-menu-chapter-list a:link,
-#book-selection-menu-chapter-list a:visited {
+#book-selection-menu-chapter-list a:visited,
+.inline-book-chapters .chapter-list-chapters a {
   cursor: pointer;
 }
 
@@ -1337,6 +1412,15 @@ main.content {
 .darkmode--activated #book-selection-menu-chapter-list a:focus {
   border: 1px;
   color: var(--text-color);
+}
+
+.inline-book-list .book-list-column li a:link,
+.inline-book-list .book-list-column li a:visited {
+  border-color: transparent;
+}
+
+.inline-book-chapters .chapter-list-chapters a {
+  border-color: transparent;
 }
 
 li.book-unavailable a:link,
@@ -1357,7 +1441,10 @@ li.book-unavailable a:focus,
 .book-list-column li.book-available a:hover,
 .book-list-column li.book-available a:focus,
 #book-selection-menu-chapter-list a:hover,
-#book-selection-menu-chapter-list a:focus {
+#book-selection-menu-chapter-list a:focus,
+.inline-book-chapters .chapter-list-chapters a:hover,
+.inline-book-chapters .chapter-list-chapters a:focus,
+.inline-book-chapters .chapter-list-chapters a.current-chapter {
   /*text-decoration: underline;*/
   border: var(--highlight-border);
   margin: 1px;

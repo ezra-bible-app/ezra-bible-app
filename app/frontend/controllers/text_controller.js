@@ -48,7 +48,13 @@ class TextController {
     return this.textUpdateInProgress;
   }
 
-  async loadBook(bookCode, bookTitle, referenceBookTitle, instantLoad = true, chapter = undefined, explicitChapterNavigation = false) {
+  async loadBook(bookCode, bookTitle, referenceBookTitle, instantLoad = true, chapter = undefined, explicitChapterNavigation = false, targetTab = null, inlineMenu = null) {
+    const translationId = targetTab && targetTab.getBibleTranslationId();
+    const targetIsCurrent = () => !targetTab ||
+      app_controller.book_selection_menu.isInTabMenuValid(targetTab, inlineMenu, translationId);
+    if (!targetIsCurrent()) {
+      return false;
+    }
     if (platformHelper.isCordova()) {
       uiHelper.showTextLoadingIndicator();
     }
@@ -59,42 +65,65 @@ class TextController {
     app_controller.book_selection_menu.hideBookMenu(true);
     await waitUntilIdle();
 
+    if (!targetIsCurrent()) {
+      return false;
+    }
     app_controller.book_selection_menu.highlightSelectedBookInMenu(bookCode);
     await waitUntilIdle();
 
+    if (!targetIsCurrent()) {
+      return false;
+    }
     var currentTab = app_controller.tab_controller.getTab();
-    currentTab.setTextType('book');
-    app_controller.tab_controller.setCurrentTabBook(bookCode, bookTitle, referenceBookTitle, chapter);
+    const tabController = app_controller.tab_controller;
+    const targetIndex = targetTab ? tabController.getAllTabs().indexOf(targetTab) : undefined;
+    const wasTabOperationsEnabled = tabController.tabOperationsEnabled;
+    if (targetTab) {
+      tabController.disableTabOperations();
+    }
 
-    app_controller.tag_selection_menu.resetTagMenu();
-    app_controller.module_search_controller.resetSearch();
-    await this.prepareForNewText(true, false);
-    await waitUntilIdle();
+    try {
+      currentTab.setTextType('book');
+      tabController.setCurrentTabBook(bookCode, bookTitle, referenceBookTitle, chapter);
 
-    // Set selected tags and search term to null, since we just switched to a book
-    currentTab.setTagIdList(null);
-    currentTab.setSearchTerm(null);
-    currentTab.setXrefs(null);
-    currentTab.setReferenceVerseElementId(null);
+      app_controller.tag_selection_menu.resetTagMenu();
+      app_controller.module_search_controller.resetSearch();
+      await this.prepareForNewText(true, false, targetIndex);
+      await waitUntilIdle();
 
-    var currentVerseList = verseListController.getCurrentVerseList();
-    currentTab.tab_search.setVerseList(currentVerseList);
+      // Set selected tags and search term to null, since we just switched to a book
+      currentTab.setTagIdList(null);
+      currentTab.setSearchTerm(null);
+      currentTab.setXrefs(null);
+      currentTab.setReferenceVerseElementId(null);
 
-    var currentTabId = app_controller.tab_controller.getSelectedTabId();
-    var currentBook = currentTab.getBook();
+      var currentVerseList = verseListController.getCurrentVerseList(targetIndex);
+      currentTab.tab_search.setVerseList(currentVerseList);
 
-    await this.requestTextUpdate(currentTabId,
-                                 currentBook,
-                                 null,
-                                 null,
-                                 null,
-                                 null,
-                                 null,
-                                 chapter,
-                                 instantLoad);
+      var currentTabId = targetTab ? targetTab.elementId : tabController.getSelectedTabId();
+      var currentBook = currentTab.getBook();
 
-    await waitUntilIdle();
-    await tag_assignment_panel.updateTagList(currentBook);
+      await this.requestTextUpdate(currentTabId,
+                                   currentBook,
+                                   null,
+                                   null,
+                                   null,
+                                   null,
+                                   null,
+                                   chapter,
+                                   instantLoad,
+                                   targetIndex);
+
+      await waitUntilIdle();
+      if (!targetTab || tabController.getTab() === targetTab) {
+        await tag_assignment_panel.updateTagList(currentBook);
+      }
+      return true;
+    } finally {
+      if (targetTab && wasTabOperationsEnabled) {
+        tabController.enableTabOperations();
+      }
+    }
   }
 
   async prepareForNewText(resetView, isSearch = false, tabIndex = undefined) {
@@ -159,6 +188,7 @@ class TextController {
 
     var temporary_help = verseListController.getCurrentVerseListFrame(tabIndex).find('.temporary-help, .help-text');
     temporary_help.hide();
+    verseListController.getCurrentVerseListFrame(tabIndex).find('.inline-book-menu').hide();
   }
 
   async requestTextUpdate(tabId,
