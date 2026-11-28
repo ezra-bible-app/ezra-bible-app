@@ -238,6 +238,7 @@ class AppController {
     let moduleSearchButton = currentVerseListMenu.querySelector('.module-search-button');
     let copyButton = currentVerseListMenu.querySelector('.copy-button');
     let tabButton = currentVerseListMenu.querySelector('.tab-button');
+    let mobileAddTabButton = currentVerseListMenu.querySelector('.mobile-add-tab-button');
 
     let bibleTranslations = await ipcNsi.getAllLocalModuleIds('BIBLE');
     if (bibleTranslations != null && bibleTranslations.length > 0) {
@@ -258,6 +259,17 @@ class AppController {
 
     $(tabButton).unbind('click').bind('click', () => {
       eventController.publish('on-tab-menu-clicked');
+    });
+
+    $(mobileAddTabButton).unbind('click').bind('click', () => {
+      this.tab_controller.addTab();
+    });
+
+    $(mobileAddTabButton).unbind('keydown').bind('keydown', (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
+        event.preventDefault();
+        mobileAddTabButton.click();
+      }
     });
 
     let verseContextMenu = document.getElementById('verse-context-menu');
