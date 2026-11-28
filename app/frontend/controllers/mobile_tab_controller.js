@@ -21,7 +21,7 @@ const Hammer = require('../../../lib/hammerjs/hammer.js');
 
 /**
  * The MobileTabMenuController handles the fullscreen tab menu for mobile devices.
- * Swiping the verse-list menu left selects the next tab; swiping right selects the previous tab.
+ * Swiping the verse-list menu left or right selects the adjacent tab in that direction.
  * 
  * @category Controller
  */
@@ -118,8 +118,8 @@ class MobileTabController {
           [Hammer.Swipe, { direction: Hammer.DIRECTION_HORIZONTAL }],
         ]
       });
-      hammer.on('swipeleft', () => this.selectAdjacentTab(1));
-      hammer.on('swiperight', () => this.selectAdjacentTab(-1));
+      hammer.on('swipeleft', () => this.selectAdjacentTab(-1));
+      hammer.on('swiperight', () => this.selectAdjacentTab(1));
       this.swipeMenus.set(menu, hammer);
     });
 
