@@ -223,7 +223,7 @@ class VerseSearch {
 
     if (searchType == "phrase") {
       this.currentVerseElementTextNodes = this.getTextNodes(verseElement);
-      this.exactPhraseHighlighter.highlightOccurrences(this.currentVerseElementTextNodes, searchString, caseSensitive, regexOptions, wordBoundaries);
+      this.exactPhraseHighlighter.highlightOccurrences(this.currentVerseElementTextNodes, occurances, searchString.length);
     } else if (searchType == "strongsNumber") {
       this.strongsHighlighter.highlightOccurrences(occurances);
     } else {
