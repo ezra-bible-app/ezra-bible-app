@@ -176,6 +176,8 @@ class TabController {
           
           // Show verse list after database refresh completes
           $('.verse-list').show();
+          verseListController.hideVerseListLoadingIndicator();
+          uiHelper.hideTextLoadingIndicator();
         } else {
           // Initial loading during startup
           await this.loadTabConfiguration(true);
