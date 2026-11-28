@@ -209,8 +209,22 @@ class TabController {
   getTabHtml(tabIndex) {
     var tabId = this.getSelectedTabId(tabIndex);
     var tabElement = document.getElementById(tabId);
-    var html = tabElement.querySelector('.verse-list').innerHTML;
-    return html;
+    var verseList = tabElement.querySelector('.verse-list');
+    var tabSearch = this.metaTabs[tabIndex].tab_search;
+
+    if (tabSearch != null && verseList.querySelector('.search-hl, .current-hl') != null) {
+      // Search highlighting is temporary and should not be restored from the cache.
+      // Clean a clone so saving does not reset or hide the user's active search.
+      var cachedVerseList = verseList.cloneNode(true);
+      var highlightedVerses = Array.from(cachedVerseList.querySelectorAll('.verse-text')).filter((verse) => {
+        return verse.querySelector('.search-hl, .current-hl') != null;
+      });
+      tabSearch.removeHighlightingFromVerses(highlightedVerses);
+      return cachedVerseList.innerHTML;
+    } else {
+      // Without search highlights, the live HTML can be cached directly.
+      return verseList.innerHTML;
+    }
   }
 
   getReferenceVerseHtml(tabIndex) {
@@ -225,10 +239,6 @@ class TabController {
     var savedMetaTabs = [];
 
     for (var i = 0; i < this.metaTabs.length; i++) {
-      if (this.metaTabs[i].tab_search != null) {
-        this.metaTabs[i].tab_search.resetSearch();
-      }
-
       var copiedMetaTab = Object.assign({}, this.metaTabs[i]);
       copiedMetaTab.cachedText = this.getTabHtml(i);
       copiedMetaTab.previousBook = null;
@@ -1272,4 +1282,3 @@ class TabController {
 }
 
 module.exports = TabController;
-
