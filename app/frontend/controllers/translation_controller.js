@@ -222,9 +222,9 @@ class TranslationController {
     }
 
     var modules = await ipcNsi.getAllLocalModules('BIBLE');
-    modules.sort(swordModuleHelper.sortModules);
-
     if (modules == null) modules = [];
+
+    modules.sort(swordModuleHelper.sortModules);
 
     this.previousTranslationCount = this.translationCount;
     this.translationCount = modules.length;
