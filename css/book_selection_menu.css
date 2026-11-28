@@ -383,6 +383,7 @@ li.book-unavailable a:focus,
 @media screen and (max-width: 850px) {
   .recently-opened-passages {
     margin-right: 2em;
+    padding: 0.5em 0.5em 0.5em;
   }
 
   .recently-opened-passages h3 {
