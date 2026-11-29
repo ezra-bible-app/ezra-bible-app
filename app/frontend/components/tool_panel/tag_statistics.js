@@ -19,6 +19,7 @@
 const eventController = require('../../controllers/event_controller.js');
 const verseListController = require('../../controllers/verse_list_controller.js');
 const { getPlatform } = require('../../helpers/ezra_helper.js');
+const toolPanelContext = require('./tool_panel_context.js');
 
 class TagStatistics {
   constructor() {
@@ -68,7 +69,7 @@ class TagStatistics {
   }
 
   clearTagStatisticsPanelIfNeeded(tabIndex) {
-    var tab = app_controller.tab_controller.getTab(tabIndex);
+    var tab = toolPanelContext.getTab(tabIndex);
 
     if (tab.getTextType() != 'book') {
       this.getContentBox().innerHTML = '';
@@ -77,7 +78,7 @@ class TagStatistics {
 
   disableIfNeeded(tabIndex) {
     var panelButtons = document.getElementById('panel-buttons');
-    var tab = app_controller.tab_controller.getTab(tabIndex);
+    var tab = toolPanelContext.getTab(tabIndex);
 
     if (!tab.isBook()) {
       panelButtons.disable('tag-statistics-panel');
@@ -176,7 +177,7 @@ class TagStatistics {
   }
 
   async updateBookTagStatistics(bookTagStatistics=undefined) {
-    var currentBook = app_controller.tab_controller.getTab().getBook();
+    var currentBook = toolPanelContext.getTab().getBook();
     if (currentBook == null) {
       return;
     }
@@ -192,9 +193,9 @@ class TagStatistics {
     this._tagsByVerseCount = this.getTagsByVerseCount(this._currentBookTagStatistics);
     this._overallTagCount = this.getOverallTagCount(this._currentBookTagStatistics);
 
-    var currentBibleTranslationId = app_controller.tab_controller.getTab().getBibleTranslationId();
-    var chapterCount = await ipcNsi.getBookChapterCount(currentBibleTranslationId, currentBook);
-    var allChapterVerseCounts = await ipcNsi.getAllChapterVerseCounts(currentBibleTranslationId, currentBook);
+    var currentBibleTranslationId = toolPanelContext.getTab().getBibleTranslationId();
+    var chapterCount = await toolPanelContext.getBookChapterCount(currentBibleTranslationId, currentBook);
+    var allChapterVerseCounts = await toolPanelContext.getAllChapterVerseCounts(currentBibleTranslationId, currentBook);
 
     var bookTagStatisticsBoxContent = this.getContentBox();
 

@@ -113,6 +113,28 @@ module.exports.getBookText = async function(moduleCode, bookCode, startVerseNr=-
 };
 
 /**
+ * Retrieves the chapter count for a book from the SWORD IPC cache.
+ *
+ * @param {string} moduleCode - SWORD module code.
+ * @param {string} bookCode - Short book code.
+ * @returns {Promise<number>} The number of chapters.
+ */
+module.exports.getBookChapterCount = async function(moduleCode, bookCode) {
+  return ipcNsi.getBookChapterCount(moduleCode, bookCode);
+};
+
+/**
+ * Retrieves verse counts for all chapters of a book from the SWORD IPC cache.
+ *
+ * @param {string} moduleCode - SWORD module code.
+ * @param {string} bookCode - Short book code.
+ * @returns {Promise<number[]>} The chapter verse counts.
+ */
+module.exports.getAllChapterVerseCounts = async function(moduleCode, bookCode) {
+  return ipcNsi.getAllChapterVerseCounts(moduleCode, bookCode);
+};
+
+/**
  * Retrieves metadata for a locally installed SWORD module.
  *
  * @param {string} moduleCode - SWORD module code.
