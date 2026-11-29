@@ -1,4 +1,11 @@
 {
+  "extensions": {
+    "manage": "Manage extensions",
+    "refresh": "Refresh extensions",
+    "bundled": "Bundled",
+    "user-data": "User data",
+    "trusted-warning": "Extensions run as trusted application code. Only enable extensions you trust."
+  },
   "application-menu": {
     "quit-app": "Închide Ezra Bible App"
   },

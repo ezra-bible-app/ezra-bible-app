@@ -35,7 +35,15 @@ class IpcSettings {
     }
   }
 
-  async set(settingsKey, settingsValue, configName='config') {
+  async set(settingsKey, settingsValue, configName='config', verify=false) {
+    if (verify) {
+      const result = await this._ipcRenderer.call('settings_setVerified', configName, settingsKey, settingsValue);
+      if (!result || result.ok !== true) {
+        throw new Error(result && result.error ? result.error : `Failed to save setting ${settingsKey}`);
+      }
+      if (this._cache[configName] !== undefined) this._cache[configName][settingsKey] = settingsValue;
+      return result;
+    }
     if (this._cache[configName] !== undefined) {
       this._cache[configName][settingsKey] = settingsValue;
     }

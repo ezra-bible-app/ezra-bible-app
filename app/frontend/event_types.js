@@ -44,6 +44,9 @@
  * @typedef { "on-tag-panel-switched" | "on-tag-statistics-panel-switched" | "on-word-study-panel-switched" | "on-compare-panel-switched" | "on-panel-switched" } PanelEvents
  */
 /**
+ * @typedef { "extension-activate" | "extension-deactivate" } ExtensionEvents
+ */
+/**
  * @typedef { "on-tag-created" | "on-tag-deleted" | "on-tag-renamed" | "on-latest-tag-changed" } TagEvents
  */
 /**
@@ -56,5 +59,5 @@
  * @typedef { "on-module-search-started" } ModuleSearchEvents
  */
 /**
- * @typedef { BibleTextEvents | TabEvents | TabSearchEvents | ModuleAssistantEvents | RepoUpdateEvents | I18nEvents | AppEvents | PanelEvents | TagEvents | TagGroupEvents | NoteEvents | ModuleSearchEvents } EzraEvent
+ * @typedef { BibleTextEvents | TabEvents | TabSearchEvents | ModuleAssistantEvents | RepoUpdateEvents | I18nEvents | AppEvents | PanelEvents | ExtensionEvents | TagEvents | TagGroupEvents | NoteEvents | ModuleSearchEvents } EzraEvent
  */

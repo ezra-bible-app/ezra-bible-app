@@ -89,17 +89,17 @@ module.exports.subscribe = function (event, callback, prioritize=false) {
     subscribers[event] = [];
   }
 
-  var index = null;
-  
+  const entry = (...args) => callback(...args);
   if (prioritize) {
-    index = subscribers[event].unshift(callback) - 1;
+    subscribers[event].unshift(entry);
   } else {
-    index = subscribers[event].push(callback) - 1;
+    subscribers[event].push(entry);
   }
   
   return {
     remove: () => {
-      delete subscribers[event][index];
+      const index = subscribers[event].indexOf(entry);
+      if (index !== -1) delete subscribers[event][index];
     }
   };
 };

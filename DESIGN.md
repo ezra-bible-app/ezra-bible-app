@@ -35,6 +35,56 @@ Components are classes that usually represent one specific "graphical component"
 To decouple different parts of the frontend it is strongly recommended to emit events that other components or controllers can react to if they are subscribed.
 This [Pub/Sub pattern](https://en.wikipedia.org/wiki/Publish–subscribe_pattern) is implemented in `eventController`. All events must be documented in `app/frontend/event_types.js` to help with code completions inside the IDE.
 
+### Extensions
+
+Extensions are **trusted application code**, not sandboxed plugins. Enable only extensions from trusted sources: enabled extensions can access the frontend's existing application privileges and data. Discovery does not execute disabled extensions. The options menu contains an extension manager for enabling, disabling and refreshing extensions.
+
+Bundled extensions live in `app/extensions/<id>/`. Additional extensions are discovered in the `extensions` directory under the application's user-data directory. Filesystem discovery and reads for that directory run in the Node.js backend and use the extension IPC client. Bundled extensions take precedence if an additional extension has the same ID; invalid entries and conflicts are reported in the manager. User-data extensions are disabled by default; the bundled translation comparison is enabled by default. Choices are saved using `ipcSettings` and survive restarts. Refresh rescans local extensions; installing from remote sources is not implemented.
+
+Each extension directory contains a `manifest.json`, entry script and stylesheet, and optionally HTML templates. For example:
+
+```json
+{
+  "id": "example",
+  "name": "Example tool",
+  "apiVersion": 1,
+  "main": "main.js",
+  "style": "style.css",
+  "templates": ["panel.html"]
+}
+```
+
+IDs use lowercase ASCII letters, digits, hyphens and underscores, beginning with a letter or digit. `nameKey` may optionally name an existing i18next key; `name` is the fallback display name. Paths are relative to the extension directory and cannot traverse outside it. CSS is inserted inline: relative URLs resolve against the application page, not the extension directory; use data URLs or known application assets instead. Templates and scripts must not depend on runtime CommonJS `require`, which is unavailable in the Cordova WebView.
+
+The entry script registers exactly one factory for its manifest ID. The host calls `activate()` after loading the declared assets, and `deactivate()` before removing contributions. Both may be async. For example:
+
+```javascript
+EzraExtensions.register('example', (context) => {
+  let subscription;
+  return {
+    activate() {
+      context.registerPanel({
+        id: 'example-panel',
+        event: 'on-example-panel-switched',
+        title: 'example.show-tool',
+        icon: 'fas fa-book',
+        template: 'panel.html'
+      });
+      subscription = context.events.subscribe('on-verses-selected', () => {
+        // Update the panel.
+      });
+    },
+    deactivate() {
+      subscription.remove();
+    }
+  };
+});
+```
+
+The template must contain one root element with the specified panel ID. `context.events` offers `subscribe`, `subscribeMultiple`, `publish` and `publishAsync`; host-created subscriptions and registered panels are removed on deactivation. Use `context.listen(target, event, callback, options)`, `context.setTimeout(callback, delay)` and `context.setInterval(callback, delay)` for handlers and timers that the host will remove automatically. Extensions must clean up any other resources in `deactivate()` and ensure pending asynchronous operations cannot update a removed panel. The existing translation comparison demonstrates the current versioned `context.services` dependencies; only these exposed services are part of the initial interface. The host uses targeted `extension-activate` and `extension-deactivate` events internally and awaits the transitions.
+
+Run `node build_scripts/generate_extension_index.js` after changing a bundled extension. The generated index includes its assets and is inlined by the existing Cordova bundle step; `npm run bundle` regenerates it automatically. The Electron packaging scripts also regenerate the index. Ensure Cordova's separate packaging process includes the generated frontend bundle. Remote installation can later add an extension to user data and invoke the registry refresh operation.
+
 ### Sequelize Models
 
 Sequelize (an object-oriented wrapper) is used to manage the interface to the (SQLite) database. Each database table is represented by one model. Besides the standard Sequelize API that is attached to every model, you find various custom querying functions in the models.

@@ -452,6 +452,10 @@ class Startup {
     await app_controller.optionsMenu.init();
     theme_controller.initNightMode();
 
+    const ExtensionController = require('./controllers/extension_controller.js');
+    window.extensionController = new ExtensionController();
+    await window.extensionController.init();
+
     loadingIndicator.hide();
     $('#loading-subtitle').hide();
 

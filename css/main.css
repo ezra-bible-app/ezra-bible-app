@@ -1184,7 +1184,6 @@ main.content {
 }
 
 #verse-list-popup-loading-indicator,
-#compare-translations-loading-indicator,
 #commentary-panel-loading-indicator {
   display: none;
   /* width: 300px; */
@@ -1700,30 +1699,6 @@ body:not(.darkmode--activated) .tab-search-occurances {
   background-color: forestgreen;
 }
 
-
-tr.compare-translation-row:nth-child(odd) {
-  background-color: var(--background-color-darker);
-}
-
-.compare-translation-row td.compare-translation-row {
-  border-bottom: 1px dashed gray;
-}
-
-.compare-translation-row .verse-reference-td {
-  width: 4em;
-  padding: 0.5em;
-  margin-left: unset !important;
-}
-
-.compare-translation-row .verse-content-td {
-  padding: 0.5em;
-}
-
-/* This is a workaround for markup issues, see https://github.com/ezra-bible-app/ezra-bible-app/issues/734 */
-.compare-translation-row .verse-content-td .sword-milestone,
-.compare-translation-row .verse-content-td .sword-quote {
-  display: unset !important;
-}
 
 #strongs-box {
   display: none;

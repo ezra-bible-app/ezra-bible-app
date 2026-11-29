@@ -72,6 +72,11 @@ class OptionsMenu {
       await customRepoController.showCustomRepoDialog();
     });
 
+    $('#show-extensions-button').bind('click', () => {
+      this.hideDisplayMenu();
+      window.extensionController.showDialog();
+    });
+
     $('#show-typeface-settings-button').bind('click', () => {
       this.hideDisplayMenu();
       typeFaceSettings.showTypeFaceSettingsDialog();

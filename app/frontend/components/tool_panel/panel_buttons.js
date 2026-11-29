@@ -108,6 +108,7 @@ class PanelButtons extends HTMLElement {
     this._activePanel = null;
     this.panelEvents = {};
     this._disabledPanels = new Set();
+    this.ready = new Promise(resolve => { this._resolveReady = resolve; });
 
     this._platformHelper = new PlatformHelper();
   }
@@ -128,8 +129,13 @@ class PanelButtons extends HTMLElement {
     if (!this._activePanel || this._platformHelper.isMobile()) {
       this._activePanel = '';
       this.toolPanelElement.classList.add('hidden');
-    } else {
+    } else if (this._getButtonForPanel(this._activePanel) &&
+               this.toolPanelElement.querySelector(`#${this._activePanel}`)) {
       await this._togglePanel(this._activePanel, true);
+    } else {
+      this.pendingPanel = this._activePanel;
+      this._activePanel = '';
+      this.toolPanelElement.classList.add('hidden');
     }
 
     // Subscribe to tab-added event to close panel in portrait mode on mobile/tablet
@@ -138,7 +144,38 @@ class PanelButtons extends HTMLElement {
         console.error('Error handling tab added event:', err);
       });
     });
-    
+    this._resolveReady();
+  }
+
+  registerPanel(button) {
+    const id = button.getAttribute('rel');
+    if (!id || this.querySelector(`button[rel="${id}"]`)) {
+      throw new Error(`Duplicate or invalid panel: ${id}`);
+    }
+    this.appendChild(button);
+    this._initButton(button);
+  }
+
+  async unregisterPanel(id) {
+    const button = this._getButtonForPanel(id);
+    if (!button) return;
+    if (this._activePanel === id) {
+      await this._updatePanels(id);
+    }
+    delete this.panelEvents[id];
+    this._disabledPanels.delete(id);
+    button.remove();
+  }
+
+  async restorePendingPanel() {
+    if (!this.pendingPanel) return;
+    const id = this.pendingPanel;
+    this.pendingPanel = null;
+    if (this._getButtonForPanel(id) && this.toolPanelElement.querySelector(`#${id}`)) {
+      await this._updatePanels(id, false);
+    } else {
+      await ipcSettings.set(SETTINGS_KEY, '');
+    }
   }
 
   _initButton(buttonElement) {
@@ -174,13 +211,13 @@ class PanelButtons extends HTMLElement {
       if (hideIfActive) {
         this._activePanel = '';
         this.toolPanelElement.classList.add('hidden');
-        this._togglePanel(targetPanel, false);
+        await this._togglePanel(targetPanel, false);
       }
     } else {
-      this._togglePanel(this._activePanel, false);
+      await this._togglePanel(this._activePanel, false);
 
       this._activePanel = targetPanel;
-      this._togglePanel(targetPanel, true);
+      await this._togglePanel(targetPanel, true);
       this.toolPanelElement.classList.remove('hidden');
     }
 
@@ -298,4 +335,3 @@ class PanelButtons extends HTMLElement {
 
 customElements.define('panel-buttons', PanelButtons);
 module.exports = PanelButtons;
-

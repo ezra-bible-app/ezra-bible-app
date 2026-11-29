@@ -76,6 +76,16 @@ class IpcSettingsHandler {
       return config.set(settingsKey, settingsValue);
     });
 
+    this._ipcMain.add('settings_setVerified', (configName, settingsKey, settingsValue) => {
+      try {
+        this.getConfig(configName).set(settingsKey, settingsValue);
+        return { ok: true };
+      } catch (error) {
+        console.error(`Failed to save setting ${settingsKey}:`, error);
+        return { ok: false, error: error.message };
+      }
+    });
+
     this._ipcMain.add('settings_get', (configName, settingsKey, defaultValue) => {
       var config = this.getConfig(configName);
       return config.get(settingsKey, defaultValue);

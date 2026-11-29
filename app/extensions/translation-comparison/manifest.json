@@ -1,0 +1,9 @@
+{
+  "id": "translation-comparison",
+  "name": "Translation comparison",
+  "nameKey": "compare-panel.show-parallel-translations",
+  "apiVersion": 1,
+  "main": "main.js",
+  "style": "style.css",
+  "templates": ["panel.html"]
+}

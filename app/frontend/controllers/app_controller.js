@@ -32,7 +32,6 @@ const TabSearch = require("../components/tab_search/tab_search.js");
 const TabController = require("./tab_controller.js");
 const OptionsMenu = require("../components/options_menu/options_menu.js");
 const NavigationPane = require("../components/navigation_pane.js");
-const TranslationComparison = require("../components/tool_panel/translation_comparison.js");
 const CommentaryPanel = require("../components/tool_panel/commentary_panel.js");
 const DictionaryPanel = require("../components/tool_panel/dictionary_panel.js");
 const NoteFilesPanel = require("../components/tool_panel/note_files_panel.js");
@@ -99,7 +98,6 @@ class AppController {
     this.init_component("TabController", "tab_controller");
     this.init_component("OptionsMenu", "optionsMenu");
     this.init_component("NavigationPane", "navigation_pane");
-    this.init_component("TranslationComparison", "translationComparison");
     this.init_component("CommentaryPanel", "commentaryPanel");
     this.init_component("DictionaryPanel", "dictionaryPanel");
     this.init_component("NoteFilesPanel", "noteFilesPanel");
