@@ -24,6 +24,7 @@ const TagOperationsManager = require('./tag_operations_manager.js');
 const VerseBoxHelper = require('../../../helpers/verse_box_helper.js');
 const { waitUntilIdle } = require('../../../helpers/ezra_helper.js');
 const eventController = require('../../../controllers/event_controller.js');
+const toolPanelContext = require('../tool_panel_context.js');
 require('../../emoji_button_trigger.js');
 
 /**
@@ -77,7 +78,7 @@ class TagAssignmentPanel {
     });
 
     eventController.subscribePrioritized('on-tab-selected', async (tabIndex) => {
-      const currentTab = app_controller.tab_controller.getTab(tabIndex);
+      const currentTab = toolPanelContext.getTab(tabIndex);
 
       if (currentTab != null && this.isTagPanelActive()) {
         // Assume that verses were selected before, because otherwise the checkboxes may not be properly cleared
@@ -111,7 +112,7 @@ class TagAssignmentPanel {
     });
 
     eventController.subscribe('on-tag-group-selected', async (tagGroup) => {
-      let tab = app_controller.tab_controller.getTab();
+      let tab = toolPanelContext.getTab();
       let tagGroupId = tagGroup ? tagGroup.id : null;
       this.currentTagGroupId = tagGroupId;
       this.currentTagGroupTitle = tagGroup ? tagGroup.title : null;
@@ -144,7 +145,7 @@ class TagAssignmentPanel {
     });
 
     eventController.subscribeMultiple(['on-db-refresh', 'on-all-translations-removed'], async () => {
-      const currentTabIndex = app_controller.tab_controller.getSelectedTabIndex();
+      const currentTabIndex = toolPanelContext.getSelectedTabIndex();
       document.getElementById('tags-content-global').innerHTML = "";
       await this.updateTagsView(currentTabIndex, true);
     });
@@ -346,7 +347,7 @@ class TagAssignmentPanel {
       tagCount = await ipcDb.getTagCount();
     }
 
-    var textType = app_controller.tab_controller.getTab().getTextType();
+    var textType = toolPanelContext.getTab().getTextType();
 
     if (tagCount == 0) {
       $('.tag-select-button').addClass('ui-state-disabled');
@@ -378,7 +379,7 @@ class TagAssignmentPanel {
   }
 
   async updateTagsView(tabIndex, forceRefresh = false) {
-    var currentTab = app_controller.tab_controller.getTab(tabIndex);
+    var currentTab = toolPanelContext.getTab(tabIndex);
     var tagCount = await ipcDb.getTagCount();
 
     if (currentTab !== undefined) {

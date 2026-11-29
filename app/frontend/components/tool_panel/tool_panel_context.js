@@ -62,6 +62,15 @@ module.exports.getTab = function(index=undefined) {
 };
 
 /**
+ * Gets the selected tab index, defaulting to zero when no selection is available.
+ *
+ * @returns {number} The selected tab index.
+ */
+module.exports.getSelectedTabIndex = function() {
+  return app_controller.tab_controller.getSelectedTabIndex();
+};
+
+/**
  * Checks whether the verse selection component has been initialized.
  *
  * @returns {boolean} Whether the component is available.
