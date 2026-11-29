@@ -16,83 +16,106 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const i18nHelper = require('../../helpers/i18n_helper.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
+
 /**
- * Provides tool panels with access to verse selection and SWORD module operations.
- * Methods forward directly to the injected instances, preserving their results and errors.
+ * Provides tool panels with access to verse selection, SWORD module, tab, and localization operations.
+ * Functions forward to existing application dependencies, preserving their results and errors.
  *
+ * @module tool_panel_context
  * @category Component
  */
-class ToolPanelContext {
-  /**
-   * @param {VerseSelection} verseSelection - The existing verse selection component.
-   * @param {IpcNsi} ipcNsi - The existing frontend SWORD IPC interface.
-   */
-  constructor(verseSelection, ipcNsi) {
-    this.verseSelection = verseSelection;
-    this.ipcNsi = ipcNsi;
-  }
+/**
+ * Gets the chapter-verse separator for a module's language, falling back to
+ * the current application separator when no module is supplied or lookup fails.
+ *
+ * @param {string} [moduleCode] - SWORD module code.
+ * @returns {Promise<string>} The reference separator.
+ */
+module.exports.getReferenceSeparator = async function(moduleCode=undefined) {
+  return i18nHelper.getReferenceSeparator(moduleCode);
+};
 
-  /**
-   * Gets the current collection of selected verse box elements.
-   *
-   * @returns {HTMLElement[]|jQuery} The selection's existing array or jQuery collection.
-   */
-  getSelectedVerseBoxes() {
-    return this.verseSelection.getSelectedVerseBoxes();
-  }
+/**
+ * Gets the selected tab or the tab at the requested index.
+ * An index beyond the available tabs resolves to the last tab.
+ *
+ * @param {number} [index] - Tab index; defaults to the selected tab.
+ * @returns {Tab|undefined} The tab, or undefined if no tab exists at that index.
+ */
+module.exports.getTab = function(index=undefined) {
+  return app_controller.tab_controller.getTab(index);
+};
 
-  /**
-   * Gets the display text for the current verse selection.
-   *
-   * @param {string} [selectedVerseDisplayText] - Optional predefined display text.
-   * @param {boolean} [useShortBookTitles=false] - Whether to use short book titles.
-   * @returns {Promise<string|undefined>} The selection label text, if available.
-   */
-  getSelectedVerseLabelText(selectedVerseDisplayText=undefined, useShortBookTitles=false) {
-    return this.verseSelection.getSelectedVerseLabelText(selectedVerseDisplayText, useShortBookTitles);
-  }
+/**
+ * Gets the current collection of selected verse box elements.
+ *
+ * @returns {HTMLElement[]|jQuery} The selection's existing array or jQuery collection.
+ */
+module.exports.getSelectedVerseBoxes = function() {
+  return app_controller.verse_selection.getSelectedVerseBoxes();
+};
 
-  /**
-   * Gets the distinct short book codes represented in the current selection.
-   *
-   * @returns {string[]} Book codes in the order they appear in the selection.
-   */
-  getSelectedBooks() {
-    return this.verseSelection.getSelectedBooks();
-  }
+/**
+ * Gets the display text for the current verse selection.
+ *
+ * @param {string} [selectedVerseDisplayText] - Optional predefined display text.
+ * @param {boolean} [useShortBookTitles=false] - Whether to use short book titles.
+ * @returns {Promise<string|undefined>} The selection label text, if available.
+ */
+module.exports.getSelectedVerseLabelText = async function(selectedVerseDisplayText=undefined, useShortBookTitles=false) {
+  return app_controller.verse_selection.getSelectedVerseLabelText(selectedVerseDisplayText, useShortBookTitles);
+};
 
-  /**
-   * Retrieves verses from a book in a local SWORD module.
-   *
-   * @param {string} moduleCode - SWORD module code.
-   * @param {string} bookCode - Short book code.
-   * @param {number} [startVerseNr=-1] - Absolute verse number within the book; -1 uses the default start.
-   * @param {number} [verseCount=-1] - Number of verses to retrieve; -1 uses the default count.
-   * @returns {Promise<Object[]>} Verse objects, including chapter, verseNr and content.
-   */
-  getBookText(moduleCode, bookCode, startVerseNr=-1, verseCount=-1) {
-    return this.ipcNsi.getBookText(moduleCode, bookCode, startVerseNr, verseCount);
-  }
+/**
+ * Gets the distinct short book codes represented in the current selection.
+ *
+ * @returns {string[]} Book codes in the order they appear in the selection.
+ */
+module.exports.getSelectedBooks = function() {
+  return app_controller.verse_selection.getSelectedBooks();
+};
 
-  /**
-   * Retrieves locally installed SWORD modules of the requested type.
-   *
-   * @param {string} [moduleType='BIBLE'] - Module type: BIBLE, DICT or COMMENTARY.
-   * @returns {Promise<Object[]>} Module objects, including their name and description.
-   */
-  getAllLocalModules(moduleType='BIBLE') {
-    return this.ipcNsi.getAllLocalModules(moduleType);
-  }
+/**
+ * Retrieves verses from a book in a local SWORD module.
+ *
+ * @param {string} moduleCode - SWORD module code.
+ * @param {string} bookCode - Short book code.
+ * @param {number} [startVerseNr=-1] - Absolute verse number within the book; -1 uses the default start.
+ * @param {number} [verseCount=-1] - Number of verses to retrieve; -1 uses the default count.
+ * @returns {Promise<Object[]>} Verse objects, including chapter, verseNr and content.
+ */
+module.exports.getBookText = async function(moduleCode, bookCode, startVerseNr=-1, verseCount=-1) {
+  return ipcNsi.getBookText(moduleCode, bookCode, startVerseNr, verseCount);
+};
 
-  /**
-   * Retrieves the codes of locally installed SWORD modules of the requested type.
-   *
-   * @param {string} [moduleType='BIBLE'] - Module type: BIBLE, DICT or COMMENTARY.
-   * @returns {Promise<string[]>} Module codes.
-   */
-  getAllLocalModuleIds(moduleType='BIBLE') {
-    return this.ipcNsi.getAllLocalModuleIds(moduleType);
-  }
-}
+/**
+ * Checks whether a SWORD module is displayed right-to-left.
+ *
+ * @param {string} moduleId - SWORD module code.
+ * @returns {Promise<boolean>} The module's direction flag, or false if it is not found.
+ */
+module.exports.moduleIsRTL = async function(moduleId) {
+  return swordModuleHelper.moduleIsRTL(moduleId);
+};
 
-module.exports = ToolPanelContext;
+/**
+ * Retrieves locally installed SWORD modules of the requested type.
+ *
+ * @param {string} [moduleType='BIBLE'] - Module type: BIBLE, DICT or COMMENTARY.
+ * @returns {Promise<Object[]>} Module objects, including their name and description.
+ */
+module.exports.getAllLocalModules = async function(moduleType='BIBLE') {
+  return ipcNsi.getAllLocalModules(moduleType);
+};
+
+/**
+ * Retrieves the codes of locally installed SWORD modules of the requested type.
+ *
+ * @param {string} [moduleType='BIBLE'] - Module type: BIBLE, DICT or COMMENTARY.
+ * @returns {Promise<string[]>} Module codes.
+ */
+module.exports.getAllLocalModuleIds = async function(moduleType='BIBLE') {
+  return ipcNsi.getAllLocalModuleIds(moduleType);
+};
