@@ -18,14 +18,27 @@
 
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
+const { getPlatform } = require('../../helpers/ezra_helper.js');
 
 /**
- * Provides tool panels with access to verse selection, SWORD module, tab, and localization operations.
+ * Provides tool panels with access to verse selection, SWORD module, tab, localization, and clipboard operations.
  * Functions forward to existing application dependencies, preserving their results and errors.
  *
  * @module tool_panel_context
  * @category Component
  */
+/**
+ * Copies plain text and HTML to the platform clipboard.
+ * Cordova copies the plain-text representation only.
+ *
+ * @param {string} text - Plain-text content.
+ * @param {string} html - HTML representation of the content.
+ * @returns {Promise<void>|undefined} The platform's return value.
+ */
+module.exports.copyToClipboard = function(text, html) {
+  return getPlatform().copyToClipboard(text, html);
+};
+
 /**
  * Gets the chapter-verse separator for a module's language, falling back to
  * the current application separator when no module is supplied or lookup fails.

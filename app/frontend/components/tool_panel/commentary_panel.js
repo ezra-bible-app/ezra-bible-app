@@ -18,7 +18,6 @@
 
 const eventController = require('../../controllers/event_controller.js');
 const VerseBox = require("../../ui_models/verse_box.js");
-const { getPlatform } = require('../../helpers/ezra_helper.js');
 const VerseBoxHelper = require('../../helpers/verse_box_helper.js');
 const ReferenceBoxHelper = require('./reference_box_helper.js');
 const Mousetrap = require('mousetrap');
@@ -373,7 +372,7 @@ class CommentaryPanel {
     lineBreak = this._verseBoxHelper.getLineBreak(true);
     commentaryTextHtml = `<b>${commentaryName} - ${verseLabelText}</b> ${lineBreak}${lineBreak} ${commentaryTextHtml}`;
 
-    getPlatform().copyToClipboard(commentaryText, commentaryTextHtml);
+    toolPanelContext.copyToClipboard(commentaryText, commentaryTextHtml);
 
     uiHelper.showSuccessMessage(i18n.t('commentary-panel.copy-commentary-to-clipboard-success'));
   }

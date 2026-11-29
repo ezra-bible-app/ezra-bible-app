@@ -19,7 +19,6 @@
 const VerseBox = require("../../ui_models/verse_box.js");
 const toolPanelContext = require('./tool_panel_context.js');
 const eventController = require('../../controllers/event_controller.js');
-const { getPlatform } = require('../../helpers/ezra_helper.js');
 const VerseBoxHelper = require('../../helpers/verse_box_helper.js');
 const sectionLabelHelper = require('../../helpers/section_label_helper.js');
 
@@ -265,7 +264,7 @@ class TranslationComparison {
 
     let verseTextHtml = await this.verseBoxHelper.getVerseTextFromVerseElements(verseContentTrList, verseReferenceTextList, true, separator);
 
-    getPlatform().copyToClipboard(verseText, verseTextHtml);
+    toolPanelContext.copyToClipboard(verseText, verseTextHtml);
 
     window.uiHelper.showSuccessMessage(i18n.t('bible-browser.copy-verse-text-to-clipboard-success'));
   }
