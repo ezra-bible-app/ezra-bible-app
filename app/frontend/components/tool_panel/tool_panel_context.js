@@ -155,6 +155,16 @@ module.exports.getRawModuleEntry = async function(moduleCode, key, processImages
 };
 
 /**
+ * Retrieves the keys of a dictionary module.
+ *
+ * @param {string} moduleCode - SWORD dictionary module code.
+ * @returns {Promise<string[]>} The dictionary entry keys.
+ */
+module.exports.getDictModuleKeys = async function(moduleCode) {
+  return ipcNsi.getDictModuleKeys(moduleCode);
+};
+
+/**
  * Retrieves a SWORD module entry by reference.
  *
  * @param {string} moduleCode - SWORD module code.

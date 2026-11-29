@@ -18,6 +18,7 @@
 
 const eventController = require('../../controllers/event_controller.js');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
+const toolPanelContext = require('./tool_panel_context.js');
 const ReferenceBoxHelper = require('./reference_box_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
 
@@ -196,7 +197,7 @@ class DictionaryPanel {
     </div>
     `;
 
-    let keys = await ipcNsi.getDictModuleKeys(selectedModule);
+    let keys = await toolPanelContext.getDictModuleKeys(selectedModule);
     this._currentKeyList = keys;
 
     let htmlList = "<ul id='dictionary-section-list' class='panel-content'>";
@@ -317,7 +318,7 @@ class DictionaryPanel {
 
     let dictHeader = `<div id='dict-entry-header'>${keyValue}</div>`;
     let closeIcon = `<div class='close-icon icon'><i class='fa-solid fa-rectangle-xmark'></i></div><br id='dict-entry-header-separator' />`;
-    let dictContent = await ipcNsi.getRawModuleEntry(currentDictionary, keyValue, true);
+    let dictContent = await toolPanelContext.getRawModuleEntry(currentDictionary, keyValue, true);
 
     if (dictContent == null) {
       return;
@@ -442,7 +443,7 @@ class DictionaryPanel {
 
     // If the target module is not the currently selected dictionary, switch to it
     if (moduleCode != this._currentDict) {
-      let allDictModules = await ipcNsi.getAllLocalModules('DICT');
+      let allDictModules = await toolPanelContext.getAllLocalModules('DICT');
       let targetModule = allDictModules.find(m => m.name == moduleCode);
 
       if (targetModule == null) {
@@ -655,7 +656,7 @@ class DictionaryPanel {
   }
 
   async getDictModules() {
-    let modules = await ipcNsi.getAllLocalModules('DICT');
+    let modules = await toolPanelContext.getAllLocalModules('DICT');
     modules.sort(swordModuleHelper.sortModules);
 
     let filteredModules = [];
