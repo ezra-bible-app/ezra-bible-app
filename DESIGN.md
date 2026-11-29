@@ -130,6 +130,68 @@ The main application layout in `index.html` is based on [CSS grid](https://devel
 Please note, that each tab in `<main class="content">` has a subgrid for layout in that particular tab.
 Tool panel in portrait mode will be displayed on the bottom of the screen.
 
+### AppContext
+
+`app/frontend/app_context.js` exports a factory providing application-facing
+selection and module operations. It is not currently instantiated by startup
+or used by an existing component. Call it only after IPC and controllers are
+available; do not call its operations before the application is ready:
+
+```javascript
+const createAppContext = require('./app_context.js');
+const context = createAppContext({
+  getTabController: () => app_controller.tab_controller,
+  getVerseSelection: () => app_controller.verse_selection,
+  nsi: ipcNsi
+});
+```
+
+The example assumes it is in `app/frontend`. Some existing helpers used by
+the context still require the application's global IPC, localization and
+controller objects, so the passed `nsi` must be the current `ipcNsi` client.
+
+#### Selection
+
+- `await context.selection.getSnapshot()` returns `null` if there is no
+  current tab. Otherwise it returns `{ tabIndex, sourceTranslationId, verses,
+  label }`. An empty selection has an empty `verses` array and a `null` label.
+- Each ordered verse record has `kind` (`verse`, `book-note`, or `unknown`),
+  `book`, `referenceId`, `absoluteVerseNumber`, `chapter`, `verseNumber`, and
+  `referenceText`. Missing or unparseable fields are `null`; selection order
+  and duplicates are retained. The localized `label` is obtained from the
+  existing selection component and may also be `undefined` if it returns no
+  label. Records contain values, not live DOM elements.
+- The snapshot retries if selection, tab, translation or relevant events change
+  during its asynchronous work. It rejects after three unsuccessful attempts,
+  rather than returning a mixture of states.
+- `context.selection.onChange(callback)` returns an idempotent unsubscribe
+  function. Notifications mean that the caller should request a new snapshot;
+  they may be repeated for one operation. They cover selection, tab,
+  translation and locale events. Synchronous callback exceptions and rejected
+  callback promises are logged. The caller owns the subscription and must
+  unsubscribe when finished.
+
+#### Modules
+
+- `await context.modules.listInstalled(type)` takes `BIBLE`, `DICT`, or
+  `COMMENTARY` and returns an ordered array of `{ name, description }`.
+  These are existing IPC filters, not the SWORD module type strings; the
+  dictionary category can include maps and images. Invalid filters reject.
+- `await context.modules.getPresentation(moduleId)` returns
+  `{ isRightToLeft, referenceSeparator }`. Existing SWORD and localization
+  helpers determine these values, including their existing fallback behavior.
+- `await context.modules.getMappedBibleVerse(sourceId, targetId, reference)`
+  accepts a `verse` reference from a snapshot. It returns `{ chapter,
+  verseNumber, content }`, or `null` when the target verse is absent or has
+  empty content. `content` is SWORD-rendered HTML, not plain text or
+  independently sanitized HTML. Invalid input and detectable IPC/mapping
+  errors reject. Existing helper fallbacks, including versification detection,
+  remain unchanged.
+
+The context does not provide panel rendering, activation, clipboard,
+non-Bible content retrieval or module installation. Its returned data and
+events do not replace the existing application APIs.
+
 
 <a name='db-schema'></a>
 

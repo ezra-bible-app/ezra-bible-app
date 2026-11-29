@@ -89,17 +89,20 @@ module.exports.subscribe = function (event, callback, prioritize=false) {
     subscribers[event] = [];
   }
 
-  var index = null;
+  const listener = (payload) => callback(payload);
   
   if (prioritize) {
-    index = subscribers[event].unshift(callback) - 1;
+    subscribers[event].unshift(listener);
   } else {
-    index = subscribers[event].push(callback) - 1;
+    subscribers[event].push(listener);
   }
   
   return {
     remove: () => {
-      delete subscribers[event][index];
+      const index = subscribers[event].indexOf(listener);
+      if (index !== -1) {
+        delete subscribers[event][index];
+      }
     }
   };
 };
