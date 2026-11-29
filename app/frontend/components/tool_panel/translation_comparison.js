@@ -50,7 +50,7 @@ class TranslationComparison {
   async getVerseHtmlByTranslationId(sourceBibleTranslationId, targetTranslationId, verseBox, totalVerseCount) {
     var referenceVerseBox = new VerseBox(verseBox[0]);
     var bibleBookShortTitle = referenceVerseBox.getBibleBookShortTitle();
-    var chapter = referenceVerseBox.getChapter();
+    //var chapter = referenceVerseBox.getChapter();
     var mappedAbsoluteVerseNumber = await referenceVerseBox.getMappedAbsoluteVerseNumber(sourceBibleTranslationId, targetTranslationId);
 
     var verses = await ipcNsi.getBookText(targetTranslationId,
