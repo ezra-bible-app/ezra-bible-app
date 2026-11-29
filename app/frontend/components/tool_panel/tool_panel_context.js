@@ -100,6 +100,50 @@ module.exports.getBookText = async function(moduleCode, bookCode, startVerseNr=-
 };
 
 /**
+ * Retrieves metadata for a locally installed SWORD module.
+ *
+ * @param {string} moduleCode - SWORD module code.
+ * @returns {Promise<Object|undefined>} The module metadata, or undefined if unavailable.
+ */
+module.exports.getLocalModule = async function(moduleCode) {
+  return ipcNsi.getLocalModule(moduleCode);
+};
+
+/**
+ * Checks whether a SWORD module can be read.
+ *
+ * @param {string} moduleCode - SWORD module code.
+ * @returns {Promise<boolean>} Whether the module is readable.
+ */
+module.exports.isModuleReadable = async function(moduleCode) {
+  return ipcNsi.isModuleReadable(moduleCode);
+};
+
+/**
+ * Retrieves a SWORD module entry by reference.
+ *
+ * @param {string} moduleCode - SWORD module code.
+ * @param {string} key - Entry reference.
+ * @returns {Promise<Object>} The entry object; its content is empty if the entry does not exist.
+ */
+module.exports.getReferenceText = async function(moduleCode, key) {
+  return ipcNsi.getReferenceText(moduleCode, key);
+};
+
+/**
+ * Maps an OSIS verse reference between SWORD module versifications.
+ *
+ * @param {string} sourceOsisRef - Reference in the source module's versification.
+ * @param {string} sourceModuleName - Source SWORD module code.
+ * @param {string} targetModuleName - Target SWORD module code.
+ * @param {boolean} [allowRange=false] - Whether a mapped range may be returned.
+ * @returns {Promise<string>} The mapped OSIS reference.
+ */
+module.exports.mapVerseReference = async function(sourceOsisRef, sourceModuleName, targetModuleName, allowRange=false) {
+  return ipcNsi.mapVerseReference(sourceOsisRef, sourceModuleName, targetModuleName, allowRange);
+};
+
+/**
  * Checks whether a SWORD module is displayed right-to-left.
  *
  * @param {string} moduleId - SWORD module code.

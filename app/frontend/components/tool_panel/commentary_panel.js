@@ -24,7 +24,7 @@ const ReferenceBoxHelper = require('./reference_box_helper.js');
 const Mousetrap = require('mousetrap');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
-const i18nHelper = require('../../helpers/i18n_helper.js');
+const toolPanelContext = require('./tool_panel_context.js');
 
 /**
  * The CommentaryPanel component implements a tool panel that shows Bible commentaries for selected verses
@@ -42,7 +42,7 @@ class CommentaryPanel {
     });
 
     let refreshWithSelection = () => {
-      let selectedVerseBoxes = app_controller.verse_selection.getSelectedElements();
+      let selectedVerseBoxes = toolPanelContext.getSelectedVerseBoxes();
       this.performRefresh(selectedVerseBoxes);
     };
 
@@ -100,7 +100,7 @@ class CommentaryPanel {
           await this.saveCommentarySettings();
           $('#commentary-settings-dialog').dialog('close');
           
-          let selectedVerseBoxes = app_controller.verse_selection.getSelectedElements();
+          let selectedVerseBoxes = toolPanelContext.getSelectedVerseBoxes();
           this.performRefresh(selectedVerseBoxes);
         }
       },
@@ -122,7 +122,7 @@ class CommentaryPanel {
   }
 
   async showCommentarySettingsDialog() {
-    let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
+    let allCommentaries = await toolPanelContext.getAllLocalModules('COMMENTARY');
     
     allCommentaries.sort((a, b) => {
       if (a.description < b.description) return -1;
@@ -229,7 +229,7 @@ class CommentaryPanel {
     let helpMessageNoCommentariesInstalled = document.getElementById('commentary-panel-help-no-commentaries');
     let installPreconditionsFulfilled = true;
 
-    let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
+    let allCommentaries = await toolPanelContext.getAllLocalModules('COMMENTARY');
     if (allCommentaries.length == 0) {
       helpMessageNoCommentariesInstalled.style.display = '';
       installPreconditionsFulfilled = false;
@@ -244,15 +244,15 @@ class CommentaryPanel {
     let panelTitle = "";
     let selectedVerseBoxElements = null;
    
-    if (app_controller.verse_selection != null) {
-      selectedVerseBoxElements = app_controller.verse_selection.getSelectedVerseBoxes();
+    if (toolPanelContext.hasVerseSelection()) {
+      selectedVerseBoxElements = toolPanelContext.getSelectedVerseBoxes();
     }
 
     if (selectedVerseBoxElements != null &&
         selectedVerseBoxElements.length > 0) {
 
       panelTitle = i18n.t("commentary-panel.commentaries-for") + " " + 
-        await app_controller.verse_selection.getSelectedVerseLabelText();
+        await toolPanelContext.getSelectedVerseLabelText();
 
       if (commentaryPreconditionsFulfilled) {
         this.hideHelpBox();
@@ -359,7 +359,7 @@ class CommentaryPanel {
   }
 
   async handleCopyCommentaryButtonClick(event) {
-    let verseLabelText = await app_controller.verse_selection.getSelectedVerseLabelText();
+    let verseLabelText = await toolPanelContext.getSelectedVerseLabelText();
 
     const commentaryDiv = event.target.closest('.commentary');
     const commentaryName = commentaryDiv.querySelector('.commentary-name').innerText;
@@ -432,7 +432,7 @@ class CommentaryPanel {
       if (selectedVerseBoxes.length != 0) {
 
         if (commentaryPreconditionsFulfilled) {
-          let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
+          let allCommentaries = await toolPanelContext.getAllLocalModules('COMMENTARY');
 
           // Sort commentaries by description
           allCommentaries.sort((a,b) => {
@@ -508,7 +508,7 @@ class CommentaryPanel {
   }
 
   async getFootnotesForTranslation(translationId, referenceVerseBox, sourceTranslationId) {
-    const translationModule = await ipcNsi.getLocalModule(translationId);
+    const translationModule = await toolPanelContext.getLocalModule(translationId);
     if (translationModule == null || !translationModule.hasFootnotes) {
       return [];
     }
@@ -526,7 +526,7 @@ class CommentaryPanel {
       return [];
     }
 
-    let verses = await ipcNsi.getBookText(translationId, bibleBookShortTitle, absoluteVerseNr, 1);
+    let verses = await toolPanelContext.getBookText(translationId, bibleBookShortTitle, absoluteVerseNr, 1);
     let verse = verses[0];
 
     if (verse == null || !verse.content) {
@@ -558,7 +558,7 @@ class CommentaryPanel {
   }
 
   async getFootnotesHtml(verseBox) {
-    const tab = app_controller.tab_controller.getTab();
+    const tab = toolPanelContext.getTab();
     if (tab == null) {
       return '';
     }
@@ -620,13 +620,13 @@ class CommentaryPanel {
   }
 
   async getCommentaryForVerse(commentaryId, verseBox) {
-    const tab = app_controller.tab_controller.getTab();
+    const tab = toolPanelContext.getTab();
     if (tab == null) {
       return;
     }
 
     const sourceTranslationId = tab.getBibleTranslationId();
-    const moduleReferenceSeparator = await i18nHelper.getReferenceSeparator(sourceTranslationId);
+    const moduleReferenceSeparator = await toolPanelContext.getReferenceSeparator(sourceTranslationId);
 
     let referenceVerseBox = new VerseBox(verseBox[0]);
     let bibleBookShortTitle = referenceVerseBox.getBibleBookShortTitle();
@@ -634,7 +634,7 @@ class CommentaryPanel {
     let verseNumber = referenceVerseBox.getVerseNumber(moduleReferenceSeparator);
 
     let sourceOsisRef = bibleBookShortTitle + '.' + chapter + '.' + verseNumber;
-    let mappedOsisRef = await ipcNsi.mapVerseReference(sourceOsisRef, sourceTranslationId, commentaryId);
+    let mappedOsisRef = await toolPanelContext.mapVerseReference(sourceOsisRef, sourceTranslationId, commentaryId);
 
     if (mappedOsisRef == null || mappedOsisRef == '') {
       return '';
@@ -653,19 +653,19 @@ class CommentaryPanel {
    * @returns {Promise<string>} The commentary content HTML, or empty string if unavailable
    */
   async fetchCommentaryEntry(moduleName, reference) {
-    const module = await ipcNsi.getLocalModule(moduleName);
+    const module = await toolPanelContext.getLocalModule(moduleName);
     if (module == null) {
       return '';
     }
 
     if (module.locked) {
-      let moduleReadable = await ipcNsi.isModuleReadable(moduleName);
+      let moduleReadable = await toolPanelContext.isModuleReadable(moduleName);
       if (!moduleReadable) {
         return '';
       }
     }
 
-    let commentaryEntry = await ipcNsi.getReferenceText(moduleName, reference);
+    let commentaryEntry = await toolPanelContext.getReferenceText(moduleName, reference);
     let commentary = commentaryEntry.content || '';
 
     if (platformHelper.isElectron()) {
@@ -733,7 +733,7 @@ class CommentaryPanel {
       return;
     }
 
-    let moduleInfo = await ipcNsi.getLocalModule(moduleName);
+    let moduleInfo = await toolPanelContext.getLocalModule(moduleName);
     if (moduleInfo == null) {
       return;
     }
