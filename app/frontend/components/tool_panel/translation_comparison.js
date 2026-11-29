@@ -17,9 +17,8 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 const VerseBox = require("../../ui_models/verse_box.js");
-const i18nHelper = require('../../helpers/i18n_helper.js');
+const toolPanelContext = require('./tool_panel_context.js');
 const eventController = require('../../controllers/event_controller.js');
-const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const { getPlatform } = require('../../helpers/ezra_helper.js');
 const VerseBoxHelper = require('../../helpers/verse_box_helper.js');
 const sectionLabelHelper = require('../../helpers/section_label_helper.js');
@@ -53,10 +52,10 @@ class TranslationComparison {
     //var chapter = referenceVerseBox.getChapter();
     var mappedAbsoluteVerseNumber = await referenceVerseBox.getMappedAbsoluteVerseNumber(sourceBibleTranslationId, targetTranslationId);
 
-    var verses = await ipcNsi.getBookText(targetTranslationId,
-                                          bibleBookShortTitle,
-                                          mappedAbsoluteVerseNumber,
-                                          1);
+    var verses = await toolPanelContext.getBookText(targetTranslationId,
+                                                    bibleBookShortTitle,
+                                                    mappedAbsoluteVerseNumber,
+                                                    1);
 
     var targetTranslationVerse = verses[0];
     var verseHtml = "";
@@ -64,7 +63,7 @@ class TranslationComparison {
     if (targetTranslationVerse != null && targetTranslationVerse.content != "" /* && targetTranslationVerse.chapter == chapter */) {
       verseHtml += `<tr class='verse-content-tr' verse-bible-book-short='${bibleBookShortTitle}'>`;
 
-      var moduleReferenceSeparator = await i18nHelper.getReferenceSeparator(targetTranslationId);
+      var moduleReferenceSeparator = await toolPanelContext.getReferenceSeparator(targetTranslationId);
       var targetVerseReference = targetTranslationVerse.chapter + moduleReferenceSeparator + targetTranslationVerse.verseNr;
       
       if (totalVerseCount > 1) {
@@ -79,15 +78,15 @@ class TranslationComparison {
   }
 
   async getCompareTranslationContent() {
-    var tab = app_controller.tab_controller.getTab();
+    var tab = toolPanelContext.getTab();
     if (tab == null) {
       return "";
     }
 
     var sourceTranslationId = tab.getBibleTranslationId();
-    var selectedVerseBoxes = app_controller.verse_selection.getSelectedVerseBoxes();
+    var selectedVerseBoxes = toolPanelContext.getSelectedVerseBoxes();
     var compareTranslationContent = "<table style='width: 100%;'>";
-    var allTranslations = await ipcNsi.getAllLocalModules();
+    var allTranslations = await toolPanelContext.getAllLocalModules();
 
     if (selectedVerseBoxes.length > 0) {
       for (let i = 0; i < allTranslations.length; i++) {
@@ -109,7 +108,7 @@ class TranslationComparison {
         let contentCounter = 0;
         let compareTranslationRow = "";
 
-        const moduleIsRightToLeft = await swordModuleHelper.moduleIsRTL(currentTranslationId);
+        const moduleIsRightToLeft = await toolPanelContext.moduleIsRTL(currentTranslationId);
         const rtlClass = moduleIsRightToLeft ? 'rtl' : '';
         
         compareTranslationRow += `<tr class='${cssClass}'>`;
@@ -173,7 +172,7 @@ class TranslationComparison {
       return;
     }
 
-    var allTranslations = await ipcNsi.getAllLocalModuleIds();
+    var allTranslations = await toolPanelContext.getAllLocalModuleIds();
     if (allTranslations.length < 2) {
       return;
     }
@@ -183,15 +182,15 @@ class TranslationComparison {
     var panelTitle = "";
     let selectedVerseBoxElements = null;
    
-    if (app_controller.verse_selection != null) {
-      selectedVerseBoxElements = app_controller.verse_selection.getSelectedVerseBoxes();
+    if (toolPanelContext.hasVerseSelection()) {
+      selectedVerseBoxElements = toolPanelContext.getSelectedVerseBoxes();
     }
 
     if (selectedVerseBoxElements != null &&
         selectedVerseBoxElements.length > 0) {
 
       panelTitle = i18n.t("bible-browser.comparing-translations-for") + " " + 
-        await app_controller.verse_selection.getSelectedVerseLabelText();
+        await toolPanelContext.getSelectedVerseLabelText();
 
       helpBox.classList.add('hidden');
 
@@ -242,9 +241,9 @@ class TranslationComparison {
 
     let verseContentTrList = verseContentCell.querySelectorAll('tr.verse-content-tr');
     const bibleTranslationId = bibleTranslationCell.innerText;
-    const separator = await i18nHelper.getReferenceSeparator(bibleTranslationId);
+    const separator = await toolPanelContext.getReferenceSeparator(bibleTranslationId);
 
-    let selectedBooks = await app_controller.verse_selection.getSelectedBooks();
+    let selectedBooks = await toolPanelContext.getSelectedBooks();
     let verseReferenceTextList = await sectionLabelHelper.getVerseDisplayText(selectedBooks,
                                                                               verseContentTrList,
                                                                               true,

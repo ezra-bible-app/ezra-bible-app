@@ -49,6 +49,15 @@ module.exports.getTab = function(index=undefined) {
 };
 
 /**
+ * Checks whether the verse selection component has been initialized.
+ *
+ * @returns {boolean} Whether the component is available.
+ */
+module.exports.hasVerseSelection = function() {
+  return app_controller.verse_selection != null;
+};
+
+/**
  * Gets the current collection of selected verse box elements.
  *
  * @returns {HTMLElement[]|jQuery} The selection's existing array or jQuery collection.
