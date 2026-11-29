@@ -133,6 +133,28 @@ module.exports.isModuleReadable = async function(moduleCode) {
 };
 
 /**
+ * Retrieves a Strong's entry by key.
+ *
+ * @param {string} strongsKey - Strong's key for the entry.
+ * @returns {Promise<Object>} The Strong's entry.
+ */
+module.exports.getStrongsEntry = async function(strongsKey) {
+  return ipcNsi.getStrongsEntry(strongsKey);
+};
+
+/**
+ * Retrieves the raw text of a SWORD module entry.
+ *
+ * @param {string} moduleCode - SWORD module code.
+ * @param {string} key - Entry key.
+ * @param {boolean} [processImages=false] - Whether to process image URLs for the platform.
+ * @returns {Promise<string|undefined>} Entry text, or undefined if no entry exists.
+ */
+module.exports.getRawModuleEntry = async function(moduleCode, key, processImages=false) {
+  return ipcNsi.getRawModuleEntry(moduleCode, key, processImages);
+};
+
+/**
  * Retrieves a SWORD module entry by reference.
  *
  * @param {string} moduleCode - SWORD module code.

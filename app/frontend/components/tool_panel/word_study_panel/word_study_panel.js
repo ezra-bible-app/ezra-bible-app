@@ -17,7 +17,8 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 const eventController = require('../../../controllers/event_controller.js');
-const { html, getPlatform } = require('../../../helpers/ezra_helper.js');
+const { html } = require('../../../helpers/ezra_helper.js');
+const toolPanelContext = require('../tool_panel_context.js');
 const RobinsonGreekMorphologyParser = require('./robinson_greek_morphology_parser.js');
 const PackardGreekMorphologyParser = require('./packard_greek_morphology_parser.js');
 const OpenScripturesHebrewMorphologyParser = require('./oshm_morphology_parser.js');
@@ -204,7 +205,7 @@ class WordStudyPanel {
     const plainText = `${headerText} - ${breadcrumbsText}\n\n${contentText}`;
     const htmlText = `<b>${headerText} - ${breadcrumbsText}</b><br/><br/>${contentHtml}`;
 
-    getPlatform().copyToClipboard(plainText, htmlText);
+    toolPanelContext.copyToClipboard(plainText, htmlText);
     uiHelper.showSuccessMessage(i18n.t('word-study-panel.copy-to-clipboard-success'));
   }
 
@@ -237,7 +238,7 @@ class WordStudyPanel {
     let plainText = `${headerText} - ${breadcrumbsText}\n${shortInfoText}\n\n${titleText}\n\n${contentText}`;
     let htmlText = `<b>${headerText} - ${breadcrumbsText}</b><br/>${shortInfoText}<br/><br/><b>${titleText}</b><br/><br/>${contentHtml}`;
 
-    getPlatform().copyToClipboard(plainText, htmlText);
+    toolPanelContext.copyToClipboard(plainText, htmlText);
     uiHelper.showSuccessMessage(i18n.t('word-study-panel.copy-dict-entry-to-clipboard-success'));
   }
 
@@ -369,7 +370,7 @@ class WordStudyPanel {
   }
 
   getBlueletterLink(strongsEntry) {
-    var bible = app_controller.tab_controller.getTab().getBibleTranslationId();
+    var bible = toolPanelContext.getTab().getBibleTranslationId();
 
     var blueLetterTranslations = ['KJV', 'NASB', 'ASV', 'WEB'];
     if (!blueLetterTranslations.includes(bible)) {
@@ -391,7 +392,7 @@ class WordStudyPanel {
     var referenceStrongsEntry = null;
 
     try {
-      referenceStrongsEntry = await ipcNsi.getStrongsEntry(referenceKey);
+      referenceStrongsEntry = await toolPanelContext.getStrongsEntry(referenceKey);
     } catch (e) {
       console.log("WordStudyPanel.getStrongsReferenceTableRow: Could not get strongs entry for key " + referenceKey);
       return null;
@@ -558,7 +559,7 @@ class WordStudyPanel {
   }
 
   async getAllExtraDictModules(lang='GREEK') {
-    var dictModules = await ipcNsi.getAllLocalModules('DICT');
+    var dictModules = await toolPanelContext.getAllLocalModules('DICT');
     var filteredDictModules = [];
     var excludeList = [ 'StrongsGreek', 'StrongsHebrew', 'Vines' ];
 
@@ -634,18 +635,18 @@ class WordStudyPanel {
 
   async getDictionaryEntry(moduleCode, strongsEntry) {
     // We first try to fetch the dictionary entry by using the rawKey
-    var currentDictContent = await ipcNsi.getRawModuleEntry(moduleCode, strongsEntry.rawKey.slice(1));
+    var currentDictContent = await toolPanelContext.getRawModuleEntry(moduleCode, strongsEntry.rawKey.slice(1));
 
     // If the first attempt returned undefined we try again.
     // This time we try to fetch the dictionary entry by slicing off the first character of the Strong's key.
     if (currentDictContent == undefined) {
-      currentDictContent = await ipcNsi.getRawModuleEntry(moduleCode, strongsEntry.key.slice(1));
+      currentDictContent = await toolPanelContext.getRawModuleEntry(moduleCode, strongsEntry.key.slice(1));
     }
 
     // If the second attempt returned undefined we try again.
     // This time with the full Strong's key (including H or G as first character)
     if (currentDictContent == undefined) {
-      currentDictContent = await ipcNsi.getRawModuleEntry(moduleCode, strongsEntry.key);
+      currentDictContent = await toolPanelContext.getRawModuleEntry(moduleCode, strongsEntry.key);
     }
 
     if (currentDictContent != undefined) {
