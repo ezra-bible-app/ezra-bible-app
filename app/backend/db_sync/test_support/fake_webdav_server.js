@@ -1,3 +1,7 @@
+// Jest's node environment does not expose the global fetch classes, so use node-fetch's
+// (the same implementation isomorphic-fetch uses in production).
+const { Response, Headers } = require('node-fetch');
+
 function createFakeWebDavServer({ username, password, davRootPath }) {
   const files = new Map();
   const dirs = new Set([stripSlash(davRootPath)]);

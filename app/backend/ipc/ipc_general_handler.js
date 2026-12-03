@@ -20,6 +20,7 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 const IpcMain = require('./ipc_main.js');
 const StrongsIndexHelper = require('./strongs_index_helper.js');
 const VinesIndexHelper = require('./vines_index_helper.js');
+const NextcloudSync = require('../db_sync/nextcloud_sync.js');
 
 global.connectionType = undefined;
 
@@ -167,6 +168,19 @@ class IpcGeneralHandler {
       global.sendCrashReports = sendCrashReports;
 
       console.log(`sendCrashReports: ${global.sendCrashReports}`);
+    });
+
+    this._ipcMain.add('general_testNextcloudConnection', async(serverUrl, username, password) => {
+      let nextcloudSync = null;
+
+      try {
+        nextcloudSync = new NextcloudSync(serverUrl, username, password);
+      } catch (e) {
+        console.log(`[IpcGeneralHandler] Invalid Nextcloud URL: ${e.message}`);
+        return { success: false, errorKey: 'backup.nextcloud-url-invalid' };
+      }
+
+      return await nextcloudSync.testConnection();
     });
 
     this._ipcMain.add('general_dropboxListZipFiles', async() => {
