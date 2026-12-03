@@ -589,6 +589,59 @@ a.chapter-nav:hover {
   display: none !important;
 }
 
+#db-sync-box-content .backup-provider-settings {
+  flex-direction: column;
+}
+
+#db-sync-box-content #backup-provider-selection {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#db-sync-box-content #backup-provider-selection label,
+#db-sync-box-content #backup-provider-selection span {
+  width: auto;
+  align-items: center;
+  margin-bottom: 0;
+}
+
+#db-sync-box-content .nextcloud-field {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+#db-sync-box-content .nextcloud-field label {
+  width: 10em;
+}
+
+#db-sync-box-content .nextcloud-field input {
+  flex: 1;
+  min-width: 10em;
+  max-width: 20em;
+  padding: 0.2em 0.4em;
+  border: 1px solid lightgray;
+  border-radius: 4px;
+}
+
+#db-sync-box-content .nextcloud-field-error {
+  width: 100%;
+  margin-bottom: 0;
+  padding-left: 0.5em;
+  color: #c00;
+}
+
+#db-sync-box-content .nextcloud-field-error:empty {
+  display: none;
+}
+
+#nextcloud-connection-status.success {
+  color: green;
+}
+
+#nextcloud-connection-status.failed {
+  color: #c00;
+}
+
 .Cordova #only-sync-on-wifi-option {
   display: flex !important;
 }

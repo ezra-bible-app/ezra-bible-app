@@ -93,6 +93,10 @@ class IpcGeneral {
     return await this._ipcRenderer.call('general_setSendCrashReports', sendCrashReports);
   }
 
+  async testNextcloudConnection(serverUrl, username, password) {
+    return await this._ipcRenderer.callWithTimeout('general_testNextcloudConnection', 60000, serverUrl, username, password);
+  }
+
   async dropboxListZipFiles() {
     return await this._ipcRenderer.callWithTimeout('general_dropboxListZipFiles', 60000);
   }
