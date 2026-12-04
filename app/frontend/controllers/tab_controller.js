@@ -49,6 +49,7 @@ class TabController {
     this.lastSelectedTabIndex = null;
     this.verseBoxHelper = new VerseBoxHelper();
     this.tabOperationsEnabled = true;
+    this.tabShowPromises = new WeakMap();
     this._platformHelper = new PlatformHelper();
   }
 
@@ -581,7 +582,7 @@ class TabController {
         var index = this.getCorrectedIndex(ui);
         var metaTab = this.getTab(index);
 
-        (async () => { // We use an async IIFE, because JQuery UI cannot deal with an async function
+        const showPromise = (async () => { // We use an async IIFE, because JQuery UI cannot deal with an async function
 
           if (metaTab.addedInteractively || metaTab.selectCount > 1) { // see above
             if (metaTab.getTextType() != null) {
@@ -615,10 +616,14 @@ class TabController {
 
               verseListController.hideVerseListLoadingIndicator(index);
               uiHelper.hideTextLoadingIndicator(index);
-              this.restoreScrollPosition(index);
+              if (this.getTab() === metaTab && this.getTab(index) === metaTab) {
+                this.restoreScrollPosition(index);
+              }
             }
           }
         })();
+        this.tabShowPromises.set(metaTab, showPromise);
+        showPromise.catch((error) => console.error('Failed to show tab:', error));
       }
     });
 
@@ -638,6 +643,10 @@ class TabController {
     });
 
     uiHelper.configureButtonStyles('.ui-tabs-nav');
+  }
+
+  waitForTabShow(tab) {
+    return this.tabShowPromises.get(tab) || Promise.resolve();
   }
 
   saveTabScrollPosition(tabIndex=undefined) {
