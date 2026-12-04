@@ -522,7 +522,7 @@ class NavigationPane {
       const selectChapterBeforeLoadingOption = app_controller.optionsMenu._selectChapterBeforeLoadingOption;
 
       if (isInstantLoadingBook && selectChapterBeforeLoadingOption.isChecked) {
-        this.goToChapter(currentTab.getChapter(), true);
+        this.goToChapter(currentTab.getChapter(), true, false);
       } else {
         this.highlightNavElement(tabIndex, currentTab.getChapter(), currentTab.isBookChanged());
       }
@@ -573,7 +573,7 @@ class NavigationPane {
     return highlightedChapter;
   }
 
-  async goToChapter(chapter, scrollIntoView=false) {
+  async goToChapter(chapter, scrollIntoView=false, broadcast=true) {
     var previouslyHighlightedChapter = this.getHighlightedChapter();
     
     this.highlightNavElement(undefined, chapter, scrollIntoView);
@@ -596,6 +596,11 @@ class NavigationPane {
       await bookSelectionMenu.updateRecentPassages(currentTab.getBook(), chapter);
     } else {
       this.scrollToTop(undefined, chapter);
+    }
+    if (broadcast) {
+      await require('../controllers/bible_sync_controller.js').sendNavigation(
+        currentTab.getBook(), chapter, null, currentTab.getBibleTranslationId()
+      );
     }
   }
 

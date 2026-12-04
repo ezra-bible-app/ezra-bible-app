@@ -23,6 +23,29 @@
 
 <div id="privacy-options-box"></div>
 
+<div id="bible-sync-box" style="display: none;">
+  <p i18n="bible-sync.description"></p>
+  <label for="bible-sync-mode" i18n="bible-sync.mode"></label>
+  <select id="bible-sync-mode">
+    <option value="off" i18n="bible-sync.off"></option>
+    <option value="speaker" i18n="bible-sync.speaker"></option>
+    <option value="audience" i18n="bible-sync.audience"></option>
+    <option value="personal" i18n="bible-sync.personal"></option>
+  </select>
+  <p><label for="bible-sync-user" i18n="bible-sync.name"></label>
+    <input id="bible-sync-user" type="text"></p>
+  <p><label for="bible-sync-passphrase" i18n="bible-sync.conversation"></label>
+    <input id="bible-sync-passphrase" type="text" placeholder="BibleSync"></p>
+  <p i18n="bible-sync.privacy"></p>
+  <p id="bible-sync-status" role="status"></p>
+  <h4 i18n="bible-sync.speakers"></h4>
+  <div id="bible-sync-speakers"></div>
+</div>
+<div id="bible-sync-speaker-confirm" style="display: none;">
+  <p i18n="bible-sync.follow-question"></p>
+  <p id="bible-sync-speaker-details"></p>
+</div>
+
 <div id="new-release-info-box">
   <div id="new-release-info-box-content">
   </div>

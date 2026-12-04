@@ -18,6 +18,12 @@ Ezra Bible App is a modern and user-friendly, cross-platform Bible app focussing
 
 For user information (features, screenshots, install instructions) have a look at the [project's website](https://ezrabibleapp.net). This GitHub page focusses on technical information.
 
+### BibleSync
+
+BibleSync shares Bible navigation with compatible applications on the local network. Open **Options → BibleSync** to enable it; it is off by default. Speaker sends navigation, Audience follows approved speakers, and Personal does both. Enter a display name and, optionally, a conversation passphrase. Each discovered speaker must be approved before its navigation is followed; approvals are not saved across app restarts.
+
+BibleSync is not encrypted or authenticated, and its passphrase is not a password. Use it only on a trusted network. Devices must be on a network that permits IPv4 multicast to `239.225.27.227`, UDP port `22272`; firewalls and wireless access points may block multicast. An unavailable translation or unsupported reference is reported instead of silently changing the selected Bible. Received verse lists are limited to 10,000 verses; larger lists are rejected rather than shown incompletely.
+
 ![Ezra Bible App 1.8.0](https://ezrabibleapp.net/assets/screenshots/ezra_bible_app_1.8.0_scaled_down.png "Ezra Bible App 1.8.0")
 
 ## Development

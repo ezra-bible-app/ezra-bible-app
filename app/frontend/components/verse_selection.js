@@ -128,6 +128,9 @@ class VerseSelection {
         this.updateSelected(verseList);
         this.updateViewsAfterVerseSelection();
         this.publishVersesSelected();
+        if (this.selectedVerseBoxElements.length === 1) {
+          this.broadcastSelectedVerse(this.selectedVerseBoxElements[0]);
+        }
 
         if (this.selectedVerseBoxElements.length > 0) {
           this.previousVerseCount = this.selectedVerseBoxElements.length;
@@ -205,6 +208,20 @@ class VerseSelection {
     this.previousVerseCount = this.selectedVerseBoxElements.length;
     await this.updateViewsAfterVerseSelection();
     await this.publishVersesSelected();
+    if (this.selectedVerseBoxElements.length === 1) {
+      await this.broadcastSelectedVerse(this.selectedVerseBoxElements[0]);
+    }
+  }
+
+  async broadcastSelectedVerse(element) {
+    const tab = app_controller.tab_controller.getTab();
+    if (!tab || tab.getTextType() !== 'book') return;
+    const box = new VerseBox(element);
+    const translation = tab.getBibleTranslationId();
+    const separator = await i18nHelper.getReferenceSeparator(translation);
+    await require('../controllers/bible_sync_controller.js').sendNavigation(
+      box.getBibleBookShortTitle(), box.getChapter(separator), box.getVerseNumber(separator), translation
+    );
   }
 
   getFirstSelectedVerseBox() {

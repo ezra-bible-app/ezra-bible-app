@@ -1,4 +1,31 @@
 {
+  "bible-sync": {
+    "title": "BibleSync",
+    "description": "Share Bible navigation with other apps on your local network. Speaker sends, Audience follows, and Personal does both.",
+    "mode": "Mode",
+    "off": "Off",
+    "speaker": "Speaker - send navigation",
+    "audience": "Audience - follow speakers",
+    "personal": "Personal - send and follow",
+    "name": "Your display name",
+    "conversation": "Conversation passphrase (optional)",
+    "privacy": "BibleSync is not encrypted or authenticated. The passphrase separates conversations but is not a password. Use only on trusted networks.",
+    "speakers": "Discovered speakers",
+    "follow-question": "Would you like to follow this speaker?",
+    "follow": "Follow",
+    "ignore": "Do not follow",
+    "running": "BibleSync is running.",
+    "stopped": "BibleSync is stopped.",
+    "error": "BibleSync error: {{error}}",
+    "invalid-reference": "Cannot open BibleSync reference: {{reference}}",
+    "empty-reference": "The BibleSync reference is empty.",
+    "no-bible": "Install a Bible translation before using BibleSync navigation.",
+    "tab-unavailable": "Unable to open a Bible tab.",
+    "list-too-long": "This BibleSync list exceeds {{count}} verses.",
+    "resume-error": "BibleSync could not resume because the app database is unavailable.",
+    "alternate-reference": "The original reference is unavailable; showing its alternate reference.",
+    "invalid-settings": "Enter a display name without control characters."
+  },
   "application-menu": {
     "quit-app": "Ezra Bible App beenden"
   },

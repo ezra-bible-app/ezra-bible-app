@@ -27,6 +27,7 @@ const dropboxZipInstallController = require('../../controllers/dropbox_zip_insta
 const moduleUpdateController = require('../../controllers/module_update_controller.js');
 const customRepoController = require('../../controllers/custom_repo_controller.js');
 const typeFaceSettings = require('../type_face_settings.js');
+const bibleSyncController = require('../../controllers/bible_sync_controller.js');
 
 /**
  * The OptionsMenu component handles all event handling related to the options menu.
@@ -85,6 +86,11 @@ class OptionsMenu {
     $('#setup-db-sync-button').bind('click', async () => {
       this.hideDisplayMenu();
       await dbSyncController.showDbSyncConfigDialog();
+    });
+
+    $('#setup-bible-sync-button').bind('click', async () => {
+      this.hideDisplayMenu();
+      await bibleSyncController.showDialog();
     });
 
     $('#install-dropbox-zip-button').bind('click', async () => {

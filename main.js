@@ -324,6 +324,11 @@ function initAppEventHandlers() {
   app.on('before-quit', async (event) => {
     if (!global.exitComplete) {
       event.preventDefault();
+      try {
+        await global.ipc.stopBibleSync();
+      } catch (error) {
+        console.error('Could not stop BibleSync during shutdown:', error);
+      }
       await global.ipc.closeDatabase();
       global.exitComplete = true;
       app.quit();
