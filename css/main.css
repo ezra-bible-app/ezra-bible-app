@@ -1232,6 +1232,7 @@ main.content {
 #show-custom-repos-button,
 #show-typeface-settings-button,
 #setup-db-sync-button,
+#setup-bible-sync-button,
 #show-module-update-button,
 #install-dropbox-zip-button {
   padding: 0.5em;

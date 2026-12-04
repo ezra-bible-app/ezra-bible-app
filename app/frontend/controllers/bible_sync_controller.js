@@ -19,12 +19,14 @@
 /* global iziToast, nodejs */
 const verseListController = require('./verse_list_controller.js');
 const VerseReferenceHelper = require('../helpers/verse_reference_helper.js');
+const VerseBox = require('../ui_models/verse_box.js');
 const eventController = require('./event_controller.js');
 
 const SETTINGS_KEY = 'bibleSync';
 const MAX_LIST_VERSES = 10000;
-const defaults = { mode: 'off', user: '', passphrase: '', newBookTab: 'current' };
+const defaults = { mode: 'audience', user: '', passphrase: '', newBookTab: 'current' };
 let settings = { ...defaults };
+let enabled = false;
 let running = false;
 let generation = 0;
 let speakers = new Map();
@@ -47,6 +49,8 @@ function showError(error) {
 
 function status() {
   $('#bible-sync-status').text(i18n.t(running ? 'bible-sync.running' : 'bible-sync.stopped'));
+  $('#bible-sync-toggle').text(i18n.t(enabled ? 'bible-sync.turn-off' : 'bible-sync.turn-on'))
+    .attr('aria-pressed', String(enabled));
 }
 
 function refreshSpeakers() {
@@ -187,8 +191,10 @@ function onEvent(event) {
     const eventGeneration = generation;
     navigationQueue = navigationQueue.then(() => navigate(event.payload, eventGeneration)).catch(showError);
   } else if (event.type === 'error') {
+    enabled = false;
     running = false;
     clearSpeakers(false);
+    status();
     showError(new Error(event.payload.message));
   } else if (event.type === 'paused') {
     running = false;
@@ -277,6 +283,7 @@ async function navigate(payload, eventGeneration) {
   const speaker = speakers.get(payload.speakerId);
   if (!speaker || !speaker.listening) return;
   const tabController = app_controller.tab_controller;
+  tabController.cancelPendingTabNavigation();
   let tab = tabController.getTab();
   const originalTab = tab;
   const parseForTab = async (value) => {
@@ -324,7 +331,7 @@ async function navigate(payload, eventGeneration) {
   if (result.target !== originalTab) {
     const targetIndex = tabController.getAllTabs().indexOf(result.target);
     if (targetIndex < 0 || result.target.getTextType() !== 'book' || result.target.getBook() !== ref.book) return;
-    tabController.tabs.tabs('select', targetIndex);
+    tabController.selectTab(targetIndex, false);
     if (tabController.getTab() !== result.target) return;
     tab = result.target;
     await tabController.waitForTabShow(tab);
@@ -374,24 +381,72 @@ module.exports.sendNavigation = async function(book, chapter, verse, translation
   }
 };
 
+module.exports.sendTabNavigation = async function(tab) {
+  if (!running || !['speaker', 'personal'].includes(settings.mode) ||
+      app_controller.tab_controller.getTab() !== tab || tab.getTextType() == null) return;
+
+  let book = tab.getTextType() === 'book' ? tab.getBook() : null;
+  const translation = tab.getBibleTranslationId();
+  const anchor = verseListController.getFirstVisibleVerseAnchor() || tab.getLocation() || '';
+  const verseMatch = /\s+([1-3]?[A-Za-z]+)\s+(\d+):(\d+)$/.exec(anchor);
+  const chapterMatch = /\s+(\d+)(?:\s+section-header.*)?$/.exec(anchor);
+  let chapter = book ? tab.getChapter() : null;
+  let verse = null;
+  if (verseMatch && (!book || verseMatch[1] === book)) {
+    book = verseMatch[1];
+    chapter = Number(verseMatch[2]);
+    verse = Number(verseMatch[3]);
+  } else if (book && chapterMatch) {
+    chapter = Number(chapterMatch[1]);
+  } else if (!anchor || anchor === 'top' || !book) {
+    const list = verseListController.getCurrentVerseList()[0];
+    let verseElement = list && list.querySelector('.verse-box');
+    if (list && anchor && anchor !== 'top' && !book) {
+      const anchors = Array.from(list.querySelectorAll('a.nav'));
+      const index = anchors.findIndex((element) => element.name === anchor);
+      const nextVerse = index < 0 ? null : anchors.slice(index).find((element) => element.closest('.verse-box'));
+      verseElement = nextVerse && nextVerse.closest('.verse-box');
+    }
+    if (verseElement) {
+      const box = new VerseBox(verseElement);
+      chapter = box.getChapter();
+      if (!book) {
+        const verseAnchor = verseElement.querySelector('a.nav');
+        const reference = verseAnchor && /\s+([1-3]?[A-Za-z]+)\s+(\d+):(\d+)$/.exec(verseAnchor.name);
+        if (reference) {
+          book = reference[1];
+          chapter = Number(reference[2]);
+          verse = Number(reference[3]);
+        }
+      }
+    }
+  }
+  await module.exports.sendNavigation(book, chapter, verse, translation);
+};
+
 module.exports.init = async function() {
   settings = { ...defaults, ...await ipcSettings.get(SETTINGS_KEY, defaults) };
+  if (settings.mode === 'off') settings.mode = defaults.mode;
+  enabled = false;
+  running = false;
   window.ipcBibleSync.onEvent(onEvent);
   if (platformHelper.isCordova()) {
     nodejs.channel.on('engine', (message) => {
-      if (message === 'resumed' && settings.mode !== 'off') start().catch(showError);
-      if (message === 'resume-error' && settings.mode !== 'off') {
+      if (message === 'resumed' && enabled) start().catch((error) => {
+        enabled = false;
+        status();
+        showError(error);
+      });
+      if (message === 'resume-error' && enabled) {
+        enabled = false;
         running = false;
+        status();
         showError(new Error(i18n.t('bible-sync.resume-error')));
       }
     });
   }
   eventController.subscribe('on-locale-changed', () => status());
-  if (settings.mode !== 'off') {
-    try { await start(); } catch (error) { showError(error); }
-  } else {
-    status();
-  }
+  status();
 };
 
 module.exports.showDialog = async function() {
@@ -400,6 +455,88 @@ module.exports.showDialog = async function() {
   $('#bible-sync-passphrase').val(settings.passphrase);
   $('#bible-sync-new-book-tab').val(settings.newBookTab);
   refreshSpeakers();
+  status();
+  const save = async (enable, close) => {
+    if (saving) return;
+    const next = {
+      mode: $('#bible-sync-mode').val(),
+      user: $('#bible-sync-user').val().trim(),
+      passphrase: $('#bible-sync-passphrase').val().trim(),
+      newBookTab: $('#bible-sync-new-book-tab').val()
+    };
+    const hasControlCharacters = Array.from(next.user + next.passphrase).some((character) => {
+      const code = character.charCodeAt(0);
+      return code < 32 || code === 127;
+    });
+    if (!['speaker', 'audience', 'personal'].includes(next.mode) ||
+        hasControlCharacters || (enable && !next.user)) {
+      showError(new Error(i18n.t('bible-sync.invalid-settings')));
+      return;
+    }
+    const previous = settings;
+    const wasEnabled = enabled;
+    const sessionChanged = next.mode !== previous.mode || next.user !== previous.user ||
+      next.passphrase !== previous.passphrase;
+    const restart = enable && (!wasEnabled || sessionChanged);
+    settings = next;
+    saving = true;
+    try {
+      if (restart) {
+        enabled = true;
+        clearSpeakers(true);
+        await start();
+      }
+      await ipcSettings.set(SETTINGS_KEY, settings);
+      if (close) $('#bible-sync-box').dialog('close');
+    } catch (error) {
+      settings = previous;
+      if (restart) {
+        enabled = wasEnabled;
+        try {
+          if (wasEnabled) {
+            await start();
+          } else {
+            await window.ipcBibleSync.stop();
+            running = false;
+            clearSpeakers(true);
+            status();
+          }
+        } catch (restoreError) {
+          enabled = false;
+          running = false;
+          status();
+          showError(restoreError);
+        }
+      }
+      showError(error);
+    } finally {
+      saving = false;
+    }
+  };
+  $('#bible-sync-toggle').off('click').on('click', async () => {
+    if (saving) return;
+    if (!enabled) {
+      await save(true, false);
+      return;
+    }
+    saving = true;
+    const wasRunning = running;
+    enabled = false;
+    running = false;
+    status();
+    try {
+      await window.ipcBibleSync.stop();
+      clearSpeakers(true);
+      status();
+    } catch (error) {
+      enabled = true;
+      running = wasRunning;
+      status();
+      showError(error);
+    } finally {
+      saving = false;
+    }
+  });
   $('#bible-sync-box').dialog({
     title: i18n.t('bible-sync.title'),
     modal: true,
@@ -407,47 +544,7 @@ module.exports.showDialog = async function() {
     maxHeight: window.innerHeight - 30,
     buttons: [
       { text: i18n.t('general.save'), click: async () => {
-        if (saving) return;
-        const next = {
-          mode: $('#bible-sync-mode').val(),
-          user: $('#bible-sync-user').val().trim(),
-          passphrase: $('#bible-sync-passphrase').val().trim(),
-          newBookTab: $('#bible-sync-new-book-tab').val()
-        };
-        const hasControlCharacters = Array.from(next.user + next.passphrase).some((character) => {
-          const code = character.charCodeAt(0);
-          return code < 32 || code === 127;
-        });
-        if (next.mode !== 'off' && (!next.user || hasControlCharacters)) {
-          showError(new Error(i18n.t('bible-sync.invalid-settings')));
-          return;
-        }
-        const previous = settings;
-        const sessionChanged = next.mode !== previous.mode || next.user !== previous.user ||
-          next.passphrase !== previous.passphrase;
-        const restart = sessionChanged || (next.mode !== 'off' && !running);
-        settings = next;
-        saving = true;
-        try {
-          if (restart) {
-            clearSpeakers(true);
-            await start();
-          }
-          await ipcSettings.set(SETTINGS_KEY, settings);
-          $('#bible-sync-box').dialog('close');
-        } catch (error) {
-          settings = previous;
-          if (restart) {
-            try {
-              await start();
-            } catch (restoreError) {
-              showError(restoreError);
-            }
-          }
-          showError(error);
-        } finally {
-          saving = false;
-        }
+        await save(enabled, true);
       } },
       { text: i18n.t('general.cancel'), click: () => $('#bible-sync-box').dialog('close') }
     ]

@@ -1,6 +1,10 @@
 {
   "bible-sync": {
     "title": "BibleSync",
+    "setup": "Setup BibleSync",
+    "turn-on": "Turn BibleSync on",
+    "turn-off": "Turn BibleSync off",
+    "startup-note": "Turning BibleSync on saves these settings. BibleSync starts off whenever the app is launched.",
     "description": "Share Bible navigation with other apps on your local network. Speaker sends, Audience follows, and Personal does both.",
     "mode": "Mode",
     "off": "Off",
@@ -9,7 +13,7 @@
     "personal": "Personal - send and follow",
     "name": "Your display name",
     "conversation": "Conversation passphrase (optional)",
-    "new-book-tab": "Open a received book in",
+    "new-book-tab": "Open a new book in",
     "current-tab": "Current tab",
     "new-tab": "New tab",
     "existing-book-tab": "An existing tab for the book is always used first. With Current tab, its contents are replaced if no matching tab exists.",
