@@ -21,6 +21,7 @@ const verseListController = require('./verse_list_controller.js');
 const VerseReferenceHelper = require('../helpers/verse_reference_helper.js');
 const VerseBox = require('../ui_models/verse_box.js');
 const eventController = require('./event_controller.js');
+const { scrollElementInContainer } = require('../helpers/ezra_helper.js');
 
 const SETTINGS_KEY = 'bibleSync';
 const MAX_LIST_VERSES = 10000;
@@ -475,7 +476,7 @@ async function navigate(payload, eventGeneration, messageSequence) {
     const list = verseListController.getCurrentVerseList()[0];
     const element = list && list.querySelector('.verse-nr-' + absolute);
     if (!element) throw new Error(i18n.t('bible-sync.invalid-reference', { reference }));
-    element.scrollIntoView();
+    scrollElementInContainer(verseListController.getCurrentVerseListFrame()[0], element);
   } else {
     app_controller.navigation_pane.scrollToTop(undefined, instant ? ref.chapter : 1);
   }
