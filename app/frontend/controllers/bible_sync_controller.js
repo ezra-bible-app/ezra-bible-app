@@ -63,7 +63,7 @@ function refreshSpeakers() {
   const container = $('#bible-sync-speakers').empty();
   $('#bible-sync-no-speakers').toggle(speakers.size === 0);
   for (const speaker of speakers.values()) {
-    const row = $('<p>');
+    const row = $('<div class="bible-sync-speaker">');
     const checkbox = $('<input type="checkbox">').prop('checked', speaker.listening);
     checkbox.on('change', async () => {
       const listening = checkbox.prop('checked');
@@ -81,13 +81,31 @@ function refreshSpeakers() {
         checkbox.prop('disabled', false);
       }
     });
-    row.append($('<label>').append(checkbox).append(document.createTextNode(' ' + speakerDescription(speaker))));
+    row.append($('<label class="bible-sync-speaker-follow">')
+      .append(checkbox)
+      .append(createSpeakerInfo(speaker)));
     container.append(row);
   }
 }
 
-function speakerDescription(speaker) {
-  return [speaker.user, speaker.application, speaker.device, speaker.address].filter(Boolean).join(' - ');
+function createSpeakerInfo(speaker) {
+  const info = $('<span class="bible-sync-speaker-info">');
+  if (speaker.user) info.append($('<span class="bible-sync-speaker-name">').text(speaker.user));
+  const metadata = $('<span class="bible-sync-speaker-metadata">');
+  for (const [key, value] of [
+    ['application', speaker.application],
+    ['device', speaker.device],
+    ['address', speaker.address]
+  ]) {
+    if (!value) continue;
+    metadata.append(
+      $('<span class="bible-sync-speaker-metadata-item">')
+        .append($('<span class="bible-sync-speaker-metadata-label">').text(i18n.t('bible-sync.' + key)))
+        .append($('<span class="bible-sync-speaker-metadata-value">').text(value))
+    );
+  }
+  if (metadata.children().length) info.append(metadata);
+  return info;
 }
 
 async function discovered(speaker) {
@@ -125,7 +143,7 @@ function promptNext() {
   promptOpen = true;
   promptedId = id;
   let answered = false;
-  $('#bible-sync-speaker-details').text(speakerDescription(speaker));
+  $('#bible-sync-speaker-details').empty().append(createSpeakerInfo(speaker));
   const answer = async (listening) => {
     answered = true;
     $('#bible-sync-speaker-confirm').dialog('close');

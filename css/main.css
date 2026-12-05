@@ -1331,6 +1331,63 @@ main.content {
   font-style: italic;
 }
 
+.bible-sync-speaker {
+  margin: 0.6em 0;
+  padding: 0.7em 0.8em;
+  border: 1px solid #cfd8dc;
+  border-radius: 0.45em;
+  background-color: #f7f9fa;
+}
+
+.bible-sync-speaker-follow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65em;
+  cursor: pointer;
+}
+
+.bible-sync-speaker-follow > input {
+  flex: 0 0 auto;
+  margin-top: 0.2em;
+}
+
+.bible-sync-speaker-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.35em;
+  min-width: 0;
+}
+
+.bible-sync-speaker-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bible-sync-speaker-metadata {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  color: #546e7a;
+  font-size: 0.9em;
+}
+
+.bible-sync-speaker-metadata-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  overflow-wrap: anywhere;
+}
+
+.bible-sync-speaker-metadata-label {
+  font-weight: 600;
+}
+
+#bible-sync-speaker-details .bible-sync-speaker-info {
+  padding: 0.75em;
+  background-color: #f7f9fa;
+}
+
 #show-translation-settings-button,
 #show-dict-settings-button,
 #show-commentary-settings-button,
