@@ -39,6 +39,8 @@ let promptOpen = false;
 let promptedId = null;
 let saving = false;
 let navigationQueue = Promise.resolve();
+let navigationMessageSequence = 0;
+let cancelNavigationMessage = null;
 
 function showError(error) {
   console.error('BibleSync:', error);
@@ -126,7 +128,7 @@ async function formatNavigationReference(reference) {
   let index = 0;
   return reference.replace(osisReference, (osis, book, chapter, verse) => {
     const title = bookTitles[index++];
-    return `${title} ${chapter}${verse ? ':' + verse : ''}`;
+    return `${title} ${chapter}${verse && Number(verse) !== 1 ? ':' + verse : ''}`;
   });
 }
 
@@ -201,6 +203,7 @@ function promptNext() {
 
 function clearSpeakers(clearDecisions) {
   generation++;
+  if (cancelNavigationMessage) cancelNavigationMessage();
   speakers.clear();
   pending = [];
   if (clearDecisions) decisions.clear();
@@ -238,7 +241,15 @@ function onEvent(event) {
     }
   } else if (event.type === 'navigation') {
     const eventGeneration = generation;
-    navigationQueue = navigationQueue.then(() => navigate(event.payload, eventGeneration)).catch(showError);
+    const speaker = event.payload && speakers.get(event.payload.speakerId);
+    let messageSequence = null;
+    if (running && ['personal', 'audience'].includes(settings.mode) &&
+        event.payload && event.payload.domain === 'BIBLE-VERSE' && speaker && speaker.listening) {
+      navigationMessageSequence++;
+      if (settings.showNavigationMessage) messageSequence = navigationMessageSequence;
+      if (cancelNavigationMessage) cancelNavigationMessage();
+    }
+    navigationQueue = navigationQueue.then(() => navigate(event.payload, eventGeneration, messageSequence)).catch(showError);
   } else if (event.type === 'error') {
     enabled = false;
     running = false;
@@ -326,16 +337,18 @@ async function parseReferences(reference, translation) {
   return { references, multi };
 }
 
-async function navigate(payload, eventGeneration) {
+async function navigate(payload, eventGeneration, messageSequence) {
   if (eventGeneration !== generation || !running || !['personal', 'audience'].includes(settings.mode) ||
-      !payload || payload.domain !== 'BIBLE-VERSE') return;
+      !payload || payload.domain !== 'BIBLE-VERSE' ||
+      (messageSequence !== null && messageSequence !== navigationMessageSequence)) return;
   const speaker = speakers.get(payload.speakerId);
   if (!speaker || !speaker.listening) return;
   if (settings.showNavigationMessage) {
     const navigationDelay = 5000;
     const reference = await formatNavigationReference(payload.reference);
     if (eventGeneration !== generation || !running || !speakers.has(payload.speakerId) ||
-        !speakers.get(payload.speakerId).listening) return;
+        !speakers.get(payload.speakerId).listening ||
+        (messageSequence !== null && messageSequence !== navigationMessageSequence)) return;
     const message = i18n.t('bible-sync.navigation-message', {
       speaker: speaker.user || speaker.application || speaker.device || speaker.address || i18n.t('bible-sync.title'),
       reference
@@ -343,27 +356,40 @@ async function navigate(payload, eventGeneration) {
     const cancelButton = $('<button type="button">').text(i18n.t('general.cancel')).prop('outerHTML');
     const shouldNavigate = await new Promise((resolve) => {
       let completed = false;
+      let toast;
+      const cancel = (immediate) => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeout);
+        cancelNavigationMessage = null;
+        iziToast.hide({}, toast, 'button');
+        if (immediate) toast.parentNode.style.display = 'none';
+        resolve(false);
+      };
       const timeout = setTimeout(() => {
         completed = true;
+        cancelNavigationMessage = null;
         resolve(true);
       }, navigationDelay);
-      iziToast.info({
-        title: i18n.t('bible-sync.title'),
-        message: $('<div>').text(message).html(),
-        timeout: navigationDelay,
-        position: platformHelper.getIziPosition(),
-        class: 'bible-sync-navigation-toast',
-        close: false,
-        progressBar: true,
-        progressBarColor: '#1565c0',
-        buttons: [[cancelButton, (instance, toast) => {
-          if (completed) return;
-          completed = true;
-          clearTimeout(timeout);
-          instance.hide({}, toast, 'button');
-          resolve(false);
-        }, true]]
-      });
+      try {
+        iziToast.info({
+          title: i18n.t('bible-sync.title'),
+          message: $('<div>').text(message).html(),
+          timeout: navigationDelay,
+          position: platformHelper.getIziPosition(),
+          class: 'bible-sync-navigation-toast',
+          close: false,
+          progressBar: true,
+          progressBarColor: '#1565c0',
+          pauseOnHover: false,
+          onOpening: (options, element) => { toast = element; },
+          buttons: [[cancelButton, () => cancel(false), true]]
+        });
+        cancelNavigationMessage = () => cancel(true);
+      } catch (error) {
+        clearTimeout(timeout);
+        throw error;
+      }
     });
     if (!shouldNavigate) return;
     if (eventGeneration !== generation || !running || !speakers.has(payload.speakerId) ||

@@ -1234,8 +1234,19 @@ main.content {
   margin: 0.8em 0;
 }
 
+.iziToast.bible-sync-navigation-toast > .iziToast-body {
+  display: flex;
+  align-items: flex-end;
+}
+
+.iziToast.bible-sync-navigation-toast > .iziToast-body .iziToast-texts {
+  flex: 1;
+  min-width: 0;
+}
+
 .iziToast.bible-sync-navigation-toast > .iziToast-body .iziToast-buttons {
-  float: right;
+  flex: none;
+  margin: 0 -2px;
   text-align: right;
 }
 
