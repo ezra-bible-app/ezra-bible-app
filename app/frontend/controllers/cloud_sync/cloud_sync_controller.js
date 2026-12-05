@@ -33,22 +33,18 @@ const DropboxCloudSyncAdapter = require('./cloud_sync_dropbox_adapter.js');
 const NextcloudCloudSyncAdapter = require('./cloud_sync_nextcloud_adapter.js');
 const CloudSyncProviderRegistry = require('./cloud_sync_provider_registry.js');
 const CustomModuleRepoController = require('./custom_module_repo_controller.js');
+const CloudSyncSettingsService = require('./cloud_sync_settings_service.js');
+const CloudSyncStatusService = require('./cloud_sync_status_service.js');
 
 const DROPBOX_TOKEN_SETTINGS_KEY = 'dropboxToken';
-const DROPBOX_LINK_STATUS_SETTINGS_KEY = 'dropboxLinkStatus';
 const DROPBOX_ONLY_WIFI_SETTINGS_KEY = 'dropboxOnlyWifi';
 const DROPBOX_ENABLE_BACKGROUND_SYNC_KEY = 'dropboxEnableBackgroundSync';
 const DROPBOX_SYNC_AFTER_CHANGES_KEY = 'dropboxSyncAfterChanges';
 // The custom module repo settings keys keep their original (Dropbox) names for compatibility with existing configurations
 const USE_CUSTOM_MODULE_REPO_SETTINGS_KEY = 'dropboxUseCustomModuleRepo';
 const CUSTOM_MODULE_REPO_SETTINGS_KEY = 'dropboxCustomModuleRepo';
-const DROPBOX_LAST_SYNC_RESULT_KEY = 'lastDropboxSyncResult';
-const DROPBOX_LAST_SYNC_TIME_KEY = 'lastDropboxSyncTime';
 const DROPBOX_FIRST_SYNC_DONE_KEY = 'firstDropboxSyncDone';
 const CLOUD_SYNC_PROVIDER_KEY = 'cloudSyncProvider';
-const NEXTCLOUD_URL_KEY = 'nextcloudUrl';
-const NEXTCLOUD_USERNAME_KEY = 'nextcloudUsername';
-const NEXTCLOUD_PASSWORD_KEY = 'nextcloudPassword';
 
 let cloudSyncInitDone = false;
 let cloudSyncOnlyWifi = false;
@@ -86,6 +82,8 @@ const dropboxAdapterContext = {
 
 const dropboxAdapter = new DropboxCloudSyncAdapter(dropboxAdapterContext);
 const nextcloudAdapter = new NextcloudCloudSyncAdapter();
+const settingsService = new CloudSyncSettingsService(() => window.ipcSettings);
+const statusService = new CloudSyncStatusService(() => window.ipcSettings, platformHelper);
 const providerRegistry = new CloudSyncProviderRegistry();
 providerRegistry.register('dropbox', dropboxAdapter);
 providerRegistry.register('nextcloud', nextcloudAdapter);
@@ -192,91 +190,42 @@ module.exports.getActiveCloudSyncProvider = async function() {
  */
 module.exports.isCloudStorageConfigured = async function() {
   const provider = await module.exports.getActiveCloudSyncProvider();
-
-  if (provider === 'dropbox') {
-    const linkStatus = await ipcSettings.get(DROPBOX_LINK_STATUS_SETTINGS_KEY, null);
-    return linkStatus === 'LINKED';
-  }
-
-  if (provider === 'nextcloud') {
-    const url = await ipcSettings.get(NEXTCLOUD_URL_KEY, '');
-    const username = await ipcSettings.get(NEXTCLOUD_USERNAME_KEY, '');
-    const password = await ipcSettings.get(NEXTCLOUD_PASSWORD_KEY, '');
-    return !!url && !!username && !!password;
-  }
-
-  return false;
+  return providerRegistry.isConfigured(provider);
 };
 
 /**
  * Returns the display name of the active cloud sync provider ('Dropbox' / 'Nextcloud').
  */
 module.exports.getActiveProviderDisplayName = async function() {
-  return getProviderDisplayName(await module.exports.getActiveCloudSyncProvider());
+  const provider = await module.exports.getActiveCloudSyncProvider();
+  return providerRegistry.getDisplayName(provider);
 };
 
-function getProviderDisplayName(provider) {
-  return provider === 'nextcloud' ? i18n.t('cloud-sync.provider-nextcloud') : i18n.t('cloud-sync.provider-dropbox');
-}
-
 module.exports.showSyncResultMessage = async function() {
-  let onlyWifi = await ipcSettings.get(DROPBOX_ONLY_WIFI_SETTINGS_KEY, false);
-  if (onlyWifi && navigator.connection.type != 'wifi') {
-    // We return directly and do not show any sync message if the only WiFi option is enabled and we are not on WiFi.
-    return;
-  }
+  const provider = await module.exports.getActiveCloudSyncProvider();
+  const adapter = providerRegistry.get(provider);
 
-  let lastDropboxSyncTime = '--';
-  const rawDropboxSyncTime = await ipcSettings.get(DROPBOX_LAST_SYNC_TIME_KEY, null);
-  if (rawDropboxSyncTime !== null) {
-    lastDropboxSyncTime = new Date(rawDropboxSyncTime);
-    lastDropboxSyncTime = lastDropboxSyncTime.toLocaleDateString() + ' / ' + lastDropboxSyncTime.toLocaleTimeString();
-  }
-
-  const lastDropboxSyncResult = await ipcSettings.get(DROPBOX_LAST_SYNC_RESULT_KEY, '');
-  console.log(`Last Dropbox sync result: ${lastDropboxSyncResult}`);
-
-  if (lastDropboxSyncResult != null && lastDropboxSyncResult != "" && lastDropboxSyncResult != "NONE") {
-    let msgPosition = platformHelper.getIziPosition();
-    const provider = getProviderDisplayName(await module.exports.getActiveCloudSyncProvider());
-
-    if (lastDropboxSyncResult.indexOf('FAILED') != -1) {
-      // eslint-disable-next-line no-undef
-      iziToast.error({
-        title: i18n.t('cloud-sync.sync-msg-title', { provider }),
-        message: i18n.t('cloud-sync.sync-failed-msg', { provider, date: lastDropboxSyncTime, syncResult: lastDropboxSyncResult }),
-        position: msgPosition,
-        timeout: 10000
-      });
-    } else {
-      // eslint-disable-next-line no-undef
-      iziToast.success({
-        title: i18n.t('cloud-sync.sync-msg-title', { provider }),
-        message: i18n.t('cloud-sync.sync-success-msg', { provider, date: lastDropboxSyncTime }),
-        position: msgPosition,
-        timeout: 5000
-      });
-    }
+  if (adapter) {
+    await statusService.show(adapter);
   }
 };
 
 async function loadSharedCloudSyncSettings() {
-  const [onlyWifi, enableBackgroundSync, useCustomModuleRepo,
-         customModuleRepo, firstSyncDone, syncAfterChanges] = await Promise.all([
-    ipcSettings.get(DROPBOX_ONLY_WIFI_SETTINGS_KEY, false),
-    ipcSettings.get(DROPBOX_ENABLE_BACKGROUND_SYNC_KEY, true),
-    ipcSettings.get(USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, false),
-    ipcSettings.get(CUSTOM_MODULE_REPO_SETTINGS_KEY, 'custom_module_repo'),
-    ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false),
-    ipcSettings.get(DROPBOX_SYNC_AFTER_CHANGES_KEY, false)
-  ]);
+  const settings = await settingsService.loadShared({
+    onlyWifi: DROPBOX_ONLY_WIFI_SETTINGS_KEY,
+    enableBackgroundSync: DROPBOX_ENABLE_BACKGROUND_SYNC_KEY,
+    useCustomModuleRepo: USE_CUSTOM_MODULE_REPO_SETTINGS_KEY,
+    customModuleRepo: CUSTOM_MODULE_REPO_SETTINGS_KEY,
+    firstSyncDone: DROPBOX_FIRST_SYNC_DONE_KEY,
+    syncAfterChanges: DROPBOX_SYNC_AFTER_CHANGES_KEY
+  });
 
-  cloudSyncOnlyWifi = onlyWifi;
-  cloudSyncEnableBackgroundSync = enableBackgroundSync;
-  cloudSyncUseCustomModuleRepo = useCustomModuleRepo;
-  cloudSyncCustomModuleRepo = customModuleRepo;
-  cloudSyncFirstSyncDone = firstSyncDone;
-  cloudSyncAfterChanges = syncAfterChanges;
+  cloudSyncOnlyWifi = settings.onlyWifi;
+  cloudSyncEnableBackgroundSync = settings.enableBackgroundSync;
+  cloudSyncUseCustomModuleRepo = settings.useCustomModuleRepo;
+  cloudSyncCustomModuleRepo = settings.customModuleRepo;
+  cloudSyncFirstSyncDone = settings.firstSyncDone;
+  cloudSyncAfterChanges = settings.syncAfterChanges;
 }
 
 async function loadCloudSyncProviderState() {
@@ -517,39 +466,27 @@ function updateCustomModuleRepoVisibility() {
 }
 
 async function applySettingsUpdate(update) {
-  for (const key of update.remove) {
-    await ipcSettings.delete(key);
-  }
-
-  for (const key of Object.keys(update.set)) {
-    await ipcSettings.set(key, update.set[key]);
-  }
+  await settingsService.applyUpdate(update);
 }
 
 async function runFirstSyncIfNeeded() {
-  const firstSyncDone = await ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false);
-
-  if (!firstSyncDone) {
-    await ipcDb.syncCloudStorage();
-    await eventController.publishAsync('on-db-refresh');
-    await module.exports.showSyncResultMessage();
-  }
+  await settingsService.runFirstSyncIfNeeded(
+    ipcDb,
+    eventController,
+    () => module.exports.showSyncResultMessage()
+  );
 }
 
 function getCurrentCloudSyncSettings() {
-  return {
-    cloudSyncProvider: activeCloudSyncProvider,
-    nextcloudUrl: cloudSyncNextcloudUrl,
-    nextcloudUsername: cloudSyncNextcloudUsername
-  };
+  return settingsService.getCurrentSettings(
+    activeCloudSyncProvider,
+    cloudSyncNextcloudUrl,
+    cloudSyncNextcloudUsername
+  );
 }
 
 function getSharedSyncOptions() {
-  return {
-    onlyWifi: document.getElementById('only-sync-on-wifi').checked,
-    enableBackgroundSync: document.getElementById('database-sync').checked,
-    syncAfterChanges: document.getElementById('sync-dropbox-after-changes').checked
-  };
+  return settingsService.getSharedOptions();
 }
 
 /**
