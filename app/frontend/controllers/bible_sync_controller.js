@@ -182,24 +182,26 @@ function promptNext() {
       showError(error);
     }
   };
-  $('#bible-sync-speaker-confirm').dialog({
-    title: i18n.t('bible-sync.title'),
-    modal: true,
-    width: Math.min(450, window.innerWidth - 30),
-    maxHeight: window.innerHeight - 30,
-    close: () => {
-      if (!answered && currentGeneration === generation && speakers.has(id)) {
-        decisions.set(id, false);
-      }
-      promptOpen = false;
-      promptedId = null;
-      setTimeout(promptNext, 0);
-    },
-    buttons: [
-      { text: i18n.t('bible-sync.follow'), click: () => answer(true) },
-      { text: i18n.t('bible-sync.ignore'), click: () => answer(false) }
-    ]
-  });
+  const dialogOptions = uiHelper.getDialogOptions(Math.min(450, window.innerWidth - 30), null, true);
+  dialogOptions.title = i18n.t('bible-sync.title');
+  dialogOptions.modal = true;
+  dialogOptions.resizable = dialogOptions.draggable;
+  dialogOptions.dialogClass = 'ezra-dialog bible-sync-speaker-dialog';
+  dialogOptions.maxHeight = window.innerHeight - 30;
+  dialogOptions.close = () => {
+    if (!answered && currentGeneration === generation && speakers.has(id)) {
+      decisions.set(id, false);
+    }
+    promptOpen = false;
+    promptedId = null;
+    setTimeout(promptNext, 0);
+  };
+  dialogOptions.buttons = [
+    { text: i18n.t('bible-sync.follow'), click: () => answer(true) },
+    { text: i18n.t('bible-sync.ignore'), click: () => answer(false) }
+  ];
+  $('#bible-sync-speaker-confirm').dialog(dialogOptions);
+  uiHelper.fixDialogCloseIconOnCordova('bible-sync-speaker-dialog');
 }
 
 function clearSpeakers(clearDecisions) {
@@ -705,10 +707,12 @@ module.exports.showDialog = async function() {
       $('#bible-sync-toggle').prop('disabled', saving);
     }
   });
-  $('#bible-sync-box').dialog({
-    title: i18n.t('bible-sync.title'),
-    modal: true,
-    width: Math.min(550, window.innerWidth - 30),
-    maxHeight: window.innerHeight - 30
-  });
+  const dialogOptions = uiHelper.getDialogOptions(Math.min(550, window.innerWidth - 30), null, true);
+  dialogOptions.title = i18n.t('bible-sync.title');
+  dialogOptions.modal = true;
+  dialogOptions.resizable = dialogOptions.draggable;
+  dialogOptions.dialogClass = 'ezra-dialog bible-sync-config-dialog';
+  dialogOptions.maxHeight = window.innerHeight - 30;
+  $('#bible-sync-box').dialog(dialogOptions);
+  uiHelper.fixDialogCloseIconOnCordova('bible-sync-config-dialog');
 };
