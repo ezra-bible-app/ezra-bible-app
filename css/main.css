@@ -642,6 +642,14 @@ a.chapter-nav:hover {
   color: #c00;
 }
 
+#custom-repo-validation-status.success {
+  color: green;
+}
+
+#custom-repo-validation-status.failed {
+  color: red;
+}
+
 #nextcloud-connection-status {
   flex-direction: column;
   align-items: flex-start;
