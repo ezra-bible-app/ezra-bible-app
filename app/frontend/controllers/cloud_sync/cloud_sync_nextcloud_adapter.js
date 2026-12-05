@@ -16,7 +16,7 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-const { validateNextcloudConfig } = require('../../helpers/cloud_sync_config_helper.js');
+const { validateNextcloudConfig } = require('./cloud_sync_config_helper.js');
 
 /**
  * Manages the Nextcloud configuration form, validation and connection testing.

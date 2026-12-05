@@ -124,7 +124,7 @@ events or manage provider section visibility: update
 needed. Avoid evaluating IPC globals at module load time; IPC clients are
 initialized later in startup.
 
-Extend [`cloud_sync_config_helper.js`](app/frontend/helpers/cloud_sync_config_helper.js)
+Extend [`cloud_sync_config_helper.js`](app/frontend/controllers/cloud_sync/cloud_sync_config_helper.js)
 and, if needed, `getCurrentCloudSyncSettings()` and
 [`cloud_sync_settings_service.js`](app/frontend/controllers/cloud_sync/cloud_sync_settings_service.js)
 to build the provider's settings update and compare remote identities. Remove
@@ -160,14 +160,14 @@ installation, not just database sync.
   [`sync_provider_factory.spec.js`](app/backend/cloud_sync/__tests__/sync_provider_factory.spec.js),
   [`remote_file_sync.spec.js`](app/backend/cloud_sync/__tests__/remote_file_sync.spec.js),
   [`cloud_module_helper.spec.js`](app/backend/cloud_sync/__tests__/cloud_module_helper.spec.js),
-  [`cloud_sync_config_helper.spec.js`](app/frontend/helpers/__tests__/cloud_sync_config_helper.spec.js)
+  [`cloud_sync_config_helper.spec.js`](app/frontend/controllers/cloud_sync/__tests__/cloud_sync_config_helper.spec.js)
   and [`cloud_sync_menu_markup.spec.js`](app/frontend/components/options_menu/__tests__/cloud_sync_menu_markup.spec.js).
   Cover credential validation, missing files versus errors, uploads/downloads,
   sync-state persistence, account changes, provider switches and cleanup.
 - Run the relevant tests and lint. Follow the project testing guidance: prefer
   manual verification and do not add new Jest test files. Do not run
   `browserify` for ordinary desktop changes.
-- For example, run `npm test -- --runInBand app/backend/cloud_sync/__tests__/sync_provider_factory.spec.js app/backend/cloud_sync/__tests__/cloud_module_helper.spec.js app/frontend/helpers/__tests__/cloud_sync_config_helper.spec.js` for the
+- For example, run `npm test -- --runInBand app/backend/cloud_sync/__tests__/sync_provider_factory.spec.js app/backend/cloud_sync/__tests__/cloud_module_helper.spec.js app/frontend/controllers/cloud_sync/__tests__/cloud_sync_config_helper.spec.js` for the
   factory, module and settings tests, and `npx eslint <changed-js-files>` for
   the changed JavaScript files. Use `npm start` for desktop checks.
 - Manually verify setup, cancellation and reopening, validation feedback,

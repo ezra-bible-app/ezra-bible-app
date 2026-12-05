@@ -208,7 +208,7 @@ describe('cloud_sync_config_helper', () => {
 
   describe('i18n', () => {
     it('every key the validator can emit exists in the English locale', () => {
-      const en = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../../locales/en/translation.json'), 'utf8'));
+      const en = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../../../locales/en/translation.json'), 'utf8'));
       const keys = [
         'cloud-sync.nextcloud-url-required',
         'cloud-sync.nextcloud-url-invalid',
