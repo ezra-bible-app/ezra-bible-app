@@ -67,46 +67,50 @@ The application binary within that directory is named `ezra-bible-app`.
 
 **TODO**
 
-### Build a Flatpak (ARM64 or x86-64)
+### Build a Flatpak (x86-64 and ARM64)
 
-Install Docker and Flatpak on the build host. Use a native ARM64 host or configure
-Docker's Linux ARM64 emulation (QEMU/binfmt) on an x86-64 host. Verify that
-`docker run --rm --platform linux/arm64 node:22.22.2-bookworm uname -m`
-prints `aarch64`.
-If SELinux blocks the emulator, try the probe with `--security-opt label=disable`
-and set `EZRA_FLATPAK_DISABLE_BUILD_LABEL=1` for the build. This opts out of
-SELinux labeling for the build container only; use it with trusted sources.
-
-With Flathub configured as a user remote, install the ARM64 SDK and build:
-
-```sh
-flatpak install --user --arch=aarch64 flathub org.freedesktop.Sdk//25.08 org.freedesktop.Platform//25.08
-bash build_scripts/linux/flatpak/build.sh
-```
-
-For x86-64, install the matching SDK and runtime and select `x86_64` explicitly:
+Install Docker and Flatpak on the build host and configure Flathub as a user
+remote. x86-64 is the default and primary build target. Install its SDK and
+runtime, then build:
 
 ```sh
 flatpak install --user --arch=x86_64 flathub org.freedesktop.Sdk//25.08 org.freedesktop.Platform//25.08
-bash build_scripts/linux/flatpak/build.sh --arch x86_64
+bash build_scripts/linux/flatpak/build.sh
 ```
 
+ARM64 is also a required build target. Use a native ARM64 host or configure
+Docker's Linux ARM64 emulation (QEMU/binfmt) on an x86-64 host. Verify that
+`docker run --rm --platform linux/arm64 node:22.22.2-bookworm uname -m`
+prints `aarch64`. Install the ARM64 SDK and runtime, then select the architecture
+explicitly:
+
+```sh
+flatpak install --user --arch=aarch64 flathub org.freedesktop.Sdk//25.08 org.freedesktop.Platform//25.08
+bash build_scripts/linux/flatpak/build.sh --arch aarch64
+```
+
+If SELinux blocks the ARM64 emulator, try the probe with
+`--security-opt label=disable` and set `EZRA_FLATPAK_DISABLE_BUILD_LABEL=1` for
+the build. This opts out of SELinux labeling for the build container only; use
+it with trusted sources.
+
 The script builds from the current checkout in a Debian container for the
-selected architecture (`aarch64` by default) and exports
+selected architecture (`x86_64` by default) and exports
 `release/flatpak/ezra-bible-app-<arch>.flatpak`. Pass an output directory after
 the optional `--arch` argument to override the location. The build needs
 network access for npm, Electron and SWORD sources. It follows upstream's npm
 dependency resolution and is not a byte-for-byte reproducible or Flathub build.
 The launcher uses the Flatpak sandbox in place of Chromium's nested sandbox.
 
-On a test machine with Flathub configured, install the matching bundle
-(substitute `x86_64` for `aarch64` on x86-64):
+On a test machine with Flathub configured, install the matching bundle:
 
 ```sh
-flatpak install --user ezra-bible-app-aarch64.flatpak
+flatpak install --user ezra-bible-app-x86_64.flatpak
 bash build_scripts/linux/flatpak/smoke-test.sh
 flatpak run net.ezrabibleapp.electron
 ```
+
+For ARM64, substitute `aarch64` in the bundle filename.
 
 The smoke test checks Electron, SWORD and SQLite inside the installed sandbox.
 From the desktop, also check that a SWORD module can be downloaded and opened
