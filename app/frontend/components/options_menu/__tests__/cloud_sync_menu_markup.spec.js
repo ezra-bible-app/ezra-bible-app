@@ -15,7 +15,7 @@ describe('Setup cloud sync UI markup', () => {
     beforeEach(() => { body = loadHtml('html/display_options_menu.html'); });
 
     it('labels the sync button "Setup cloud sync" instead of "Setup Dropbox"', () => {
-      const button = body.querySelector('#setup-db-sync-button');
+      const button = body.querySelector('#setup-cloud-sync-button');
       expect(button).not.toBeNull();
       expect(button.getAttribute('i18n')).toBe('cloud-sync.setup-cloud-sync');
     });
@@ -26,12 +26,12 @@ describe('Setup cloud sync UI markup', () => {
     beforeEach(() => { body = loadHtml('html/boxes.html'); });
 
     it('offers Dropbox and Nextcloud as provider radio buttons', () => {
-      const radios = [...body.querySelectorAll('#db-sync-box input[type="radio"][name="cloud-sync-provider"]')];
+      const radios = [...body.querySelectorAll('#cloud-sync-box input[type="radio"][name="cloud-sync-provider"]')];
       expect(radios.map(r => r.value).sort()).toEqual(['dropbox', 'nextcloud']);
     });
 
     it('keeps the existing Dropbox controls inside a Dropbox section', () => {
-      const section = body.querySelector('#db-sync-box #dropbox-cloud-sync-settings');
+      const section = body.querySelector('#cloud-sync-box #dropbox-cloud-sync-settings');
       expect(section).not.toBeNull();
       expect(section.querySelector('#link-dropbox-account')).not.toBeNull();
       expect(section.querySelector('#reset-dropbox-account-link')).not.toBeNull();
@@ -39,7 +39,7 @@ describe('Setup cloud sync UI markup', () => {
     });
 
     it('has a Nextcloud section with url, username, password and a test button', () => {
-      const section = body.querySelector('#db-sync-box #nextcloud-cloud-sync-settings');
+      const section = body.querySelector('#cloud-sync-box #nextcloud-cloud-sync-settings');
       expect(section).not.toBeNull();
       expect(section.querySelector('#nextcloud-url')).not.toBeNull();
       expect(section.querySelector('#nextcloud-username')).not.toBeNull();
@@ -56,7 +56,7 @@ describe('Setup cloud sync UI markup', () => {
 
     it('keeps the shared sync options outside the provider sections', () => {
       ['database-sync', 'sync-dropbox-after-changes', 'only-sync-on-wifi'].forEach((id) => {
-        const el = body.querySelector(`#db-sync-box #${id}`);
+        const el = body.querySelector(`#cloud-sync-box #${id}`);
         expect(el).not.toBeNull();
         expect(el.closest('#dropbox-cloud-sync-settings')).toBeNull();
         expect(el.closest('#nextcloud-cloud-sync-settings')).toBeNull();
@@ -82,7 +82,7 @@ describe('Setup cloud sync UI markup', () => {
 
     it('every i18n key referenced in the cloud sync dialog exists in English', () => {
       const body = loadHtml('html/boxes.html');
-      const keys = [...body.querySelectorAll('#db-sync-box [i18n]')]
+      const keys = [...body.querySelectorAll('#cloud-sync-box [i18n]')]
         .map(el => el.getAttribute('i18n').replace(/^\[html\]/, ''));
 
       const missing = keys.filter((k) => {

@@ -18,8 +18,8 @@
 
 const IpcMain = require('./ipc_main.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
-const DropboxSync = require('../db_sync/dropbox_sync.js');
-const syncProviderFactory = require('../db_sync/sync_provider_factory.js');
+const DropboxSync = require('../cloud_sync/dropbox_sync.js');
+const syncProviderFactory = require('../cloud_sync/sync_provider_factory.js');
 const path = require('path');
 const fs = require('fs');
 
@@ -337,10 +337,10 @@ class IpcDbHandler {
     if (notifyFrontend && lastSyncResult != null) {
       if (this.platformHelper.isElectron()) {
         if (global.mainWindow != null && global.mainWindow.webContents != null) {
-          global.mainWindow.webContents.send('dropbox-synced');
+          global.mainWindow.webContents.send('cloud-storage-synced');
         }
       } else if (this.platformHelper.isCordova()) {
-        cordova.channel.post('dropbox-synced', '');
+        cordova.channel.post('cloud-storage-synced', '');
       }
     }
 
@@ -484,7 +484,7 @@ class IpcDbHandler {
       await this.closeDatabase();
     });
 
-    this._ipcMain.add('db_syncDropbox', async(connectionType) => {
+    this._ipcMain.add('db_syncCloudStorage', async(connectionType) => {
       if (this.hasValidSyncConfig()) {
         let result = await this.syncDatabase(connectionType);
         console.log(`Last sync result: ${result}`);
