@@ -294,14 +294,56 @@ jobs:
             path: ezra-bible-app_latest.rpm
             if-no-files-found: error
 
+    build-flatpak:
+        name: Build Flatpak (${{ matrix.arch }})
+        runs-on: ${{ matrix.runner }}
+        permissions:
+          contents: read
+        strategy:
+          fail-fast: false
+          matrix:
+            include:
+              - arch: x86_64
+                runner: ubuntu-24.04
+              - arch: aarch64
+                runner: ubuntu-24.04-arm
+        env:
+          FLATPAK_ARCH: ${{ matrix.arch }}
+        steps:
+        - uses: actions/checkout@v4
+          with:
+            persist-credentials: false
+        - name: Install Flatpak SDK and runtime
+          run: |
+            sudo apt-get update
+            sudo apt-get install -y flatpak
+            flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+            flatpak install --user --noninteractive -y --arch="$FLATPAK_ARCH" flathub \
+              org.freedesktop.Sdk//25.08 org.freedesktop.Platform//25.08
+        - name: Build Flatpak
+          run: bash build_scripts/linux/flatpak/build.sh --arch "$FLATPAK_ARCH"
+        - name: Smoke-test installed Flatpak
+          run: |
+            flatpak install --user --noninteractive -y "release/flatpak/ezra-bible-app-$FLATPAK_ARCH.flatpak"
+            timeout 60s bash build_scripts/linux/flatpak/smoke-test.sh "$FLATPAK_ARCH"
+        - name: Upload Flatpak bundle
+          uses: actions/upload-artifact@v4.6.2
+          with:
+            name: ezra-bible-app_flatpak_${{ matrix.arch }}_latest
+            path: release/flatpak/ezra-bible-app-${{ matrix.arch }}.flatpak
+            if-no-files-found: error
+            compression-level: 0
+
     release:
       if: github.event_name == 'release'
       name: Publish release artifacts
       runs-on: ubuntu-latest
+      permissions:
+        contents: write
       needs: [ build-win32, build-mac-x64, build-mac-arm64, build-ubuntu-2004, build-ubuntu-2204,
-               build-ubuntu-2404, build-ubuntu-2604, build-bookworm,
+               build-ubuntu-2404, build-ubuntu-2604, build-bookworm, build-trixie,
                build-fedora35, build-fedora37, build-fedora45,
-               build-centos9, build-opensuse-leap-16-1]
+               build-centos9, build-opensuse-leap-16-1, build-flatpak]
 
       steps:
       - name: Download win32 package
@@ -388,6 +430,12 @@ jobs:
           name: ezra-bible-app_opensuse_leap_16.1_latest
           path: ezra-bible-app_opensuse_leap_16.1_latest
 
+      - name: Download Flatpak bundles
+        uses: actions/download-artifact@v4.1.8
+        with:
+          pattern: ezra-bible-app_flatpak_*_latest
+          path: flatpak-artifacts
+
       - name: Display structure of downloaded files
         run: ls -R
 
@@ -409,6 +457,10 @@ jobs:
           mv ezra-bible-app_fedora35_latest/ezra-bible-app_latest.rpm packages/ezra-bible-app_fedora35-${GITHUB_REF##*/}.rpm
           mv ezra-bible-app_fedora37_latest/ezra-bible-app_latest.rpm packages/ezra-bible-app_fedora37-${GITHUB_REF##*/}.rpm
           mv ezra-bible-app_fedora45_latest/ezra-bible-app_latest.rpm packages/ezra-bible-app_fedora45-${GITHUB_REF##*/}.rpm
+          for arch in x86_64 aarch64; do
+            mv "flatpak-artifacts/ezra-bible-app_flatpak_${arch}_latest/ezra-bible-app-${arch}.flatpak" \
+              "packages/ezra-bible-app_flatpak_${arch}-${GITHUB_REF##*/}.flatpak"
+          done
 
       - name: Publish artifacts
         uses: softprops/action-gh-release@v1
