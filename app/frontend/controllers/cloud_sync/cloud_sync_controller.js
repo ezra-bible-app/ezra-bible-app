@@ -29,8 +29,8 @@ const platformHelper = new PlatformHelper();
 const eventController = require('../event_controller.js');
 const { buildCloudSyncSettingsUpdate } = require('../../helpers/cloud_sync_config_helper.js');
 const { resolveCloudSyncProvider } = require('../../../lib/cloud_sync_provider.js');
-const DropboxCloudSyncAdapter = require('./cloud_sync_dropbox_adapter.js');
-const NextcloudCloudSyncAdapter = require('./cloud_sync_nextcloud_adapter.js');
+const CloudSyncDropboxAdapter = require('./cloud_sync_dropbox_adapter.js');
+const CloudSyncNextcloudAdapter = require('./cloud_sync_nextcloud_adapter.js');
 const CloudSyncProviderRegistry = require('./cloud_sync_provider_registry.js');
 const CustomModuleRepoController = require('./custom_module_repo_controller.js');
 const CloudSyncSettingsService = require('./cloud_sync_settings_service.js');
@@ -56,9 +56,6 @@ let cloudSyncFirstSyncDone = false;
 let lastConnectionType = undefined;
 let activeCloudSyncProvider = null;
 
-let cloudSyncNextcloudUrl = '';
-let cloudSyncNextcloudUsername = '';
-
 const dropboxAdapterContext = {
   redirectHandled: false,
   platformHelper,
@@ -73,8 +70,8 @@ const dropboxAdapterContext = {
   }
 };
 
-const dropboxAdapter = new DropboxCloudSyncAdapter(dropboxAdapterContext);
-const nextcloudAdapter = new NextcloudCloudSyncAdapter();
+const dropboxAdapter = new CloudSyncDropboxAdapter(dropboxAdapterContext);
+const nextcloudAdapter = new CloudSyncNextcloudAdapter();
 const settingsService = new CloudSyncSettingsService(() => window.ipcSettings);
 const statusService = new CloudSyncStatusService(() => window.ipcSettings, platformHelper);
 const providerRegistry = new CloudSyncProviderRegistry();
@@ -229,8 +226,6 @@ async function loadCloudSyncProviderState() {
   ]);
 
   activeCloudSyncProvider = provider;
-  cloudSyncNextcloudUrl = nextcloudAdapter.url;
-  cloudSyncNextcloudUsername = nextcloudAdapter.username;
 }
 
 function populateCloudSyncDialog() {
@@ -240,11 +235,13 @@ function populateCloudSyncDialog() {
   document.getElementById('use-custom-module-repo').checked = cloudSyncUseCustomModuleRepo;
   document.getElementById('custom-module-repo-folder').value = cloudSyncCustomModuleRepo;
 
-  nextcloudAdapter.setFormValues();
   setSelectedCloudSyncProvider(activeCloudSyncProvider || 'dropbox');
+
+  nextcloudAdapter.setFormValues();
   nextcloudAdapter.clearMessages();
+  dropboxAdapter.updateLinkStatusLabel();
+
   updateCustomModuleRepoVisibility();
-  updateDropboxLinkStatusLabel();
   updateCloudSyncOptionsState();
 }
 
@@ -330,10 +327,6 @@ function setCheckboxEnabled(id, enabled) {
   }
 }
 
-function isDropboxLinkedInDialog() {
-  return dropboxAdapter.isAvailable();
-}
-
 /**
  * Whether the cloud storage of the provider selected in the dialog can be accessed
  * (Dropbox linked / Nextcloud form filled in).
@@ -345,12 +338,11 @@ function isSelectedCloudStorageAvailable() {
 }
 
 function updateCloudSyncOptionsState() {
-  const nextcloudSelected = getSelectedCloudSyncProvider() === 'nextcloud';
+  const adapter = providerRegistry.get(getSelectedCloudSyncProvider());
   const storageAvailable = isSelectedCloudStorageAvailable();
 
-  // Shared sync options are available for Nextcloud, and for Dropbox once it is linked
   ['database-sync', 'sync-cloud-after-changes', 'only-sync-on-wifi'].forEach(id => {
-    setCheckboxEnabled(id, nextcloudSelected || isDropboxLinkedInDialog());
+    setCheckboxEnabled(id, adapter && adapter.canEditSyncOptions());
   });
 
   // The custom module repo requires access to the cloud storage
@@ -434,8 +426,8 @@ async function runFirstSyncIfNeeded() {
 function getCurrentCloudSyncSettings() {
   return settingsService.getCurrentSettings(
     activeCloudSyncProvider,
-    cloudSyncNextcloudUrl,
-    cloudSyncNextcloudUsername
+    nextcloudAdapter.url,
+    nextcloudAdapter.username
   );
 }
 
@@ -457,70 +449,41 @@ async function handleCloudSyncConfigurationSave() {
   }
 
   const provider = getSelectedCloudSyncProvider();
-  if (provider === 'nextcloud') {
-    await handleNextcloudConfigurationSave();
-  } else {
-    await handleDropboxConfigurationSave();
+  const adapter = providerRegistry.get(provider);
+  if (!adapter) {
+    throw new Error(`Unknown cloud sync provider: ${provider}`);
   }
-}
 
-async function handleNextcloudConfigurationSave() {
-  const values = nextcloudAdapter.getFormValues();
-  const validation = nextcloudAdapter.validate();
-
-  if (!validation.valid) {
+  const formData = adapter.getSaveFormData();
+  if (!adapter.validate().valid) {
     return;
   }
 
   const shared = getSharedSyncOptions();
   const update = buildCloudSyncSettingsUpdate(
     getCurrentCloudSyncSettings(),
-    { provider: 'nextcloud', nextcloud: values, ...shared }
+    { provider, ...formData, ...shared }
   );
+  const previousAdapter = providerRegistry.get(activeCloudSyncProvider);
 
   $('#cloud-sync-box').dialog('close');
 
   await applySettingsUpdate(update);
   await customModuleRepoController.saveSettings();
-  await nextcloudAdapter.save(update);
+  await adapter.save(update);
 
   cloudSyncOnlyWifi = shared.onlyWifi;
   cloudSyncEnableBackgroundSync = shared.enableBackgroundSync;
   cloudSyncAfterChanges = shared.syncAfterChanges;
-  activeCloudSyncProvider = 'nextcloud';
-  cloudSyncNextcloudUrl = update.set.nextcloudUrl;
-  cloudSyncNextcloudUsername = update.set.nextcloudUsername;
+  activeCloudSyncProvider = provider;
 
   if (update.set.firstCloudSyncDone === false) {
     cloudSyncFirstSyncDone = false;
   }
 
-  if (update.remove.includes(DROPBOX_TOKEN_SETTINGS_KEY)) {
-    dropboxAdapter.clearCredentials();
+  if (previousAdapter && previousAdapter !== adapter && previousAdapter.onDeactivate) {
+    previousAdapter.onDeactivate();
   }
 
-  await runFirstSyncIfNeeded();
-}
-
-async function handleDropboxConfigurationSave() {
-  $('#cloud-sync-box').dialog('close');
-
-  const shared = getSharedSyncOptions();
-  const providerUpdate = buildCloudSyncSettingsUpdate(
-    getCurrentCloudSyncSettings(),
-    { provider: 'dropbox', ...shared }
-  );
-  await applySettingsUpdate(providerUpdate);
-  activeCloudSyncProvider = 'dropbox';
-
-  cloudSyncOnlyWifi = shared.onlyWifi;
-  cloudSyncEnableBackgroundSync = shared.enableBackgroundSync;
-  cloudSyncAfterChanges = shared.syncAfterChanges;
-
-  await customModuleRepoController.saveSettings();
-  await dropboxAdapter.save(providerUpdate);
-}
-
-function updateDropboxLinkStatusLabel(resetLink=false) {
-  dropboxAdapter.updateLinkStatusLabel(resetLink);
+  await adapter.syncAfterSave(runFirstSyncIfNeeded);
 }

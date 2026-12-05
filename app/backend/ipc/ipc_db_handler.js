@@ -156,14 +156,18 @@ class IpcDbHandler {
   }
 
   resetDropboxConfig() {
+    this.resetCloudSyncHistory();
+    this._config.set('dropboxToken', '');
+    this._config.set('dropboxRefreshToken', '');
+    this._config.set('dropboxLinkStatus', null);
+  }
+
+  resetCloudSyncHistory() {
     this._config.set('lastCloudSyncResult', '');
     this._config.set('lastCloudSyncTime', '');
     this._config.set('lastCloudDownloadTime', '');
     this._config.set('lastCloudUploadTime', '');
     this._config.set('firstCloudSyncDone', false);
-    this._config.set('dropboxToken', '');
-    this._config.set('dropboxRefreshToken', '');
-    this._config.set('dropboxLinkStatus', null);
   }
 
   async isDatabaseEmpty() {
