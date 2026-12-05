@@ -1,7 +1,7 @@
 {
   "bible-sync": {
     "title": "BibleSync",
-    "setup": "Setup BibleSync",
+    "setup": "Configure BibleSync",
     "turn-on": "Turn BibleSync on",
     "turn-off": "Turn BibleSync off",
     "startup-note": "Turning BibleSync on saves these settings. BibleSync starts off whenever the app is launched.",
