@@ -1348,6 +1348,20 @@ main.content {
   border-color: #ef9a9a;
 }
 
+.bible-sync-config-dialog-desktop:not([style*='display: none']) {
+  display: flex !important;
+  flex-direction: column;
+  max-height: calc(100vh - 30px);
+}
+
+.bible-sync-config-dialog-desktop > .ui-dialog-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto;
+}
+
 #bible-sync-speaker-section {
   margin-top: 1em;
   padding-top: 0.5em;

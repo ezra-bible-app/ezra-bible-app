@@ -94,6 +94,14 @@ function refreshSpeakers() {
       .append(createSpeakerInfo(speaker)));
     container.append(row);
   }
+  fitConfigDialog();
+}
+
+function fitConfigDialog() {
+  const box = $('#bible-sync-box');
+  if (platformHelper.isMobile() || platformHelper.isCordova() || !box.hasClass('ui-dialog-content') || !box.dialog('isOpen')) return;
+  box.dialog('option', 'maxHeight', window.innerHeight - 30);
+  box.dialog('option', 'position', { my: 'center', at: 'center', of: window });
 }
 
 function createSpeakerInfo(speaker) {
@@ -712,6 +720,7 @@ module.exports.showDialog = async function() {
   dialogOptions.modal = true;
   dialogOptions.resizable = dialogOptions.draggable;
   dialogOptions.dialogClass = 'ezra-dialog bible-sync-config-dialog';
+  if (!platformHelper.isMobile() && !platformHelper.isCordova()) dialogOptions.dialogClass += ' bible-sync-config-dialog-desktop';
   dialogOptions.maxHeight = window.innerHeight - 30;
   $('#bible-sync-box').dialog(dialogOptions);
   uiHelper.fixDialogCloseIconOnCordova('bible-sync-config-dialog');
