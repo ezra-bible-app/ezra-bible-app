@@ -37,7 +37,7 @@ let speakers = new Map();
 let decisions = new Map();
 let pending = [];
 let promptOpen = false;
-let promptedId = null;
+let promptSelection = new Map();
 let saving = false;
 let navigationQueue = Promise.resolve();
 let navigationMessageSequence = 0;
@@ -81,7 +81,10 @@ function refreshSpeakers() {
         speaker.listening = listening;
         decisions.set(speaker.speakerId, speaker.listening);
         pending = pending.filter((id) => id !== speaker.speakerId);
-        if (promptedId === speaker.speakerId) $('#bible-sync-speaker-confirm').dialog('close');
+        if (promptOpen) {
+          if (pending.length === 0) $('#bible-sync-speaker-confirm').dialog('close');
+          else renderPrompt();
+        }
       } catch (error) {
         checkbox.prop('checked', speaker.listening);
         showError(error);
@@ -94,11 +97,11 @@ function refreshSpeakers() {
       .append(createSpeakerInfo(speaker)));
     container.append(row);
   }
-  fitConfigDialog();
+  fitDialog('#bible-sync-box');
 }
 
-function fitConfigDialog() {
-  const box = $('#bible-sync-box');
+function fitDialog(selector) {
+  const box = $(selector);
   if (platformHelper.isMobile() || platformHelper.isCordova() || !box.hasClass('ui-dialog-content') || !box.dialog('isOpen')) return;
   box.dialog('option', 'maxHeight', window.innerHeight - 30);
   box.dialog('option', 'position', { my: 'center', at: 'center', of: window });
@@ -163,45 +166,70 @@ async function discovered(speaker) {
   promptNext();
 }
 
+function renderPrompt() {
+  const container = $('#bible-sync-speaker-details').empty();
+  for (const id of pending) {
+    const speaker = speakers.get(id);
+    if (!speaker) continue;
+    const checkbox = $('<input type="checkbox">').prop('checked', promptSelection.get(id) !== false);
+    checkbox.on('change', () => promptSelection.set(id, checkbox.prop('checked')));
+    container.append($('<div class="bible-sync-speaker">')
+      .append($('<label class="bible-sync-speaker-follow">')
+        .append(checkbox)
+        .append(createSpeakerInfo(speaker))));
+  }
+  fitDialog('#bible-sync-speaker-confirm');
+}
+
 function promptNext() {
   if (!enabled || !running) return;
-  if (promptOpen || pending.length === 0) return;
-  const id = pending.shift();
-  const speaker = speakers.get(id);
-  if (!speaker) {
-    promptNext();
+  if (promptOpen) {
+    renderPrompt();
     return;
   }
+  pending = pending.filter((id) => speakers.has(id));
+  if (pending.length === 0) return;
   const currentGeneration = generation;
   promptOpen = true;
-  promptedId = id;
+  promptSelection = new Map();
   let answered = false;
-  $('#bible-sync-speaker-details').empty().append(createSpeakerInfo(speaker));
-  const answer = async (listening) => {
+  renderPrompt();
+  const answer = async (followSelected) => {
     answered = true;
+    const ids = pending.filter((id) => speakers.has(id));
+    const selection = promptSelection;
+    pending = [];
     $('#bible-sync-speaker-confirm').dialog('close');
-    if (currentGeneration !== generation || !speakers.has(id)) return;
-    try {
-      await window.ipcBibleSync.setSpeakerListening(id, listening);
-      decisions.set(id, listening);
-      speaker.listening = listening;
-      refreshSpeakers();
-    } catch (error) {
-      showError(error);
+    if (currentGeneration !== generation) return;
+    for (const id of ids) {
+      const speaker = speakers.get(id);
+      if (!speaker) continue;
+      const listening = followSelected && selection.get(id) !== false;
+      try {
+        await window.ipcBibleSync.setSpeakerListening(id, listening);
+        decisions.set(id, listening);
+        speaker.listening = listening;
+      } catch (error) {
+        showError(error);
+      }
     }
+    if (currentGeneration === generation) refreshSpeakers();
   };
   const dialogOptions = uiHelper.getDialogOptions(Math.min(450, window.innerWidth - 30), null, true);
   dialogOptions.title = i18n.t('bible-sync.title');
   dialogOptions.modal = true;
   dialogOptions.resizable = dialogOptions.draggable;
   dialogOptions.dialogClass = 'ezra-dialog bible-sync-speaker-dialog';
+  if (!platformHelper.isMobile() && !platformHelper.isCordova()) dialogOptions.dialogClass += ' bible-sync-config-dialog-desktop';
   dialogOptions.maxHeight = window.innerHeight - 30;
   dialogOptions.close = () => {
-    if (!answered && currentGeneration === generation && speakers.has(id)) {
-      decisions.set(id, false);
+    if (!answered && currentGeneration === generation) {
+      for (const id of pending) {
+        if (speakers.has(id)) decisions.set(id, false);
+      }
+      pending = [];
     }
     promptOpen = false;
-    promptedId = null;
     setTimeout(promptNext, 0);
   };
   dialogOptions.buttons = [
@@ -247,8 +275,9 @@ function onEvent(event) {
     speakers.delete(event.payload.speakerId);
     pending = pending.filter((id) => id !== event.payload.speakerId);
     refreshSpeakers();
-    if (promptOpen && promptedId === event.payload.speakerId) {
-      $('#bible-sync-speaker-confirm').dialog('close');
+    if (promptOpen) {
+      if (pending.length === 0) $('#bible-sync-speaker-confirm').dialog('close');
+      else renderPrompt();
     }
   } else if (event.type === 'navigation') {
     const eventGeneration = generation;

@@ -1430,11 +1430,6 @@ main.content {
   font-weight: 600;
 }
 
-#bible-sync-speaker-details .bible-sync-speaker-info {
-  padding: 0.75em;
-  background-color: #f7f9fa;
-}
-
 #show-translation-settings-button,
 #show-dict-settings-button,
 #show-commentary-settings-button,

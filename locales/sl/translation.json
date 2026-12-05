@@ -27,7 +27,7 @@
     "application": "Application",
     "device": "Device",
     "address": "Address",
-    "follow-question": "Would you like to follow this speaker?",
+    "follow-question": "Which speakers would you like to follow?",
     "follow": "Follow",
     "ignore": "Do not follow",
     "running": "BibleSync is running",
