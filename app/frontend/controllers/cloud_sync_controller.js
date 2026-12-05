@@ -19,7 +19,7 @@
 
 /**
  * This controller manages the settings for database synchronization. 
- * @module dbSyncController
+ * @module cloudSyncController
  * @category Controller
  */
 
@@ -51,21 +51,21 @@ const NEXTCLOUD_URL_KEY = 'nextcloudUrl';
 const NEXTCLOUD_USERNAME_KEY = 'nextcloudUsername';
 const NEXTCLOUD_PASSWORD_KEY = 'nextcloudPassword';
 
-let dbSyncInitDone = false;
-let dbSyncDropboxToken = null;
-let dbSyncDropboxRefreshToken = null;
-let dbSyncDropboxLinkStatus = null;
-let dbSyncOnlyWifi = false;
-let dbSyncEnableBackgroundSync = true;
-let dbSyncAfterChanges = false;
-let dbSyncUseCustomModuleRepo = false;
-let dbSyncCustomModuleRepo = null;
-let dbSyncFirstSyncDone = false;
+let cloudSyncInitDone = false;
+let cloudSyncDropboxToken = null;
+let cloudSyncDropboxRefreshToken = null;
+let cloudSyncDropboxLinkStatus = null;
+let cloudSyncOnlyWifi = false;
+let cloudSyncEnableBackgroundSync = true;
+let cloudSyncAfterChanges = false;
+let cloudSyncUseCustomModuleRepo = false;
+let cloudSyncCustomModuleRepo = null;
+let cloudSyncFirstSyncDone = false;
 let lastConnectionType = undefined;
 let dropboxAuthRedirectHandled = false;
 let activeCloudSyncProvider = null;
-let dbSyncNextcloudUrl = '';
-let dbSyncNextcloudUsername = '';
+let cloudSyncNextcloudUrl = '';
+let cloudSyncNextcloudUsername = '';
 
 let resetDropboxConfiguration = false;
 let lastValidatedRepoPath = null;
@@ -75,7 +75,7 @@ let validationDebounceTimer = null;
 let dbxAuth = getDropboxAuth();
 
 module.exports.isInitDone = function() {
-  return dbSyncInitDone;
+  return cloudSyncInitDone;
 };
 
 window.handleOpenURL = handleRedirect;
@@ -83,7 +83,7 @@ window.handleOpenURL = handleRedirect;
 module.exports.init = function() {
   if (platformHelper.isElectron()) {
 
-    require('electron').ipcRenderer.on('dropbox-synced', () => {
+    require('electron').ipcRenderer.on('cloud-storage-synced', () => {
       module.exports.showSyncResultMessage();
     });
 
@@ -94,7 +94,7 @@ module.exports.init = function() {
   } else if (platformHelper.isCordova()) {
 
     // eslint-disable-next-line no-undef
-    nodejs.channel.on('dropbox-synced', () => {
+    nodejs.channel.on('cloud-storage-synced', () => {
       module.exports.showSyncResultMessage();
     });
 
@@ -106,12 +106,12 @@ module.exports.init = function() {
 
     setInterval(() => {
 
-      if (dbSyncOnlyWifi &&
+      if (cloudSyncOnlyWifi &&
           lastConnectionType !== undefined &&
           lastConnectionType != 'wifi' &&
           navigator.connection.type == 'wifi') {
 
-        ipcDb.syncDropbox();
+        ipcDb.syncCloudStorage();
       }
 
       ipcGeneral.setConnectionType(navigator.connection.type);
@@ -121,36 +121,36 @@ module.exports.init = function() {
   }
 
   eventController.subscribe('on-locale-changed', () => {
-    if (!dbSyncInitDone) {
+    if (!cloudSyncInitDone) {
       return;
     }
 
     var newButtons = {};
     newButtons[i18n.t("general.save")] = {
-      id: 'save-db-sync-config-button',
+      id: 'save-cloud-sync-config-button',
       text: i18n.t("general.save"),
       click: async () => {
         handleCloudSyncConfigurationSave();
       }
     };
     newButtons[i18n.t("general.cancel")] = {
-      id: 'cancel-db-sync-config-button',
+      id: 'cancel-cloud-sync-config-button',
       text: i18n.t("general.cancel"),
       click: () => {
-        $('#db-sync-box').dialog("close");
+        $('#cloud-sync-box').dialog("close");
       }
     };
 
-    $('#db-sync-box').dialog('option', 'title', i18n.t("cloud-sync.setup-cloud-sync"));
-    $('#db-sync-box').dialog('option', 'buttons', newButtons);
+    $('#cloud-sync-box').dialog('option', 'title', i18n.t("cloud-sync.setup-cloud-sync"));
+    $('#cloud-sync-box').dialog('option', 'buttons', newButtons);
   });
 };
 
-module.exports.showDbSyncConfigDialog = async function() {
-  await initDbSync();
+module.exports.showCloudSyncConfigDialog = async function() {
+  await initCloudSync();
 
-  Mousetrap.bind('esc', () => { $('#db-sync-box').dialog("close"); });
-  $('#db-sync-box').dialog("open");
+  Mousetrap.bind('esc', () => { $('#cloud-sync-box').dialog("close"); });
+  $('#cloud-sync-box').dialog("open");
 };
 
 /**
@@ -245,40 +245,40 @@ function initAuthCallbacks() {
   }
 }
 
-async function initDbSync() {
+async function initCloudSync() {
   // Reset the resetDropboxConfiguration flag to ensure clean state when dialog is opened
   // This handles the case where the user clicked Reset but then cancelled the dialog
   resetDropboxConfiguration = false;
 
-  dbSyncDropboxToken = await ipcSettings.get(DROPBOX_TOKEN_SETTINGS_KEY, "");
-  dbSyncDropboxRefreshToken = await ipcSettings.get(DROPBOX_REFRESH_TOKEN_SETTINGS_KEY, "");
-  dbSyncDropboxLinkStatus = await ipcSettings.get(DROPBOX_LINK_STATUS_SETTINGS_KEY, null);
-  dbSyncOnlyWifi = await ipcSettings.get(DROPBOX_ONLY_WIFI_SETTINGS_KEY, false);
-  dbSyncEnableBackgroundSync = await ipcSettings.get(DROPBOX_ENABLE_BACKGROUND_SYNC_KEY, true);
-  dbSyncUseCustomModuleRepo = await ipcSettings.get(DROPBOX_USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, false);
-  dbSyncCustomModuleRepo = await ipcSettings.get(DROPBOX_CUSTOM_MODULE_REPO_SETTINGS_KEY, "custom_module_repo");
-  dbSyncFirstSyncDone = await ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false);
-  dbSyncAfterChanges = await ipcSettings.get(DROPBOX_SYNC_AFTER_CHANGES_KEY, false);
+  cloudSyncDropboxToken = await ipcSettings.get(DROPBOX_TOKEN_SETTINGS_KEY, "");
+  cloudSyncDropboxRefreshToken = await ipcSettings.get(DROPBOX_REFRESH_TOKEN_SETTINGS_KEY, "");
+  cloudSyncDropboxLinkStatus = await ipcSettings.get(DROPBOX_LINK_STATUS_SETTINGS_KEY, null);
+  cloudSyncOnlyWifi = await ipcSettings.get(DROPBOX_ONLY_WIFI_SETTINGS_KEY, false);
+  cloudSyncEnableBackgroundSync = await ipcSettings.get(DROPBOX_ENABLE_BACKGROUND_SYNC_KEY, true);
+  cloudSyncUseCustomModuleRepo = await ipcSettings.get(DROPBOX_USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, false);
+  cloudSyncCustomModuleRepo = await ipcSettings.get(DROPBOX_CUSTOM_MODULE_REPO_SETTINGS_KEY, "custom_module_repo");
+  cloudSyncFirstSyncDone = await ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false);
+  cloudSyncAfterChanges = await ipcSettings.get(DROPBOX_SYNC_AFTER_CHANGES_KEY, false);
   activeCloudSyncProvider = await module.exports.getActiveCloudSyncProvider();
-  dbSyncNextcloudUrl = await ipcSettings.get(NEXTCLOUD_URL_KEY, '');
-  dbSyncNextcloudUsername = await ipcSettings.get(NEXTCLOUD_USERNAME_KEY, '');
+  cloudSyncNextcloudUrl = await ipcSettings.get(NEXTCLOUD_URL_KEY, '');
+  cloudSyncNextcloudUsername = await ipcSettings.get(NEXTCLOUD_USERNAME_KEY, '');
   const nextcloudPassword = await ipcSettings.get(NEXTCLOUD_PASSWORD_KEY, '');
 
-  document.getElementById('only-sync-on-wifi').checked = dbSyncOnlyWifi;
-  document.getElementById('database-sync').checked = dbSyncEnableBackgroundSync;
-  document.getElementById('sync-dropbox-after-changes').checked = dbSyncAfterChanges;
-  document.getElementById('use-custom-module-repo').checked = dbSyncUseCustomModuleRepo;
-  document.getElementById('custom-module-repo-folder').value = dbSyncCustomModuleRepo
-  document.getElementById('nextcloud-url').value = dbSyncNextcloudUrl || '';
-  document.getElementById('nextcloud-username').value = dbSyncNextcloudUsername || '';
+  document.getElementById('only-sync-on-wifi').checked = cloudSyncOnlyWifi;
+  document.getElementById('database-sync').checked = cloudSyncEnableBackgroundSync;
+  document.getElementById('sync-dropbox-after-changes').checked = cloudSyncAfterChanges;
+  document.getElementById('use-custom-module-repo').checked = cloudSyncUseCustomModuleRepo;
+  document.getElementById('custom-module-repo-folder').value = cloudSyncCustomModuleRepo
+  document.getElementById('nextcloud-url').value = cloudSyncNextcloudUrl || '';
+  document.getElementById('nextcloud-username').value = cloudSyncNextcloudUsername || '';
   document.getElementById('nextcloud-password').value = nextcloudPassword || '';
   setSelectedCloudSyncProvider(activeCloudSyncProvider || 'dropbox');
   clearNextcloudMessages();
   updateCustomModuleRepoVisibility();
   updateDropboxLinkStatusLabel();
-  updateDropboxOptionsState();
+  updateCloudSyncOptionsState();
 
-  if (dbSyncInitDone) {
+  if (cloudSyncInitDone) {
     return;
   }
 
@@ -289,25 +289,25 @@ async function initDbSync() {
   var draggable = true;
   var position = [55, 120];
 
-  let dbSyncDialogOptions = uiHelper.getDialogOptions(dialogWidth, dialogHeight, draggable, position);
-  dbSyncDialogOptions.title = i18n.t("cloud-sync.setup-cloud-sync");
-  dbSyncDialogOptions.dialogClass = 'ezra-dialog db-sync-dialog';
-  dbSyncDialogOptions.autoOpen = false;
-  dbSyncDialogOptions.buttons = {};
+  let cloudSyncDialogOptions = uiHelper.getDialogOptions(dialogWidth, dialogHeight, draggable, position);
+  cloudSyncDialogOptions.title = i18n.t("cloud-sync.setup-cloud-sync");
+  cloudSyncDialogOptions.dialogClass = 'ezra-dialog cloud-sync-dialog';
+  cloudSyncDialogOptions.autoOpen = false;
+  cloudSyncDialogOptions.buttons = {};
 
-  dbSyncDialogOptions.buttons[i18n.t("general.save")] = {
-    id: 'save-db-sync-config-button',
+  cloudSyncDialogOptions.buttons[i18n.t("general.save")] = {
+    id: 'save-cloud-sync-config-button',
     text: i18n.t("general.save"),
     click: async () => {
       handleCloudSyncConfigurationSave();
     }
   };
 
-  dbSyncDialogOptions.buttons[i18n.t("general.cancel")] = {
-    id: 'cancel-db-sync-config-button',
+  cloudSyncDialogOptions.buttons[i18n.t("general.cancel")] = {
+    id: 'cancel-cloud-sync-config-button',
     text: i18n.t("general.cancel"),
     click: () => {
-      $('#db-sync-box').dialog("close");
+      $('#cloud-sync-box').dialog("close");
     }
   };
 
@@ -323,7 +323,7 @@ async function initDbSync() {
     // Disable custom module repo when link is reset
     document.getElementById('use-custom-module-repo').checked = false;
     updateCustomModuleRepoVisibility();
-    updateDropboxOptionsState();
+    updateCloudSyncOptionsState();
     
     // Clear validation state
     lastValidatedRepoPath = null;
@@ -360,7 +360,7 @@ async function initDbSync() {
     const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
     
     // Don't validate if Dropbox link is being reset
-    if (!resetDropboxConfiguration && useCustomModuleRepo && dbSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
+    if (!resetDropboxConfiguration && useCustomModuleRepo && cloudSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
       validationDebounceTimer = setTimeout(async () => {
         await validateRepoPath(customModuleRepo);
       }, 1000);
@@ -376,7 +376,7 @@ async function initDbSync() {
     const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
     
     // Don't validate if Dropbox link is being reset
-    if (!resetDropboxConfiguration && useCustomModuleRepo && dbSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
+    if (!resetDropboxConfiguration && useCustomModuleRepo && cloudSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
       await validateRepoPath(customModuleRepo);
     }
   });
@@ -390,15 +390,15 @@ async function initDbSync() {
     const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
     
     // Don't validate if Dropbox link is being reset
-    if (!resetDropboxConfiguration && useCustomModuleRepo && dbSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
+    if (!resetDropboxConfiguration && useCustomModuleRepo && cloudSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
       await validateRepoPath(customModuleRepo);
     }
   });
 
-  $('#db-sync-box').dialog(dbSyncDialogOptions);
-  uiHelper.fixDialogCloseIconOnCordova('db-sync-dialog');
+  $('#cloud-sync-box').dialog(cloudSyncDialogOptions);
+  uiHelper.fixDialogCloseIconOnCordova('cloud-sync-dialog');
 
-  dbSyncInitDone = true;
+  cloudSyncInitDone = true;
 }
 
 function setCheckboxEnabled(id, enabled) {
@@ -418,8 +418,8 @@ function setCheckboxEnabled(id, enabled) {
   }
 }
 
-function updateDropboxOptionsState() {
-  const isLinked = dbSyncDropboxLinkStatus == 'LINKED' && !resetDropboxConfiguration;
+function updateCloudSyncOptionsState() {
+  const isLinked = cloudSyncDropboxLinkStatus == 'LINKED' && !resetDropboxConfiguration;
   const nextcloudSelected = getSelectedCloudSyncProvider() === 'nextcloud';
 
   // Shared sync options are available for Nextcloud, and for Dropbox once it is linked
@@ -479,11 +479,11 @@ function updateCloudSyncProviderVisibility() {
     setSaveButtonEnabled(true);
   }
 
-  updateDropboxOptionsState();
+  updateCloudSyncOptionsState();
 }
 
 function setSaveButtonEnabled(enabled) {
-  const saveButton = document.getElementById('save-db-sync-config-button');
+  const saveButton = document.getElementById('save-cloud-sync-config-button');
   if (saveButton) {
     saveButton.disabled = !enabled;
     if (enabled) {
@@ -686,7 +686,7 @@ async function runFirstSyncIfNeeded() {
   const firstSyncDone = await ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false);
 
   if (!firstSyncDone) {
-    await ipcDb.syncDropbox();
+    await ipcDb.syncCloudStorage();
     await eventController.publishAsync('on-db-refresh');
     await module.exports.showSyncResultMessage();
   }
@@ -695,8 +695,8 @@ async function runFirstSyncIfNeeded() {
 function getCurrentCloudSyncSettings() {
   return {
     cloudSyncProvider: activeCloudSyncProvider,
-    nextcloudUrl: dbSyncNextcloudUrl,
-    nextcloudUsername: dbSyncNextcloudUsername
+    nextcloudUrl: cloudSyncNextcloudUrl,
+    nextcloudUsername: cloudSyncNextcloudUsername
   };
 }
 
@@ -729,22 +729,22 @@ async function handleNextcloudConfigurationSave() {
   const update = buildCloudSyncSettingsUpdate(getCurrentCloudSyncSettings(),
                                            { provider: 'nextcloud', nextcloud: values, ...shared });
 
-  $('#db-sync-box').dialog("close");
+  $('#cloud-sync-box').dialog("close");
 
   await applySettingsUpdate(update);
 
-  dbSyncOnlyWifi = shared.onlyWifi;
-  dbSyncEnableBackgroundSync = shared.enableBackgroundSync;
-  dbSyncAfterChanges = shared.syncAfterChanges;
+  cloudSyncOnlyWifi = shared.onlyWifi;
+  cloudSyncEnableBackgroundSync = shared.enableBackgroundSync;
+  cloudSyncAfterChanges = shared.syncAfterChanges;
   activeCloudSyncProvider = 'nextcloud';
-  dbSyncNextcloudUrl = update.set.nextcloudUrl;
-  dbSyncNextcloudUsername = update.set.nextcloudUsername;
+  cloudSyncNextcloudUrl = update.set.nextcloudUrl;
+  cloudSyncNextcloudUsername = update.set.nextcloudUsername;
 
   // Dropbox credentials may have been removed by the provider switch
   if (update.remove.includes(DROPBOX_TOKEN_SETTINGS_KEY)) {
-    dbSyncDropboxToken = null;
-    dbSyncDropboxRefreshToken = null;
-    dbSyncDropboxLinkStatus = null;
+    cloudSyncDropboxToken = null;
+    cloudSyncDropboxRefreshToken = null;
+    cloudSyncDropboxLinkStatus = null;
   }
 
   await runFirstSyncIfNeeded();
@@ -755,7 +755,7 @@ async function handleDropboxConfigurationSave() {
   const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
 
   // Validate custom module repo if enabled and not resetting Dropbox
-  if (!resetDropboxConfiguration && useCustomModuleRepo && dbSyncDropboxLinkStatus == 'LINKED') {
+  if (!resetDropboxConfiguration && useCustomModuleRepo && cloudSyncDropboxLinkStatus == 'LINKED') {
     const validationResult = await validateRepoPath(customModuleRepo);
     
     if (!validationResult.valid) {
@@ -764,7 +764,7 @@ async function handleDropboxConfigurationSave() {
   }
 
   // Validation passed or not required, proceed with save
-  $('#db-sync-box').dialog("close");
+  $('#cloud-sync-box').dialog("close");
 
   // Handle a switch from another provider (removes its credentials and resets the sync history)
   const shared = getSharedSyncOptions();
@@ -773,26 +773,26 @@ async function handleDropboxConfigurationSave() {
   activeCloudSyncProvider = 'dropbox';
 
   if (providerUpdate.set.firstDropboxSyncDone === false) {
-    dbSyncFirstSyncDone = false;
+    cloudSyncFirstSyncDone = false;
   }
 
-  dbSyncUseCustomModuleRepo = useCustomModuleRepo;
-  dbSyncCustomModuleRepo = customModuleRepo;
+  cloudSyncUseCustomModuleRepo = useCustomModuleRepo;
+  cloudSyncCustomModuleRepo = customModuleRepo;
 
-  if (!dbSyncCustomModuleRepo) {
-    dbSyncCustomModuleRepo = "custom_module_repo";
+  if (!cloudSyncCustomModuleRepo) {
+    cloudSyncCustomModuleRepo = "custom_module_repo";
   }
-  dbSyncOnlyWifi = shared.onlyWifi;
-  dbSyncEnableBackgroundSync = shared.enableBackgroundSync;
-  dbSyncAfterChanges = shared.syncAfterChanges;
+  cloudSyncOnlyWifi = shared.onlyWifi;
+  cloudSyncEnableBackgroundSync = shared.enableBackgroundSync;
+  cloudSyncAfterChanges = shared.syncAfterChanges;
 
   if (resetDropboxConfiguration) {
-    dbSyncDropboxToken = null;
-    dbSyncDropboxRefreshToken = null;
-    dbSyncDropboxLinkStatus = null;
+    cloudSyncDropboxToken = null;
+    cloudSyncDropboxRefreshToken = null;
+    cloudSyncDropboxLinkStatus = null;
     
     // Disable custom module repo when Dropbox link is reset
-    dbSyncUseCustomModuleRepo = false;
+    cloudSyncUseCustomModuleRepo = false;
 
     await ipcSettings.delete(DROPBOX_LAST_SYNC_RESULT_KEY);
     await ipcSettings.delete(DROPBOX_LAST_SYNC_TIME_KEY);
@@ -802,24 +802,24 @@ async function handleDropboxConfigurationSave() {
     await ipcSettings.set(DROPBOX_FIRST_SYNC_DONE_KEY, false);
   }
 
-  if (dbSyncDropboxLinkStatus == 'LINKED' || resetDropboxConfiguration == true) {
-    await ipcSettings.set(DROPBOX_TOKEN_SETTINGS_KEY, dbSyncDropboxToken);
-    await ipcSettings.set(DROPBOX_REFRESH_TOKEN_SETTINGS_KEY, dbSyncDropboxRefreshToken);
+  if (cloudSyncDropboxLinkStatus == 'LINKED' || resetDropboxConfiguration == true) {
+    await ipcSettings.set(DROPBOX_TOKEN_SETTINGS_KEY, cloudSyncDropboxToken);
+    await ipcSettings.set(DROPBOX_REFRESH_TOKEN_SETTINGS_KEY, cloudSyncDropboxRefreshToken);
   }
 
-  await ipcSettings.set(DROPBOX_LINK_STATUS_SETTINGS_KEY, dbSyncDropboxLinkStatus);
-  await ipcSettings.set(DROPBOX_USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, dbSyncUseCustomModuleRepo);
-  await ipcSettings.set(DROPBOX_CUSTOM_MODULE_REPO_SETTINGS_KEY, dbSyncCustomModuleRepo);
+  await ipcSettings.set(DROPBOX_LINK_STATUS_SETTINGS_KEY, cloudSyncDropboxLinkStatus);
+  await ipcSettings.set(DROPBOX_USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, cloudSyncUseCustomModuleRepo);
+  await ipcSettings.set(DROPBOX_CUSTOM_MODULE_REPO_SETTINGS_KEY, cloudSyncCustomModuleRepo);
   
   // Only mark as validated if custom repo is enabled and validation passed
-  if (dbSyncUseCustomModuleRepo && lastValidationResult && lastValidationResult.valid) {
+  if (cloudSyncUseCustomModuleRepo && lastValidationResult && lastValidationResult.valid) {
     await ipcSettings.set(DROPBOX_CUSTOM_MODULE_REPO_VALIDATED_SETTINGS_KEY, true);
   } else {
     await ipcSettings.set(DROPBOX_CUSTOM_MODULE_REPO_VALIDATED_SETTINGS_KEY, false);
   }
 
-  if (dbSyncDropboxLinkStatus == 'LINKED' && !dbSyncFirstSyncDone) {
-    await ipcDb.syncDropbox();
+  if (cloudSyncDropboxLinkStatus == 'LINKED' && !cloudSyncFirstSyncDone) {
+    await ipcDb.syncCloudStorage();
     await eventController.publishAsync('on-db-refresh');
     await module.exports.showSyncResultMessage();
   }
@@ -828,26 +828,26 @@ async function handleDropboxConfigurationSave() {
 }
 
 function updateDropboxLinkStatusLabel(resetLink=false) {
-  if (dbSyncDropboxLinkStatus == 'LINKED' && !resetLink) {
+  if (cloudSyncDropboxLinkStatus == 'LINKED' && !resetLink) {
     $('#dropbox-link-status').attr('i18n', 'dropbox.dropbox-link-status-linked');
     $('#dropbox-link-status').text(i18n.t('dropbox.dropbox-link-status-linked'));
     $('#dropbox-link-status').addClass('success');
     $('#dropbox-link-status').removeClass('failed');
 
-  } else if (dbSyncDropboxLinkStatus == 'FAILED' && !resetLink) {
+  } else if (cloudSyncDropboxLinkStatus == 'FAILED' && !resetLink) {
     $('#dropbox-link-status').attr('i18n', 'dropbox.dropbox-link-status-linking-failed');
     $('#dropbox-link-status').text(i18n.t('dropbox.dropbox-link-status-linking-failed'));
     $('#dropbox-link-status').addClass('failed');
     $('#dropbox-link-status').removeClass('success');
 
-  } else if (dbSyncDropboxLinkStatus === null || resetLink) {
+  } else if (cloudSyncDropboxLinkStatus === null || resetLink) {
     $('#dropbox-link-status').attr('i18n', 'dropbox.dropbox-link-status-not-linked');
     $('#dropbox-link-status').text(i18n.t('dropbox.dropbox-link-status-not-linked'));
     $('#dropbox-link-status').removeClass('success');
     $('#dropbox-link-status').removeClass('failed');
   }
   
-  updateDropboxOptionsState();
+  updateCloudSyncOptionsState();
 }
 
 // Parses the url and gets the access token if it is in the urls hash
@@ -882,20 +882,20 @@ function handleRedirect(url) {
 
     dbxAuth.getAccessTokenFromCode(REDIRECT_URI, getCodeFromUrl(url))
       .then(async (response) => {
-        dbSyncDropboxToken = response.result.access_token;
-        dbSyncDropboxRefreshToken = response.result.refresh_token;
-        dbSyncDropboxLinkStatus = 'LINKED';
+        cloudSyncDropboxToken = response.result.access_token;
+        cloudSyncDropboxRefreshToken = response.result.refresh_token;
+        cloudSyncDropboxLinkStatus = 'LINKED';
         resetDropboxConfiguration = false;  // Clear reset flag on successful re-link
         updateDropboxLinkStatusLabel();
-        updateDropboxOptionsState();
+        updateCloudSyncOptionsState();
 
         // Save the Dropbox configuration immediately so that custom module repo validation can access it
-        await ipcSettings.set(DROPBOX_TOKEN_SETTINGS_KEY, dbSyncDropboxToken);
-        await ipcSettings.set(DROPBOX_REFRESH_TOKEN_SETTINGS_KEY, dbSyncDropboxRefreshToken);
-        await ipcSettings.set(DROPBOX_LINK_STATUS_SETTINGS_KEY, dbSyncDropboxLinkStatus);
+        await ipcSettings.set(DROPBOX_TOKEN_SETTINGS_KEY, cloudSyncDropboxToken);
+        await ipcSettings.set(DROPBOX_REFRESH_TOKEN_SETTINGS_KEY, cloudSyncDropboxRefreshToken);
+        await ipcSettings.set(DROPBOX_LINK_STATUS_SETTINGS_KEY, cloudSyncDropboxLinkStatus);
 
       }).catch((error) => {
-        dbSyncDropboxLinkStatus = 'FAILED';
+        cloudSyncDropboxLinkStatus = 'FAILED';
         updateDropboxLinkStatusLabel();
         console.error('[Dropbox auth] Token exchange or configuration save failed:', error);
       });

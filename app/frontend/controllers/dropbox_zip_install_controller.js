@@ -28,13 +28,13 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 const platformHelper = new PlatformHelper();
 const eventController = require('./event_controller.js');
 const { html } = require('../helpers/ezra_helper.js');
-const dbSyncController = require('./db_sync_controller.js');
+const cloudSyncController = require('./cloud_sync_controller.js');
 const swordModuleHelper = require('../helpers/sword_module_helper.js');
 
 module.exports.showDropboxZipInstallDialog = async function() {
-  const dbSyncInitDone = await dbSyncController.isInitDone();
-  if (!dbSyncInitDone) {
-    await dbSyncController.init();
+  const cloudSyncInitDone = await cloudSyncController.isInitDone();
+  if (!cloudSyncInitDone) {
+    await cloudSyncController.init();
   }
 
   const dropboxLinkStatus = await ipcSettings.get('dropboxLinkStatus', null);

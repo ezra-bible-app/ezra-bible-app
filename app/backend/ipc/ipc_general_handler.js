@@ -20,7 +20,7 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 const IpcMain = require('./ipc_main.js');
 const StrongsIndexHelper = require('./strongs_index_helper.js');
 const VinesIndexHelper = require('./vines_index_helper.js');
-const NextcloudSync = require('../db_sync/nextcloud_sync.js');
+const NextcloudSync = require('../cloud_sync/nextcloud_sync.js');
 
 global.connectionType = undefined;
 

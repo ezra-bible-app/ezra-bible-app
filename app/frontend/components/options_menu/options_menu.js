@@ -22,7 +22,7 @@ const i18nController = require('../../controllers/i18n_controller.js');
 const eventController = require('../../controllers/event_controller.js');
 const referenceVerseController = require('../../controllers/reference_verse_controller.js');
 const verseListController = require('../../controllers/verse_list_controller.js');
-const dbSyncController = require('../../controllers/db_sync_controller.js');
+const cloudSyncController = require('../../controllers/cloud_sync_controller.js');
 const dropboxZipInstallController = require('../../controllers/dropbox_zip_install_controller.js');
 const moduleUpdateController = require('../../controllers/module_update_controller.js');
 const customRepoController = require('../../controllers/custom_repo_controller.js');
@@ -83,9 +83,9 @@ class OptionsMenu {
       await moduleUpdateController.showModuleUpdateDialog();
     });
 
-    $('#setup-db-sync-button').bind('click', async () => {
+    $('#setup-cloud-sync-button').bind('click', async () => {
       this.hideDisplayMenu();
-      await dbSyncController.showDbSyncConfigDialog();
+      await cloudSyncController.showCloudSyncConfigDialog();
     });
 
     $('#setup-bible-sync-button').bind('click', async () => {
@@ -302,7 +302,7 @@ class OptionsMenu {
   async updateDropboxZipButtonState() {
     const button = document.getElementById('install-dropbox-zip-button');
     if (button) {
-      const isLinked = await dbSyncController.isDropboxLinked();
+      const isLinked = await cloudSyncController.isDropboxLinked();
       button.disabled = !isLinked;
       if (!isLinked) {
         button.classList.add('ui-state-disabled');
