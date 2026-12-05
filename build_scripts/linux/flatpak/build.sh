@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Resolve the repository and translate Flatpak architectures to the names
+# expected by Docker and Electron.
 scripts=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(git -C "$scripts" rev-parse --show-toplevel)
 app_id=net.ezrabibleapp.electron
@@ -19,11 +21,15 @@ branch=stable
 image="ezra-bible-app-flatpak-build:$docker_arch"
 output=${1:-"$root/release/flatpak"}
 
+# Keep all intermediate files together under the output directory so the
+# completed bundle can be moved there atomically at the end.
 mkdir -p "$output"
 output=$(cd -- "$output" && pwd)
 work=$(mktemp -d "$output/.build.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
+# Build the architecture-specific toolchain image, then stage the repository
+# contents (including local edits) into a clean source tree for the container.
 docker build --platform "linux/$docker_arch" --tag "$image" "$scripts"
 mkdir "$work/source" "$work/package"
 # Include working-tree edits and new, non-ignored files, but not build products.
@@ -36,6 +42,8 @@ git -C "$root" ls-files -z --cached --others --exclude-standard |
     tar -C "$root" --null -T - -cf - |
     tar -C "$work/source" -xf -
 
+# Compile and package Electron inside the matching container, where native
+# dependencies can be built for the target architecture.
 docker_opts=(--volume "$work:/work:Z")
 if [[ ${EZRA_FLATPAK_DISABLE_BUILD_LABEL:-0} == 1 ]]; then
     docker_opts=(--security-opt label=disable --volume "$work:/work")
@@ -59,6 +67,8 @@ docker run --rm --platform "linux/$docker_arch" --user "$(id -u):$(id -g)" \
             --electron-version="$electron_version"
     ' bash "$electron_arch"
 
+# Assemble the Flatpak filesystem from the packaged app and its launcher,
+# desktop entry, icon, and AppStream metadata.
 build="$work/flatpak"
 flatpak build-init --arch="$arch" "$build" "$app_id" \
     org.freedesktop.Sdk org.freedesktop.Platform "$runtime"
@@ -70,6 +80,8 @@ sed "s/^Icon=.*/Icon=$app_id/" "$root/ezra-bible-app.desktop" |
 install -Dm644 "$root/icons/ezra.svg" "$build/files/share/icons/hicolor/scalable/apps/$app_id.svg"
 install -Dm644 "$scripts/$app_id.metainfo.xml" "$build/files/share/metainfo/$app_id.metainfo.xml"
 
+# Export a local Flatpak repository, create the distributable bundle, and only
+# then place it at the requested output path.
 flatpak build-finish --command=ezra-bible-app \
     --share=ipc --share=network --socket=x11 --socket=pulseaudio --device=dri \
     "$build"
