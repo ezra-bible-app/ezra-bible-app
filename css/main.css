@@ -1234,6 +1234,28 @@ main.content {
   margin: 0.8em 0;
 }
 
+.iziToast.bible-sync-navigation-toast > .iziToast-body .iziToast-buttons {
+  float: right;
+  text-align: right;
+}
+
+.iziToast.bible-sync-navigation-toast > .iziToast-progressbar {
+  top: 0;
+  bottom: auto;
+  height: 3px;
+}
+
+.iziToast.bible-sync-navigation-toast > .iziToast-progressbar > div {
+  height: 3px;
+}
+
+@media screen and (max-width: 567px) {
+  .iziToast.bible-sync-navigation-toast > .iziToast-body .iziToast-message {
+    clear: left;
+    margin-top: 0.3em;
+  }
+}
+
 .bible-sync-toggle {
   display: inline-flex;
   align-items: center;

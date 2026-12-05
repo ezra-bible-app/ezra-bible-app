@@ -352,6 +352,10 @@ async function navigate(payload, eventGeneration) {
         message: $('<div>').text(message).html(),
         timeout: navigationDelay,
         position: platformHelper.getIziPosition(),
+        class: 'bible-sync-navigation-toast',
+        close: false,
+        progressBar: true,
+        progressBarColor: '#1565c0',
         buttons: [[cancelButton, (instance, toast) => {
           if (completed) return;
           completed = true;
