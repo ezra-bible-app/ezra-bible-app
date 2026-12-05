@@ -43,12 +43,12 @@ class IpcDbHandler {
     return this._config !== undefined && syncProviderFactory.hasValidSyncConfig(this._config);
   }
 
-  getActiveBackupProvider() {
+  getActiveCloudSyncProvider() {
     if (this._config === undefined) {
       return null;
     }
 
-    return syncProviderFactory.getActiveBackupProvider(this._config);
+    return syncProviderFactory.getActiveCloudSyncProvider(this._config);
   }
 
   async initDatabase(isDebug, androidVersion=undefined, connectionType=undefined) {
@@ -123,7 +123,7 @@ class IpcDbHandler {
     if (this.hasValidSyncConfig()) {
       let syncConfigValid = true;
       let lastUsedVersion = this._config.get('lastUsedVersion', '');
-      if (lastUsedVersion != '' && this.getActiveBackupProvider() == 'dropbox') {
+      if (lastUsedVersion != '' && this.getActiveCloudSyncProvider() == 'dropbox') {
         lastUsedVersion = lastUsedVersion.split('.');
         let lastMajorVersion = parseInt(lastUsedVersion[0]);
         let lastMinorVersion = parseInt(lastUsedVersion[1]);
@@ -200,7 +200,7 @@ class IpcDbHandler {
       return;
     }
 
-    if (this.getActiveBackupProvider() == 'dropbox') {
+    if (this.getActiveCloudSyncProvider() == 'dropbox') {
       const dropboxRefreshToken = this._config.get('dropboxRefreshToken');
       if (dropboxRefreshToken == "" || dropboxRefreshToken == null) {
         return;
@@ -427,7 +427,7 @@ class IpcDbHandler {
   async closeDatabase() {
     this.cancelSyncTimeout();
 
-    // Sync with the backup provider before closing the database connection
+    // Sync with the cloud sync provider before closing the database connection
     let result = await this.syncDatabase(global.connectionType);
     console.log(`Last sync result: ${result}`);
 

@@ -589,17 +589,17 @@ a.chapter-nav:hover {
   display: none !important;
 }
 
-#db-sync-box-content .backup-provider-settings {
+#db-sync-box-content .cloud-sync-provider-settings {
   flex-direction: column;
 }
 
-#db-sync-box-content #backup-provider-selection {
+#db-sync-box-content #cloud-sync-provider-selection {
   align-items: center;
   flex-wrap: wrap;
 }
 
-#db-sync-box-content #backup-provider-selection label,
-#db-sync-box-content #backup-provider-selection span {
+#db-sync-box-content #cloud-sync-provider-selection label,
+#db-sync-box-content #cloud-sync-provider-selection span {
   width: auto;
   align-items: center;
   margin-bottom: 0;

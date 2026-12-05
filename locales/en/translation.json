@@ -617,10 +617,10 @@
     "unknown-error": "Unknown error",
     "installation-failed": "Installation failed"
   },
-  "backup": {
-    "setup-backup": "Setup backup",
-    "backup-explanation": "Your Ezra&nbsp;Bible&nbsp;App database (tags and notes) can be backed up to and synchronized across devices using Dropbox or a Nextcloud server. Only one provider can be active at a time.",
-    "provider": "Backup provider",
+  "cloud-sync": {
+    "setup-cloud-sync": "Setup cloud sync",
+    "cloud-sync-explanation": "Your Ezra&nbsp;Bible&nbsp;App database (tags and notes) can be synchronized across devices using Dropbox or a Nextcloud server. Only one provider can be active at a time.",
+    "provider": "Cloud sync provider",
     "provider-dropbox": "Dropbox",
     "provider-nextcloud": "Nextcloud",
     "nextcloud-explanation": "Enter the address of your Nextcloud server and your login. We recommend creating an app password in your Nextcloud security settings instead of using your main password. The database will be stored in the folder \"EzraBibleApp\".",
@@ -639,7 +639,7 @@
     "nextcloud-not-found": "No WebDAV endpoint found at this address. Please check the server URL.",
     "nextcloud-connection-failed": "Could not connect to the server. Please check the URL and your internet connection.",
     "sync-options": "Synchronization options",
-    "backup-sync-info": "Backup / sync info",
+    "cloud-sync-info": "Cloud sync info",
     "sync-msg-title": "{{provider}} sync",
     "sync-success-msg": "Successfully synchronized database with {{provider}} ({{date}}).",
     "sync-failed-msg": "Failed to synchronize database with {{provider}} ({{date}}: {{syncResult}})."

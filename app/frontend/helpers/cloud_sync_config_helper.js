@@ -17,8 +17,8 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 /**
- * Pure helpers backing the "Setup backup" dialog.
- * @module backupConfigHelper
+ * Pure helpers backing the "Setup cloud sync" dialog.
+ * @module cloudSyncConfigHelper
  * @category Helper
  */
 
@@ -54,7 +54,7 @@ function validateNextcloudConfig({ url, username, password } = {}) {
   const trimmedUrl = (url || '').trim();
 
   if (trimmedUrl === '') {
-    errors.url = 'backup.nextcloud-url-required';
+    errors.url = 'cloud-sync.nextcloud-url-required';
   } else {
     let parsed = null;
 
@@ -65,40 +65,40 @@ function validateNextcloudConfig({ url, username, password } = {}) {
     }
 
     if (parsed === null || !['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) {
-      errors.url = 'backup.nextcloud-url-invalid';
+      errors.url = 'cloud-sync.nextcloud-url-invalid';
     } else if (parsed.protocol === 'http:') {
-      warnings.push('backup.nextcloud-insecure-http');
+      warnings.push('cloud-sync.nextcloud-insecure-http');
     }
   }
 
   if (normalizeUsername(username) === '') {
-    errors.username = 'backup.nextcloud-username-required';
+    errors.username = 'cloud-sync.nextcloud-username-required';
   }
 
   if (password === undefined || password === null || password === '') {
-    errors.password = 'backup.nextcloud-password-required';
+    errors.password = 'cloud-sync.nextcloud-password-required';
   }
 
   return { valid: Object.keys(errors).length === 0, errors, warnings };
 }
 
 /**
- * Compute the settings changes resulting from saving the backup dialog.
+ * Compute the settings changes resulting from saving the cloud sync dialog.
  *
- * @param {Object} current - effective current values: { backupProvider, nextcloudUrl, nextcloudUsername }
+ * @param {Object} current - effective current values: { cloudSyncProvider, nextcloudUrl, nextcloudUsername }
  * @param {Object} form - { provider, nextcloud: {url, username, password}, onlyWifi, enableBackgroundSync, syncAfterChanges }
  * @returns {{set: Object, remove: string[]}}
  */
-function buildBackupSettingsUpdate(current, form) {
+function buildCloudSyncSettingsUpdate(current, form) {
   const set = {
-    backupProvider: form.provider,
+    cloudSyncProvider: form.provider,
     dropboxOnlyWifi: form.onlyWifi,
     dropboxEnableBackgroundSync: form.enableBackgroundSync,
     dropboxSyncAfterChanges: form.syncAfterChanges,
   };
   const remove = [];
 
-  const previousProvider = current.backupProvider || null;
+  const previousProvider = current.cloudSyncProvider || null;
   const providerChanged = previousProvider !== form.provider;
   let remoteChanged = providerChanged;
 
@@ -140,5 +140,5 @@ function buildBackupSettingsUpdate(current, form) {
 module.exports = {
   SYNC_HISTORY_KEYS,
   validateNextcloudConfig,
-  buildBackupSettingsUpdate,
+  buildCloudSyncSettingsUpdate,
 };

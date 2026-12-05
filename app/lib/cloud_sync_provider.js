@@ -17,24 +17,24 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 /**
- * Shared (frontend and backend) rules for determining the active backup provider.
- * @module backupProvider
+ * Shared (frontend and backend) rules for determining the active cloud sync provider.
+ * @module cloudSyncProvider
  * @category Utility
  */
 
-const SUPPORTED_BACKUP_PROVIDERS = ['dropbox', 'nextcloud'];
+const SUPPORTED_CLOUD_SYNC_PROVIDERS = ['dropbox', 'nextcloud'];
 
 /**
- * Resolve the active backup provider from the raw settings values.
- * Installations from before the provider selection existed have no `backupProvider` setting;
+ * Resolve the active cloud sync provider from the raw settings values.
+ * Installations from before the provider selection existed have no `cloudSyncProvider` setting;
  * if they have a Dropbox token they are treated as using Dropbox.
- * @param {string|null|undefined} backupProvider value of the `backupProvider` setting
+ * @param {string|null|undefined} cloudSyncProvider value of the `cloudSyncProvider` setting
  * @param {string|null|undefined} dropboxToken value of the `dropboxToken` setting
  * @returns {('dropbox'|'nextcloud'|null)}
  */
-module.exports.resolveBackupProvider = (backupProvider, dropboxToken) => {
-  if (backupProvider !== undefined && backupProvider !== null && backupProvider !== '') {
-    return SUPPORTED_BACKUP_PROVIDERS.includes(backupProvider) ? backupProvider : null;
+module.exports.resolveCloudSyncProvider = (cloudSyncProvider, dropboxToken) => {
+  if (cloudSyncProvider !== undefined && cloudSyncProvider !== null && cloudSyncProvider !== '') {
+    return SUPPORTED_CLOUD_SYNC_PROVIDERS.includes(cloudSyncProvider) ? cloudSyncProvider : null;
   }
 
   if (dropboxToken !== undefined && dropboxToken !== null && dropboxToken !== '') {
@@ -44,4 +44,4 @@ module.exports.resolveBackupProvider = (backupProvider, dropboxToken) => {
   return null;
 };
 
-module.exports.SUPPORTED_BACKUP_PROVIDERS = SUPPORTED_BACKUP_PROVIDERS;
+module.exports.SUPPORTED_CLOUD_SYNC_PROVIDERS = SUPPORTED_CLOUD_SYNC_PROVIDERS;

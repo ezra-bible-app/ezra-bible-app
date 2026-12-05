@@ -28,8 +28,8 @@ const Dropbox = require('dropbox');
 const PlatformHelper = require('../../lib/platform_helper.js');
 const platformHelper = new PlatformHelper();
 const eventController = require('./event_controller.js');
-const { validateNextcloudConfig, buildBackupSettingsUpdate } = require('../helpers/backup_config_helper.js');
-const { resolveBackupProvider } = require('../../lib/backup_provider.js');
+const { validateNextcloudConfig, buildCloudSyncSettingsUpdate } = require('../helpers/cloud_sync_config_helper.js');
+const { resolveCloudSyncProvider } = require('../../lib/cloud_sync_provider.js');
 
 const DROPBOX_CLIENT_ID = '6m7e5ri5udcbkp3';
 const DROPBOX_TOKEN_SETTINGS_KEY = 'dropboxToken';
@@ -46,7 +46,7 @@ const DROPBOX_LAST_SYNC_TIME_KEY = 'lastDropboxSyncTime';
 const DROPBOX_FIRST_SYNC_DONE_KEY = 'firstDropboxSyncDone';
 const DROPBOX_LAST_DOWNLOAD_TIME_KEY = 'lastDropboxDownloadTime';
 const DROPBOX_LAST_UPLOAD_TIME_KEY = 'lastDropboxUploadTime';
-const BACKUP_PROVIDER_KEY = 'backupProvider';
+const CLOUD_SYNC_PROVIDER_KEY = 'cloudSyncProvider';
 const NEXTCLOUD_URL_KEY = 'nextcloudUrl';
 const NEXTCLOUD_USERNAME_KEY = 'nextcloudUsername';
 const NEXTCLOUD_PASSWORD_KEY = 'nextcloudPassword';
@@ -63,7 +63,7 @@ let dbSyncCustomModuleRepo = null;
 let dbSyncFirstSyncDone = false;
 let lastConnectionType = undefined;
 let dropboxAuthRedirectHandled = false;
-let dbSyncBackupProvider = null;
+let activeCloudSyncProvider = null;
 let dbSyncNextcloudUrl = '';
 let dbSyncNextcloudUsername = '';
 
@@ -130,7 +130,7 @@ module.exports.init = function() {
       id: 'save-db-sync-config-button',
       text: i18n.t("general.save"),
       click: async () => {
-        handleBackupConfigurationSave();
+        handleCloudSyncConfigurationSave();
       }
     };
     newButtons[i18n.t("general.cancel")] = {
@@ -141,7 +141,7 @@ module.exports.init = function() {
       }
     };
 
-    $('#db-sync-box').dialog('option', 'title', i18n.t("backup.setup-backup"));
+    $('#db-sync-box').dialog('option', 'title', i18n.t("cloud-sync.setup-cloud-sync"));
     $('#db-sync-box').dialog('option', 'buttons', newButtons);
   });
 };
@@ -154,17 +154,17 @@ module.exports.showDbSyncConfigDialog = async function() {
 };
 
 /**
- * Returns the active backup provider ('dropbox', 'nextcloud' or null).
- * Installations without the backupProvider setting but with a Dropbox token are treated as Dropbox.
+ * Returns the active cloud sync provider ('dropbox', 'nextcloud' or null).
+ * Installations without the cloudSyncProvider setting but with a Dropbox token are treated as Dropbox.
  */
-module.exports.getActiveBackupProvider = async function() {
-  const backupProvider = await ipcSettings.get(BACKUP_PROVIDER_KEY, null);
+module.exports.getActiveCloudSyncProvider = async function() {
+  const cloudSyncProvider = await ipcSettings.get(CLOUD_SYNC_PROVIDER_KEY, null);
   const dropboxToken = await ipcSettings.get(DROPBOX_TOKEN_SETTINGS_KEY, null);
-  return resolveBackupProvider(backupProvider, dropboxToken);
+  return resolveCloudSyncProvider(cloudSyncProvider, dropboxToken);
 };
 
 module.exports.isDropboxLinked = async function() {
-  const provider = await module.exports.getActiveBackupProvider();
+  const provider = await module.exports.getActiveCloudSyncProvider();
   if (provider !== 'dropbox') {
     return false;
   }
@@ -174,7 +174,7 @@ module.exports.isDropboxLinked = async function() {
 };
 
 function getProviderDisplayName(provider) {
-  return provider === 'nextcloud' ? i18n.t('backup.provider-nextcloud') : i18n.t('backup.provider-dropbox');
+  return provider === 'nextcloud' ? i18n.t('cloud-sync.provider-nextcloud') : i18n.t('cloud-sync.provider-dropbox');
 }
 
 module.exports.showSyncResultMessage = async function() {
@@ -196,21 +196,21 @@ module.exports.showSyncResultMessage = async function() {
 
   if (lastDropboxSyncResult != null && lastDropboxSyncResult != "" && lastDropboxSyncResult != "NONE") {
     let msgPosition = platformHelper.getIziPosition();
-    const provider = getProviderDisplayName(await module.exports.getActiveBackupProvider());
+    const provider = getProviderDisplayName(await module.exports.getActiveCloudSyncProvider());
 
     if (lastDropboxSyncResult.indexOf('FAILED') != -1) {
       // eslint-disable-next-line no-undef
       iziToast.error({
-        title: i18n.t('backup.sync-msg-title', { provider }),
-        message: i18n.t('backup.sync-failed-msg', { provider, date: lastDropboxSyncTime, syncResult: lastDropboxSyncResult }),
+        title: i18n.t('cloud-sync.sync-msg-title', { provider }),
+        message: i18n.t('cloud-sync.sync-failed-msg', { provider, date: lastDropboxSyncTime, syncResult: lastDropboxSyncResult }),
         position: msgPosition,
         timeout: 10000
       });
     } else {
       // eslint-disable-next-line no-undef
       iziToast.success({
-        title: i18n.t('backup.sync-msg-title', { provider }),
-        message: i18n.t('backup.sync-success-msg', { provider, date: lastDropboxSyncTime }),
+        title: i18n.t('cloud-sync.sync-msg-title', { provider }),
+        message: i18n.t('cloud-sync.sync-success-msg', { provider, date: lastDropboxSyncTime }),
         position: msgPosition,
         timeout: 5000
       });
@@ -259,7 +259,7 @@ async function initDbSync() {
   dbSyncCustomModuleRepo = await ipcSettings.get(DROPBOX_CUSTOM_MODULE_REPO_SETTINGS_KEY, "custom_module_repo");
   dbSyncFirstSyncDone = await ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false);
   dbSyncAfterChanges = await ipcSettings.get(DROPBOX_SYNC_AFTER_CHANGES_KEY, false);
-  dbSyncBackupProvider = await module.exports.getActiveBackupProvider();
+  activeCloudSyncProvider = await module.exports.getActiveCloudSyncProvider();
   dbSyncNextcloudUrl = await ipcSettings.get(NEXTCLOUD_URL_KEY, '');
   dbSyncNextcloudUsername = await ipcSettings.get(NEXTCLOUD_USERNAME_KEY, '');
   const nextcloudPassword = await ipcSettings.get(NEXTCLOUD_PASSWORD_KEY, '');
@@ -272,7 +272,7 @@ async function initDbSync() {
   document.getElementById('nextcloud-url').value = dbSyncNextcloudUrl || '';
   document.getElementById('nextcloud-username').value = dbSyncNextcloudUsername || '';
   document.getElementById('nextcloud-password').value = nextcloudPassword || '';
-  setSelectedBackupProvider(dbSyncBackupProvider || 'dropbox');
+  setSelectedCloudSyncProvider(activeCloudSyncProvider || 'dropbox');
   clearNextcloudMessages();
   updateCustomModuleRepoVisibility();
   updateDropboxLinkStatusLabel();
@@ -290,7 +290,7 @@ async function initDbSync() {
   var position = [55, 120];
 
   let dbSyncDialogOptions = uiHelper.getDialogOptions(dialogWidth, dialogHeight, draggable, position);
-  dbSyncDialogOptions.title = i18n.t("backup.setup-backup");
+  dbSyncDialogOptions.title = i18n.t("cloud-sync.setup-cloud-sync");
   dbSyncDialogOptions.dialogClass = 'ezra-dialog db-sync-dialog';
   dbSyncDialogOptions.autoOpen = false;
   dbSyncDialogOptions.buttons = {};
@@ -299,7 +299,7 @@ async function initDbSync() {
     id: 'save-db-sync-config-button',
     text: i18n.t("general.save"),
     click: async () => {
-      handleBackupConfigurationSave();
+      handleCloudSyncConfigurationSave();
     }
   };
 
@@ -331,8 +331,8 @@ async function initDbSync() {
     clearTimeout(validationDebounceTimer);
   });
 
-  $('input[name="backup-provider"]').bind('change', () => {
-    updateBackupProviderVisibility();
+  $('input[name="cloud-sync-provider"]').bind('change', () => {
+    updateCloudSyncProviderVisibility();
   });
 
   $('#nextcloud-url, #nextcloud-username, #nextcloud-password').bind('input', () => {
@@ -420,7 +420,7 @@ function setCheckboxEnabled(id, enabled) {
 
 function updateDropboxOptionsState() {
   const isLinked = dbSyncDropboxLinkStatus == 'LINKED' && !resetDropboxConfiguration;
-  const nextcloudSelected = getSelectedBackupProvider() === 'nextcloud';
+  const nextcloudSelected = getSelectedCloudSyncProvider() === 'nextcloud';
 
   // Shared sync options are available for Nextcloud, and for Dropbox once it is linked
   ['database-sync', 'sync-dropbox-after-changes', 'only-sync-on-wifi'].forEach(id => {
@@ -455,24 +455,24 @@ function updateDropboxOptionsState() {
   }
 }
 
-function getSelectedBackupProvider() {
-  const selected = document.querySelector('input[name="backup-provider"]:checked');
+function getSelectedCloudSyncProvider() {
+  const selected = document.querySelector('input[name="cloud-sync-provider"]:checked');
   return selected ? selected.value : 'dropbox';
 }
 
-function setSelectedBackupProvider(provider) {
-  const radio = document.querySelector(`input[name="backup-provider"][value="${provider}"]`);
+function setSelectedCloudSyncProvider(provider) {
+  const radio = document.querySelector(`input[name="cloud-sync-provider"][value="${provider}"]`);
   if (radio) {
     radio.checked = true;
   }
 
-  updateBackupProviderVisibility();
+  updateCloudSyncProviderVisibility();
 }
 
-function updateBackupProviderVisibility() {
-  const provider = getSelectedBackupProvider();
-  document.getElementById('dropbox-backup-settings').style.display = provider === 'dropbox' ? 'flex' : 'none';
-  document.getElementById('nextcloud-backup-settings').style.display = provider === 'nextcloud' ? 'flex' : 'none';
+function updateCloudSyncProviderVisibility() {
+  const provider = getSelectedCloudSyncProvider();
+  document.getElementById('dropbox-cloud-sync-settings').style.display = provider === 'dropbox' ? 'flex' : 'none';
+  document.getElementById('nextcloud-cloud-sync-settings').style.display = provider === 'nextcloud' ? 'flex' : 'none';
 
   // The save button may have been disabled by the (Dropbox-only) custom repo validation
   if (provider === 'nextcloud') {
@@ -541,7 +541,7 @@ async function testNextcloudConnection() {
 
   loading.style.display = 'block';
   testButton.disabled = true;
-  status.textContent = i18n.t('backup.nextcloud-testing-connection');
+  status.textContent = i18n.t('cloud-sync.nextcloud-testing-connection');
   status.classList.remove('success', 'failed');
 
   let result = null;
@@ -550,13 +550,13 @@ async function testNextcloudConnection() {
     result = await ipcGeneral.testNextcloudConnection(values.url.trim(), values.username.trim(), values.password);
   } catch (e) {
     console.error('[Nextcloud] Connection test failed:', e);
-    result = { success: false, errorKey: 'backup.nextcloud-connection-failed' };
+    result = { success: false, errorKey: 'cloud-sync.nextcloud-connection-failed' };
   }
 
   loading.style.display = 'none';
   testButton.disabled = false;
 
-  let message = result.success ? i18n.t('backup.nextcloud-connection-success') : i18n.t(result.errorKey);
+  let message = result.success ? i18n.t('cloud-sync.nextcloud-connection-success') : i18n.t(result.errorKey);
   if (result.success && validation.warnings.length > 0) {
     message += ' ' + validation.warnings.map(w => i18n.t(w)).join(' ');
   }
@@ -692,9 +692,9 @@ async function runFirstSyncIfNeeded() {
   }
 }
 
-function getCurrentBackupSettings() {
+function getCurrentCloudSyncSettings() {
   return {
-    backupProvider: dbSyncBackupProvider,
+    cloudSyncProvider: activeCloudSyncProvider,
     nextcloudUrl: dbSyncNextcloudUrl,
     nextcloudUsername: dbSyncNextcloudUsername
   };
@@ -708,8 +708,8 @@ function getSharedSyncOptions() {
   };
 }
 
-async function handleBackupConfigurationSave() {
-  if (getSelectedBackupProvider() === 'nextcloud') {
+async function handleCloudSyncConfigurationSave() {
+  if (getSelectedCloudSyncProvider() === 'nextcloud') {
     await handleNextcloudConfigurationSave();
   } else {
     await handleDropboxConfigurationSave();
@@ -726,7 +726,7 @@ async function handleNextcloudConfigurationSave() {
   }
 
   const shared = getSharedSyncOptions();
-  const update = buildBackupSettingsUpdate(getCurrentBackupSettings(),
+  const update = buildCloudSyncSettingsUpdate(getCurrentCloudSyncSettings(),
                                            { provider: 'nextcloud', nextcloud: values, ...shared });
 
   $('#db-sync-box').dialog("close");
@@ -736,7 +736,7 @@ async function handleNextcloudConfigurationSave() {
   dbSyncOnlyWifi = shared.onlyWifi;
   dbSyncEnableBackgroundSync = shared.enableBackgroundSync;
   dbSyncAfterChanges = shared.syncAfterChanges;
-  dbSyncBackupProvider = 'nextcloud';
+  activeCloudSyncProvider = 'nextcloud';
   dbSyncNextcloudUrl = update.set.nextcloudUrl;
   dbSyncNextcloudUsername = update.set.nextcloudUsername;
 
@@ -768,9 +768,9 @@ async function handleDropboxConfigurationSave() {
 
   // Handle a switch from another provider (removes its credentials and resets the sync history)
   const shared = getSharedSyncOptions();
-  const providerUpdate = buildBackupSettingsUpdate(getCurrentBackupSettings(), { provider: 'dropbox', ...shared });
+  const providerUpdate = buildCloudSyncSettingsUpdate(getCurrentCloudSyncSettings(), { provider: 'dropbox', ...shared });
   await applySettingsUpdate(providerUpdate);
-  dbSyncBackupProvider = 'dropbox';
+  activeCloudSyncProvider = 'dropbox';
 
   if (providerUpdate.set.firstDropboxSyncDone === false) {
     dbSyncFirstSyncDone = false;
