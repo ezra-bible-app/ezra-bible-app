@@ -89,6 +89,7 @@ function speakerDescription(speaker) {
 }
 
 async function discovered(speaker) {
+  if (!enabled || !running) return;
   if (!speaker || !speaker.speakerId || speakers.has(speaker.speakerId)) return;
   speakers.set(speaker.speakerId, speaker);
   refreshSpeakers();
@@ -110,6 +111,7 @@ async function discovered(speaker) {
 }
 
 function promptNext() {
+  if (!enabled || !running) return;
   if (promptOpen || pending.length === 0) return;
   const id = pending.shift();
   const speaker = speakers.get(id);
@@ -435,6 +437,12 @@ module.exports.init = async function() {
   enabled = false;
   running = false;
   window.ipcBibleSync.onEvent(onEvent);
+  let startupStopError;
+  try {
+    await window.ipcBibleSync.stop();
+  } catch (error) {
+    startupStopError = error;
+  }
   if (platformHelper.isCordova()) {
     nodejs.channel.on('engine', (message) => {
       if (message === 'resumed' && enabled) start().catch((error) => {
@@ -452,6 +460,7 @@ module.exports.init = async function() {
   }
   eventController.subscribe('on-locale-changed', () => status());
   status();
+  if (startupStopError) showError(startupStopError);
 };
 
 module.exports.showDialog = async function() {
