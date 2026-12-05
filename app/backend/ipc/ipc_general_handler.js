@@ -177,7 +177,7 @@ class IpcGeneralHandler {
         nextcloudSync = new NextcloudSync(serverUrl, username, password);
       } catch (e) {
         console.log(`[IpcGeneralHandler] Invalid Nextcloud URL: ${e.message}`);
-        return { success: false, errorKey: 'backup.nextcloud-url-invalid' };
+        return { success: false, errorKey: 'cloud-sync.nextcloud-url-invalid' };
       }
 
       return await nextcloudSync.testConnection();

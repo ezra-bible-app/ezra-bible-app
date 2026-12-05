@@ -9,29 +9,29 @@ function loadHtml(rel) {
   return document.body;
 }
 
-describe('Setup backup UI markup', () => {
+describe('Setup cloud sync UI markup', () => {
   describe('options menu', () => {
     let body;
     beforeEach(() => { body = loadHtml('html/display_options_menu.html'); });
 
-    it('labels the sync button "Setup backup" instead of "Setup Dropbox"', () => {
+    it('labels the sync button "Setup cloud sync" instead of "Setup Dropbox"', () => {
       const button = body.querySelector('#setup-db-sync-button');
       expect(button).not.toBeNull();
-      expect(button.getAttribute('i18n')).toBe('backup.setup-backup');
+      expect(button.getAttribute('i18n')).toBe('cloud-sync.setup-cloud-sync');
     });
   });
 
-  describe('backup dialog', () => {
+  describe('cloud sync dialog', () => {
     let body;
     beforeEach(() => { body = loadHtml('html/boxes.html'); });
 
     it('offers Dropbox and Nextcloud as provider radio buttons', () => {
-      const radios = [...body.querySelectorAll('#db-sync-box input[type="radio"][name="backup-provider"]')];
+      const radios = [...body.querySelectorAll('#db-sync-box input[type="radio"][name="cloud-sync-provider"]')];
       expect(radios.map(r => r.value).sort()).toEqual(['dropbox', 'nextcloud']);
     });
 
     it('keeps the existing Dropbox controls inside a Dropbox section', () => {
-      const section = body.querySelector('#db-sync-box #dropbox-backup-settings');
+      const section = body.querySelector('#db-sync-box #dropbox-cloud-sync-settings');
       expect(section).not.toBeNull();
       expect(section.querySelector('#link-dropbox-account')).not.toBeNull();
       expect(section.querySelector('#reset-dropbox-account-link')).not.toBeNull();
@@ -39,7 +39,7 @@ describe('Setup backup UI markup', () => {
     });
 
     it('has a Nextcloud section with url, username, password and a test button', () => {
-      const section = body.querySelector('#db-sync-box #nextcloud-backup-settings');
+      const section = body.querySelector('#db-sync-box #nextcloud-cloud-sync-settings');
       expect(section).not.toBeNull();
       expect(section.querySelector('#nextcloud-url')).not.toBeNull();
       expect(section.querySelector('#nextcloud-username')).not.toBeNull();
@@ -58,8 +58,8 @@ describe('Setup backup UI markup', () => {
       ['database-sync', 'sync-dropbox-after-changes', 'only-sync-on-wifi'].forEach((id) => {
         const el = body.querySelector(`#db-sync-box #${id}`);
         expect(el).not.toBeNull();
-        expect(el.closest('#dropbox-backup-settings')).toBeNull();
-        expect(el.closest('#nextcloud-backup-settings')).toBeNull();
+        expect(el.closest('#dropbox-cloud-sync-settings')).toBeNull();
+        expect(el.closest('#nextcloud-cloud-sync-settings')).toBeNull();
       });
     });
   });
@@ -68,7 +68,7 @@ describe('Setup backup UI markup', () => {
     const en = JSON.parse(read('locales/en/translation.json'));
 
     it.each([
-      'setup-backup',
+      'setup-cloud-sync',
       'provider',
       'provider-dropbox',
       'provider-nextcloud',
@@ -76,11 +76,11 @@ describe('Setup backup UI markup', () => {
       'nextcloud-username',
       'nextcloud-password',
       'nextcloud-test-connection',
-    ])('defines backup.%s in English', (key) => {
-      expect(en.backup && en.backup[key]).toEqual(expect.any(String));
+    ])('defines cloud-sync.%s in English', (key) => {
+      expect(en['cloud-sync'] && en['cloud-sync'][key]).toEqual(expect.any(String));
     });
 
-    it('every i18n key referenced in the backup dialog exists in English', () => {
+    it('every i18n key referenced in the cloud sync dialog exists in English', () => {
       const body = loadHtml('html/boxes.html');
       const keys = [...body.querySelectorAll('#db-sync-box [i18n]')]
         .map(el => el.getAttribute('i18n').replace(/^\[html\]/, ''));

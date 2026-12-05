@@ -18,7 +18,7 @@
 
 const DropboxSync = require('./dropbox_sync.js');
 const NextcloudSync = require('./nextcloud_sync.js');
-const { resolveBackupProvider } = require('../../lib/backup_provider.js');
+const { resolveCloudSyncProvider } = require('../../lib/cloud_sync_provider.js');
 
 const DROPBOX_CLIENT_ID = '6m7e5ri5udcbkp3';
 
@@ -27,11 +27,11 @@ function isNonEmpty(value) {
 }
 
 /**
- * Determine the active backup provider (see resolveBackupProvider).
+ * Determine the active cloud sync provider (see resolveCloudSyncProvider).
  * @returns {('dropbox'|'nextcloud'|null)}
  */
-function getActiveBackupProvider(config) {
-  return resolveBackupProvider(config.get('backupProvider', null), config.get('dropboxToken', null));
+function getActiveCloudSyncProvider(config) {
+  return resolveCloudSyncProvider(config.get('cloudSyncProvider', null), config.get('dropboxToken', null));
 }
 
 function hasValidSyncConfig(config) {
@@ -44,7 +44,7 @@ function hasValidSyncConfig(config) {
     return false;
   }
 
-  const provider = getActiveBackupProvider(config);
+  const provider = getActiveCloudSyncProvider(config);
 
   if (provider === 'dropbox') {
     return isNonEmpty(config.get('dropboxToken', null));
@@ -68,7 +68,7 @@ function createSyncProvider(config) {
     return null;
   }
 
-  const provider = getActiveBackupProvider(config);
+  const provider = getActiveCloudSyncProvider(config);
 
   if (provider === 'dropbox') {
     return new DropboxSync(DROPBOX_CLIENT_ID,
@@ -108,7 +108,7 @@ function saveSyncState(provider, config) {
 }
 
 module.exports = {
-  getActiveBackupProvider,
+  getActiveCloudSyncProvider,
   hasValidSyncConfig,
   createSyncProvider,
   saveSyncState

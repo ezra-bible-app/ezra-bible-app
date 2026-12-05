@@ -91,9 +91,9 @@ describe('NextcloudSync', () => {
     });
 
     it('allows overriding the remote folder', () => {
-      const custom = makeSync({ folderName: 'Backups/Ezra' });
+      const custom = makeSync({ folderName: 'Sync/Ezra' });
       expect(custom.resolveRemoteUrl(REMOTE_PATH))
-        .toBe('https://cloud.example.org/remote.php/dav/files/alice/Backups/Ezra/ezra.sqlite');
+        .toBe('https://cloud.example.org/remote.php/dav/files/alice/Sync/Ezra/ezra.sqlite');
     });
 
     it('sends HTTP Basic auth on every request', async () => {
@@ -125,21 +125,21 @@ describe('NextcloudSync', () => {
       it('reports auth failure', async () => {
         const bad = new NextcloudSync(SERVER, USER, 'wrong', { fetch: server.fetch });
         await expect(bad.testConnection())
-          .resolves.toEqual({ success: false, errorKey: 'backup.nextcloud-auth-failed' });
+          .resolves.toEqual({ success: false, errorKey: 'cloud-sync.nextcloud-auth-failed' });
       });
 
       it('reports a missing DAV endpoint (wrong URL)', async () => {
         const wrong = new NextcloudSync('https://cloud.example.org/remote.php/dav/files/bob', USER, PASS,
           { fetch: server.fetch });
         await expect(wrong.testConnection())
-          .resolves.toEqual({ success: false, errorKey: 'backup.nextcloud-not-found' });
+          .resolves.toEqual({ success: false, errorKey: 'cloud-sync.nextcloud-not-found' });
       });
 
       it('reports network failures', async () => {
         jest.spyOn(sync, '_sleep').mockResolvedValue();
         server.setNetworkDown(true);
         await expect(sync.testConnection())
-          .resolves.toEqual({ success: false, errorKey: 'backup.nextcloud-connection-failed' });
+          .resolves.toEqual({ success: false, errorKey: 'cloud-sync.nextcloud-connection-failed' });
       });
 
       it('never puts the password in the returned result', async () => {

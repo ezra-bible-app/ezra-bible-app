@@ -1,5 +1,5 @@
 const {
-  getActiveBackupProvider,
+  getActiveCloudSyncProvider,
   hasValidSyncConfig,
   createSyncProvider,
   saveSyncState,
@@ -26,27 +26,27 @@ const NEXTCLOUD = {
 };
 
 describe('sync_provider_factory', () => {
-  describe('getActiveBackupProvider', () => {
+  describe('getActiveCloudSyncProvider', () => {
     it('returns null when nothing is configured', () => {
-      expect(getActiveBackupProvider(makeConfig())).toBeNull();
+      expect(getActiveCloudSyncProvider(makeConfig())).toBeNull();
     });
 
-    it('treats a legacy install with a Dropbox token and no backupProvider as dropbox', () => {
-      expect(getActiveBackupProvider(makeConfig(DROPBOX))).toBe('dropbox');
+    it('treats a legacy install with a Dropbox token and no cloudSyncProvider as dropbox', () => {
+      expect(getActiveCloudSyncProvider(makeConfig(DROPBOX))).toBe('dropbox');
     });
 
     it('returns the explicitly selected provider', () => {
-      expect(getActiveBackupProvider(makeConfig({ backupProvider: 'nextcloud', ...NEXTCLOUD }))).toBe('nextcloud');
-      expect(getActiveBackupProvider(makeConfig({ backupProvider: 'dropbox', ...DROPBOX }))).toBe('dropbox');
+      expect(getActiveCloudSyncProvider(makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD }))).toBe('nextcloud');
+      expect(getActiveCloudSyncProvider(makeConfig({ cloudSyncProvider: 'dropbox', ...DROPBOX }))).toBe('dropbox');
     });
 
     it('honours an explicit nextcloud selection even if old Dropbox tokens are still present', () => {
-      expect(getActiveBackupProvider(makeConfig({ backupProvider: 'nextcloud', ...DROPBOX, ...NEXTCLOUD })))
+      expect(getActiveCloudSyncProvider(makeConfig({ cloudSyncProvider: 'nextcloud', ...DROPBOX, ...NEXTCLOUD })))
         .toBe('nextcloud');
     });
 
     it('returns null for an unknown provider value', () => {
-      expect(getActiveBackupProvider(makeConfig({ backupProvider: 'gdrive' }))).toBeNull();
+      expect(getActiveCloudSyncProvider(makeConfig({ cloudSyncProvider: 'gdrive' }))).toBeNull();
     });
   });
 
@@ -55,7 +55,7 @@ describe('sync_provider_factory', () => {
       expect(hasValidSyncConfig(makeConfig())).toBe(false);
     });
 
-    it('is true for a linked Dropbox (legacy, no backupProvider)', () => {
+    it('is true for a linked Dropbox (legacy, no cloudSyncProvider)', () => {
       expect(hasValidSyncConfig(makeConfig(DROPBOX))).toBe(true);
     });
 
@@ -63,22 +63,22 @@ describe('sync_provider_factory', () => {
       [{ dropboxToken: '' }],
       [{ dropboxToken: null }],
     ])('is false for Dropbox with empty token %p', (values) => {
-      expect(hasValidSyncConfig(makeConfig({ backupProvider: 'dropbox', ...values }))).toBe(false);
+      expect(hasValidSyncConfig(makeConfig({ cloudSyncProvider: 'dropbox', ...values }))).toBe(false);
     });
 
     it('is true for a complete Nextcloud config', () => {
-      expect(hasValidSyncConfig(makeConfig({ backupProvider: 'nextcloud', ...NEXTCLOUD }))).toBe(true);
+      expect(hasValidSyncConfig(makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD }))).toBe(true);
     });
 
     it.each(['nextcloudUrl', 'nextcloudUsername', 'nextcloudPassword'])(
       'is false for Nextcloud when %s is missing or empty', (key) => {
-        expect(hasValidSyncConfig(makeConfig({ backupProvider: 'nextcloud', ...NEXTCLOUD, [key]: '' }))).toBe(false);
+        expect(hasValidSyncConfig(makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD, [key]: '' }))).toBe(false);
       }
     );
 
     it('is false whenever a customDatabaseDir is set (existing rule), for either provider', () => {
       expect(hasValidSyncConfig(makeConfig({ ...DROPBOX, customDatabaseDir: '/x' }))).toBe(false);
-      expect(hasValidSyncConfig(makeConfig({ backupProvider: 'nextcloud', ...NEXTCLOUD, customDatabaseDir: '/x' })))
+      expect(hasValidSyncConfig(makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD, customDatabaseDir: '/x' })))
         .toBe(false);
     });
   });
@@ -86,7 +86,7 @@ describe('sync_provider_factory', () => {
   describe('createSyncProvider', () => {
     it('returns null when the config is not valid', () => {
       expect(createSyncProvider(makeConfig())).toBeNull();
-      expect(createSyncProvider(makeConfig({ backupProvider: 'nextcloud', nextcloudUrl: 'https://x' }))).toBeNull();
+      expect(createSyncProvider(makeConfig({ cloudSyncProvider: 'nextcloud', nextcloudUrl: 'https://x' }))).toBeNull();
     });
 
     it('creates a DropboxSync for Dropbox', () => {
@@ -94,7 +94,7 @@ describe('sync_provider_factory', () => {
     });
 
     it('creates a NextcloudSync pointed at the configured server', () => {
-      const provider = createSyncProvider(makeConfig({ backupProvider: 'nextcloud', ...NEXTCLOUD }));
+      const provider = createSyncProvider(makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD }));
 
       expect(provider).toBeInstanceOf(NextcloudSync);
       expect(provider.davRoot).toBe('https://cloud.example.org/remote.php/dav/files/alice/');
@@ -102,7 +102,7 @@ describe('sync_provider_factory', () => {
 
     it('passes the persisted Nextcloud sync state into the provider', () => {
       const provider = createSyncProvider(makeConfig({
-        backupProvider: 'nextcloud',
+        cloudSyncProvider: 'nextcloud',
         ...NEXTCLOUD,
         nextcloudLastSyncEtag: '"e1"',
         nextcloudLastSyncLocalHash: 'h1',
@@ -113,7 +113,7 @@ describe('sync_provider_factory', () => {
 
     it('returns null (does not throw) for a malformed Nextcloud URL', () => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
-      expect(createSyncProvider(makeConfig({ backupProvider: 'nextcloud', ...NEXTCLOUD, nextcloudUrl: 'nope' })))
+      expect(createSyncProvider(makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD, nextcloudUrl: 'nope' })))
         .toBeNull();
       jest.restoreAllMocks();
     });
@@ -121,7 +121,7 @@ describe('sync_provider_factory', () => {
 
   describe('saveSyncState', () => {
     it('persists the Nextcloud etag and local hash', () => {
-      const config = makeConfig({ backupProvider: 'nextcloud', ...NEXTCLOUD });
+      const config = makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD });
       const provider = createSyncProvider(config);
       jest.spyOn(provider, 'getSyncState').mockReturnValue({ etag: '"e2"', localHash: 'h2' });
 
