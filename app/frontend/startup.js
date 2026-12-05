@@ -24,7 +24,7 @@ const IpcNsi = require('./ipc/ipc_nsi.js');
 const IpcDb = require('./ipc/ipc_db.js');
 const IpcSettings = require('./ipc/ipc_settings.js');
 const i18nController = require('./controllers/i18n_controller.js');
-const dbSyncController = require('./controllers/db_sync_controller.js');
+const cloudSyncController = require('./controllers/cloud_sync/cloud_sync_controller.js');
 const eventController = require('./controllers/event_controller.js');
 const cacheController = require('./controllers/cache_controller.js');
 const verseListController = require('./controllers/verse_list_controller.js');
@@ -484,14 +484,14 @@ class Startup {
     // FIXME: Also highlight the last navigation element in the navigation pane and scroll to it
     */
 
-    dbSyncController.init();
+    cloudSyncController.init();
 
     // Wait for the first fully settled and correctly-scrolled frame before recording T2.
     await waitForRenderedFrame();
     await this.recordStartupMilestone('t2FirstMeaningfulContentVisible');
 
     setTimeout(() => {
-      dbSyncController.showSyncResultMessage();
+      cloudSyncController.showSyncResultMessage();
     }, 3000);
 
     console.timeEnd("application-startup");

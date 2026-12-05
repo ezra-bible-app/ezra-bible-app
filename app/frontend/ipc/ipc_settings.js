@@ -17,6 +17,7 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 const IpcRenderer = require('./ipc_renderer.js');
+const { getAlias } = require('../../lib/cloud_sync_settings.js');
 
 class IpcSettings {
   constructor() {
@@ -36,10 +37,15 @@ class IpcSettings {
   }
 
   async set(settingsKey, settingsValue, configName='config') {
+    const result = await this._ipcRenderer.call('settings_set', configName, settingsKey, settingsValue);
     if (this._cache[configName] !== undefined) {
       this._cache[configName][settingsKey] = settingsValue;
+      const alias = configName === 'config' && getAlias(settingsKey);
+      if (alias) {
+        this._cache[configName][alias] = settingsValue;
+      }
     }
-    return await this._ipcRenderer.call('settings_set', configName, settingsKey, settingsValue);
+    return result;
   }
 
   async get(settingsKey, defaultValue=false, configName='config') {
@@ -47,7 +53,7 @@ class IpcSettings {
       return defaultValue;
     }
 
-    if (this._cache[configName] !== undefined) {
+    if (this._cache[configName] !== undefined && !(configName === 'config' && getAlias(settingsKey))) {
       const cachedValue = this._cache[configName][settingsKey];
       return cachedValue !== undefined ? cachedValue : defaultValue;
     }
@@ -56,17 +62,22 @@ class IpcSettings {
   }
 
   async has(settingsKey, configName='config') {
-    if (this._cache[configName] !== undefined) {
+    if (this._cache[configName] !== undefined && !(configName === 'config' && getAlias(settingsKey))) {
       return Object.prototype.hasOwnProperty.call(this._cache[configName], settingsKey);
     }
     return await this._ipcRenderer.call('settings_has', configName, settingsKey);
   }
 
   async delete(settingsKey, configName='config') {
+    const result = await this._ipcRenderer.call('settings_delete', configName, settingsKey);
     if (this._cache[configName] !== undefined) {
       delete this._cache[configName][settingsKey];
+      const alias = configName === 'config' && getAlias(settingsKey);
+      if (alias) {
+        delete this._cache[configName][alias];
+      }
     }
-    return await this._ipcRenderer.call('settings_delete', configName, settingsKey);
+    return result;
   }
 
   async storeLastUsedVersion() {

@@ -65,14 +65,14 @@ module.exports.isCacheInvalid = async function () {
   let cacheLocale = await ipcSettings.get('cacheLocale', undefined, CACHE_NAME);
   let currentLocale = i18nController.getLocale();
 
-  let lastDropboxSyncResult = await ipcSettings.get('lastDropboxSyncResult', '');
+  let lastCloudSyncResult = await ipcSettings.get('lastCloudSyncResult', '');
 
   /*console.log("Last version: " + lastUsedVersion);
   console.log("Current version: " + currentVersion);
   console.log("Last used language: " + cacheLocale);
   console.log("Current language: " + currentLocale);*/
 
-  return currentVersion != lastUsedVersion || currentLocale != cacheLocale || lastDropboxSyncResult == 'DOWNLOAD';
+  return currentVersion != lastUsedVersion || currentLocale != cacheLocale || lastCloudSyncResult == 'DOWNLOAD';
 };
 
 module.exports.isCacheOutdated = async function () {

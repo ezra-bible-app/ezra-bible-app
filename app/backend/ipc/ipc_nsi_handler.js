@@ -20,7 +20,7 @@ const IpcMain = require('./ipc_main.js');
 const CustomRepositoryHelper = require('./custom_repository_helper.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
 const NodeSwordInterface = require('node-sword-interface');
-const DropboxModuleHelper = require('../db_sync/dropbox_module_helper.js');
+const CloudModuleHelper = require('../cloud_sync/cloud_module_helper.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -44,15 +44,14 @@ class IpcNsiHandler {
     this._platformHelper = new PlatformHelper();
     this._nsi = null;
     this._customSwordDir = customSwordDir;
-    this._dropboxModulesCache = null;
 
     this.initNSI(this._customSwordDir);
-    this._dropboxModuleHelper = new DropboxModuleHelper(this._platformHelper, this._nsi);
+    this._cloudModuleHelper = new CloudModuleHelper(this._platformHelper, this._nsi);
     this._customRepositoryHelper = new CustomRepositoryHelper(
       () => this._nsi,
       () => {
         this.initNSI(this._customSwordDir);
-        this._dropboxModuleHelper._nsi = this._nsi;
+        this._cloudModuleHelper._nsi = this._nsi;
       }
     );
     this.initIpcInterface();
@@ -123,8 +122,8 @@ class IpcNsiHandler {
     return this._nsi;
   }
 
-  getDropboxModuleHelper() {
-    return this._dropboxModuleHelper;
+  getCloudModuleHelper() {
+    return this._cloudModuleHelper;
   }
 
   /**
@@ -139,13 +138,13 @@ class IpcNsiHandler {
            type === SWORD_MODULE_TYPE.MAPS;
   }
 
-  getLanguageModuleCount(selectedRepos, language, moduleType, dropboxModules=[]) {
+  getLanguageModuleCount(selectedRepos, language, moduleType, cloudModules=[]) {
     var count = 0;
 
     for (var i = 0; i < selectedRepos.length; i++) {
       var currentRepo = selectedRepos[i];
-      if (currentRepo === 'Dropbox') {
-         const filtered = dropboxModules.filter(m => {
+      if (this._cloudModuleHelper.isCloudRepository(currentRepo)) {
+         const filtered = cloudModules.filter(m => {
             if (m.language !== language) return false;
             if (moduleType === 'BIBLE' && m.type !== SWORD_MODULE_TYPE.BIBLE) return false;
             if (moduleType === 'COMMENTARY' && m.type !== SWORD_MODULE_TYPE.COMMENTARY) return false;
@@ -177,33 +176,25 @@ class IpcNsiHandler {
     this._ipcMain.addWithProgressCallback('nsi_updateRepositoryConfig', async (progressCB) => {
       var repoUpdateStatus = await this._nsi.updateRepositoryConfig(progressCB);
       
-      // Update Dropbox modules cache
-      await this._dropboxModuleHelper.updateDropboxModulesCache();
+      // Update the modules cache of the custom module repository in the cloud storage
+      await this._cloudModuleHelper.updateCloudModulesCache();
       
       return repoUpdateStatus;
     }, 'nsi_updateRepoConfigProgress');
     
     this._ipcMain.add('nsi_getRepoNames', async () => {
       let repoNames = this._nsi.getRepoNames();
-      
-      const dropboxToken = global.ipc.ipcSettingsHandler.getConfig().get('dropboxToken');
-      const useCustomModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxUseCustomModuleRepo');
-      const customModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxCustomModuleRepo');
-      const customModuleRepoValidated = global.ipc.ipcSettingsHandler.getConfig().get('dropboxCustomModuleRepoValidated');
 
-      if (dropboxToken && useCustomModuleRepo && customModuleRepo && customModuleRepoValidated) {
-        repoNames.push('Dropbox');
+      if (this._cloudModuleHelper.isCustomModuleRepoEnabled()) {
+        repoNames.push(this._cloudModuleHelper.getRepositoryName());
       }
 
       return repoNames;
     });
 
     this._ipcMain.add('nsi_getRepoLanguages', async (repositoryName, moduleType) => {
-      const useCustomModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxUseCustomModuleRepo');
-      const customModuleRepoValidated = global.ipc.ipcSettingsHandler.getConfig().get('dropboxCustomModuleRepoValidated');
-
-      if (useCustomModuleRepo && customModuleRepoValidated && repositoryName === 'Dropbox') {
-        const modules = await this._dropboxModuleHelper.getDropboxModules();
+      if (this._cloudModuleHelper.isCloudRepository(repositoryName) && this._cloudModuleHelper.isCustomModuleRepoEnabled()) {
+        const modules = await this._cloudModuleHelper.getCloudModules();
         
         const languages = new Set();
         modules.forEach(m => {
@@ -221,8 +212,8 @@ class IpcNsiHandler {
     });
 
     this._ipcMain.add('nsi_getAllRepoModules', async (repositoryName, moduleType) => {
-      if (repositoryName === 'Dropbox') {
-        const modules = await this._dropboxModuleHelper.getDropboxModules();
+      if (this._cloudModuleHelper.isCloudRepository(repositoryName)) {
+        const modules = await this._cloudModuleHelper.getCloudModules();
         
         return modules.filter(m => {
           if (moduleType === 'BIBLE') return m.type === SWORD_MODULE_TYPE.BIBLE;
@@ -236,12 +227,8 @@ class IpcNsiHandler {
     });
 
     this._ipcMain.add('nsi_getRepoModulesByLang', async (repositoryName, language, moduleType, headersFilter, strongsFilter, hebrewStrongsKeys, greekStrongsKeys) => {
-      if (repositoryName === 'Dropbox') {
-        const dropboxToken = global.ipc.ipcSettingsHandler.getConfig().get('dropboxToken');
-        const useCustomModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxUseCustomModuleRepo');
-        const customModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxCustomModuleRepo');
-        const customModuleRepoValidated = global.ipc.ipcSettingsHandler.getConfig().get('dropboxCustomModuleRepoValidated');
-        const modules = await this._dropboxModuleHelper.getDropboxModules(dropboxToken, useCustomModuleRepo && customModuleRepo && customModuleRepoValidated ? customModuleRepo : null);
+      if (this._cloudModuleHelper.isCloudRepository(repositoryName)) {
+        const modules = this._cloudModuleHelper.isCustomModuleRepoEnabled() ? await this._cloudModuleHelper.getCloudModules() : [];
         
         return modules.filter(m => {
           if (m.language !== language) return false;
@@ -277,16 +264,12 @@ class IpcNsiHandler {
       } else {
         let module = null;
 
-        if (repositoryName === 'Dropbox') {
-          const dropboxToken = global.ipc.ipcSettingsHandler.getConfig().get('dropboxToken');
-          const useCustomModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxUseCustomModuleRepo');
-          const customModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxCustomModuleRepo');
-
-          if (dropboxToken && useCustomModuleRepo && customModuleRepo) {
-            const dropboxModules = await this._dropboxModuleHelper.getDropboxModules(dropboxToken, customModuleRepo);
-            module = dropboxModules.find(m => m.name === moduleCode);
+        if (this._cloudModuleHelper.isCloudRepository(repositoryName)) {
+          if (this._cloudModuleHelper.isCustomModuleRepoEnabled(false)) {
+            const cloudModules = await this._cloudModuleHelper.getCloudModules();
+            module = cloudModules.find(m => m.name === moduleCode);
             if (module) {
-              module.repositoryName = 'Dropbox';
+              module.repositoryName = repositoryName;
             }
           }
         } else {
@@ -314,20 +297,16 @@ class IpcNsiHandler {
     this._ipcMain.add('nsi_getAllLanguageModuleCount', async (selectedRepos, languageCodeArray, moduleType='BIBLE') => {
       var allLanguageModuleCount = {};
       
-      let dropboxModules = [];
-      if (selectedRepos.includes('Dropbox')) {
-         const dropboxToken = global.ipc.ipcSettingsHandler.getConfig().get('dropboxToken');
-         const useCustomModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxUseCustomModuleRepo');
-         const customModuleRepo = global.ipc.ipcSettingsHandler.getConfig().get('dropboxCustomModuleRepo');
-         if (useCustomModuleRepo && customModuleRepo) {
-           dropboxModules = await this._dropboxModuleHelper.getDropboxModules(dropboxToken, customModuleRepo);
-         }
+      let cloudModules = [];
+      if (selectedRepos.some(repo => this._cloudModuleHelper.isCloudRepository(repo)) &&
+          this._cloudModuleHelper.isCustomModuleRepoEnabled(false)) {
+        cloudModules = await this._cloudModuleHelper.getCloudModules();
       }
 
       for (let i = 0; i < languageCodeArray.length; i++) {
         const currentLanguageCode = languageCodeArray[i];
 
-        const currentLanguageModuleCount = this.getLanguageModuleCount(selectedRepos, currentLanguageCode, moduleType, dropboxModules);
+        const currentLanguageModuleCount = this.getLanguageModuleCount(selectedRepos, currentLanguageCode, moduleType, cloudModules);
         allLanguageModuleCount[currentLanguageCode] = currentLanguageModuleCount;
       }
 
@@ -336,8 +315,8 @@ class IpcNsiHandler {
 
     this._ipcMain.addWithProgressCallback('nsi_installModule', async (progressCB, repositoryName, moduleCode) => { 
       try {
-        if (repositoryName === 'Dropbox') {
-          let result = await this._dropboxModuleHelper.installDropboxModule(moduleCode, progressCB);
+        if (this._cloudModuleHelper.isCloudRepository(repositoryName)) {
+          let result = await this._cloudModuleHelper.installCloudModule(moduleCode, progressCB);
           return result;
         }
 
@@ -554,8 +533,8 @@ class IpcNsiHandler {
       return this._nsi.getSwordPath();
     });
 
-    this._ipcMain.add('nsi_validateCustomModuleRepo', async (customModuleRepo) => {
-      return await this._dropboxModuleHelper.validateCustomModuleRepo(customModuleRepo);
+    this._ipcMain.add('nsi_validateCustomModuleRepo', async (customModuleRepo, settingsOverride={}) => {
+      return await this._cloudModuleHelper.validateCustomModuleRepo(customModuleRepo, settingsOverride);
     });
 
     this._ipcMain.add('nsi_getCustomRepositories', () => {
