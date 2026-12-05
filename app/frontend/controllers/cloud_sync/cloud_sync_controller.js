@@ -24,13 +24,13 @@
  */
 
 const Mousetrap = require('mousetrap');
-const PlatformHelper = require('../../lib/platform_helper.js');
+const PlatformHelper = require('../../../lib/platform_helper.js');
 const platformHelper = new PlatformHelper();
-const eventController = require('./event_controller.js');
-const { buildCloudSyncSettingsUpdate } = require('../helpers/cloud_sync_config_helper.js');
-const { resolveCloudSyncProvider } = require('../../lib/cloud_sync_provider.js');
-const DropboxCloudSyncAdapter = require('./dropbox_cloud_sync_adapter.js');
-const NextcloudCloudSyncAdapter = require('./nextcloud_cloud_sync_adapter.js');
+const eventController = require('../event_controller.js');
+const { buildCloudSyncSettingsUpdate } = require('../../helpers/cloud_sync_config_helper.js');
+const { resolveCloudSyncProvider } = require('../../../lib/cloud_sync_provider.js');
+const DropboxCloudSyncAdapter = require('./cloud_sync_dropbox_adapter.js');
+const NextcloudCloudSyncAdapter = require('./cloud_sync_nextcloud_adapter.js');
 const CloudSyncProviderRegistry = require('./cloud_sync_provider_registry.js');
 const CustomModuleRepoController = require('./custom_module_repo_controller.js');
 

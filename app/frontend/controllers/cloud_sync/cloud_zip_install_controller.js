@@ -25,12 +25,12 @@
  */
 
 const Mousetrap = require('mousetrap');
-const PlatformHelper = require('../../lib/platform_helper.js');
+const PlatformHelper = require('../../../lib/platform_helper.js');
 const platformHelper = new PlatformHelper();
-const eventController = require('./event_controller.js');
-const { html } = require('../helpers/ezra_helper.js');
+const eventController = require('../event_controller.js');
+const { html } = require('../../helpers/ezra_helper.js');
 const cloudSyncController = require('./cloud_sync_controller.js');
-const swordModuleHelper = require('../helpers/sword_module_helper.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 
 module.exports.showCloudZipInstallDialog = async function() {
   const cloudSyncInitDone = await cloudSyncController.isInitDone();
