@@ -470,7 +470,7 @@ async function navigate(payload, eventGeneration, messageSequence) {
   await app_controller.text_controller.loadBook(ref.book, title, longTitle, instant, ref.chapter, true);
   if (eventGeneration !== generation || tabController.getTab() !== tab ||
       !speakers.has(payload.speakerId) || !speakers.get(payload.speakerId).listening) return;
-  if (ref.verse !== null) {
+  if (ref.verse !== null && ref.verse !== 1) {
     const helper = new VerseReferenceHelper(ipcNsi);
     const absolute = await helper.referenceToAbsoluteVerseNr(translation, ref.book, ref.chapter, ref.verse);
     if (eventGeneration !== generation || tabController.getTab() !== tab ||
