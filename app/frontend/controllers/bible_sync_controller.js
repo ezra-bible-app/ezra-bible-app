@@ -386,7 +386,7 @@ async function navigate(payload, eventGeneration, messageSequence) {
           progressBarColor: '#1565c0',
           pauseOnHover: false,
           onOpening: (options, element) => { toast = element; },
-          buttons: [[cancelButton, () => cancel(false), true]]
+          buttons: [[cancelButton, () => cancel(false), !platformHelper.isCordova() && !platformHelper.isMobile()]]
         });
         cancelNavigationMessage = () => cancel(true);
       } catch (error) {
