@@ -177,11 +177,14 @@ describe('cloud_sync_config_helper', () => {
       expect(set).not.toHaveProperty('nextcloudUrl');
     });
 
-    it('disables the (Dropbox-only) custom module repo when Nextcloud is selected', () => {
-      const { set } = buildCloudSyncSettingsUpdate({ cloudSyncProvider: 'dropbox' }, baseForm);
+    it('leaves the (provider-agnostic) custom module repo settings untouched', () => {
+      const { set, remove } = buildCloudSyncSettingsUpdate({ cloudSyncProvider: 'dropbox' }, baseForm);
 
-      expect(set.dropboxUseCustomModuleRepo).toBe(false);
-      expect(set.dropboxCustomModuleRepoValidated).toBe(false);
+      expect(set).not.toHaveProperty('dropboxUseCustomModuleRepo');
+      expect(set).not.toHaveProperty('dropboxCustomModuleRepo');
+      expect(set).not.toHaveProperty('dropboxCustomModuleRepoValidated');
+      expect(remove).not.toContain('dropboxUseCustomModuleRepo');
+      expect(remove).not.toContain('dropboxCustomModuleRepo');
     });
   });
 

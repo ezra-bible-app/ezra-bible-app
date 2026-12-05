@@ -349,3 +349,85 @@ describe('NextcloudSync', () => {
     });
   });
 });
+
+describe('NextcloudSync.listFolderEntries', () => {
+  let server;
+  let sync;
+
+  beforeEach(() => {
+    server = createFakeWebDavServer({ username: USER, password: PASS, davRootPath: DAV_ROOT_PATH });
+    sync = new NextcloudSync(SERVER, USER, PASS, { fetch: server.fetch });
+    jest.spyOn(sync, '_sleep').mockResolvedValue();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const appPath = (p) => `${DAV_ROOT_PATH}${FOLDER}${p}`;
+
+  it('lists files and folders with paths relative to the app folder', async () => {
+    server.setFile(appPath('/repo/mods.d.tar.gz'), 'index');
+    server.setFile(appPath('/repo/packages/kjv.zip'), 'zip-content');
+
+    const entries = await sync.listFolderEntries('/repo');
+
+    expect(entries).toEqual(expect.arrayContaining([
+      { name: 'mods.d.tar.gz', path: '/repo/mods.d.tar.gz', isFolder: false, size: 5 },
+      { name: 'packages', path: '/repo/packages', isFolder: true, size: 0 },
+    ]));
+    expect(entries).toHaveLength(2);
+  });
+
+  it('sends a Depth: 1 PROPFIND to the folder URL', async () => {
+    server.mkdir(appPath('/repo'));
+
+    await sync.listFolderEntries('/repo');
+
+    const request = server.requests.find(r => r.method === 'PROPFIND');
+    expect(request.headers.get('depth')).toBe('1');
+    expect(request.url).toBe(`${SERVER}${appPath('/repo/')}`);
+  });
+
+  it.each(['', '/'])('lists the app folder itself for root path %p', async (root) => {
+    server.setFile(appPath('/ezra.sqlite'), 'db');
+    server.mkdir(appPath('/custom_module_repo'));
+
+    const entries = await sync.listFolderEntries(root);
+
+    expect(entries.map(e => e.path).sort()).toEqual(['/custom_module_repo', '/ezra.sqlite']);
+  });
+
+  it('decodes percent-encoded names', async () => {
+    server.setFile(appPath('/my modules/König & Co.zip'), 'zip');
+
+    const entries = await sync.listFolderEntries('/my modules');
+
+    expect(entries).toEqual([{ name: 'König & Co.zip', path: '/my modules/König & Co.zip', isFolder: false, size: 3 }]);
+  });
+
+  it('returned paths can be downloaded', async () => {
+    server.setFile(appPath('/repo/packages/kjv.zip'), 'zip-content');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ezra-nextcloud-list-'));
+
+    try {
+      const [entry] = await sync.listFolderEntries('/repo/packages');
+      await sync.downloadFile(entry.path, tmpDir);
+      expect(fs.readFileSync(path.join(tmpDir, 'kjv.zip'), 'utf8')).toBe('zip-content');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('throws an error with notFound = true for a missing folder', async () => {
+    await expect(sync.listFolderEntries('/missing')).rejects.toMatchObject({ status: 404, notFound: true });
+  });
+
+  it('rethrows authentication errors without notFound', async () => {
+    const wrong = new NextcloudSync(SERVER, USER, 'wrong', { fetch: server.fetch });
+    const error = await wrong.listFolderEntries('/').catch(e => e);
+    expect(error.status).toBe(401);
+    expect(error.notFound).toBeUndefined();
+  });
+});

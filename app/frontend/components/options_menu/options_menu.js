@@ -23,7 +23,7 @@ const eventController = require('../../controllers/event_controller.js');
 const referenceVerseController = require('../../controllers/reference_verse_controller.js');
 const verseListController = require('../../controllers/verse_list_controller.js');
 const cloudSyncController = require('../../controllers/cloud_sync_controller.js');
-const dropboxZipInstallController = require('../../controllers/dropbox_zip_install_controller.js');
+const cloudZipInstallController = require('../../controllers/cloud_zip_install_controller.js');
 const moduleUpdateController = require('../../controllers/module_update_controller.js');
 const customRepoController = require('../../controllers/custom_repo_controller.js');
 const typeFaceSettings = require('../type_face_settings.js');
@@ -93,9 +93,14 @@ class OptionsMenu {
       await bibleSyncController.showDialog();
     });
 
-    $('#install-dropbox-zip-button').bind('click', async () => {
+    $('#setup-bible-sync-button').bind('click', async () => {
       this.hideDisplayMenu();
-      await dropboxZipInstallController.showDropboxZipInstallDialog();
+      await bibleSyncController.showDialog();
+    });
+
+    $('#install-cloud-zip-button').bind('click', async () => {
+      this.hideDisplayMenu();
+      await cloudZipInstallController.showCloudZipInstallDialog();
     });
 
     $('#displayOptionsBackButton').bind('click', () => {
@@ -299,12 +304,12 @@ class OptionsMenu {
     }
   }
 
-  async updateDropboxZipButtonState() {
-    const button = document.getElementById('install-dropbox-zip-button');
+  async updateCloudZipButtonState() {
+    const button = document.getElementById('install-cloud-zip-button');
     if (button) {
-      const isLinked = await cloudSyncController.isDropboxLinked();
-      button.disabled = !isLinked;
-      if (!isLinked) {
+      const isConfigured = await cloudSyncController.isCloudStorageConfigured();
+      button.disabled = !isConfigured;
+      if (!isConfigured) {
         button.classList.add('ui-state-disabled');
       } else {
         button.classList.remove('ui-state-disabled');
@@ -318,8 +323,8 @@ class OptionsMenu {
     } else {
       app_controller.hideAllMenus();
 
-      // Update the Install modules from Dropbox button state
-      await this.updateDropboxZipButtonState();
+      // Update the state of the "Install modules from cloud storage" button
+      await this.updateCloudZipButtonState();
 
       var currentVerseListMenu = app_controller.getCurrentVerseListMenu();
       var display_options_button = currentVerseListMenu.find('.display-options-button');

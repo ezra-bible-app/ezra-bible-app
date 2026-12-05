@@ -106,4 +106,46 @@ describe('DropboxSync (on RemoteFileSync)', () => {
       expect(fs.readFileSync(localPath, 'utf8')).toBe('remote');
     });
   });
+
+  describe('listFolderEntries', () => {
+    it('maps Dropbox entries to the provider-neutral format', async () => {
+      sync._dbx.filesListFolder.mockResolvedValue({
+        result: {
+          has_more: false,
+          entries: [
+            { '.tag': 'file', name: 'mods.d.tar.gz', path_display: '/Repo/mods.d.tar.gz', size: 12 },
+            { '.tag': 'folder', name: 'packages', path_display: '/Repo/packages' },
+            { '.tag': 'deleted', name: 'old.zip', path_display: '/Repo/old.zip' },
+          ],
+        },
+      });
+
+      const entries = await sync.listFolderEntries('/Repo');
+
+      expect(sync._dbx.filesListFolder).toHaveBeenCalledWith({ path: '/Repo' });
+      expect(entries).toEqual([
+        { name: 'mods.d.tar.gz', path: '/Repo/mods.d.tar.gz', isFolder: false, size: 12 },
+        { name: 'packages', path: '/Repo/packages', isFolder: true, size: 0 },
+      ]);
+    });
+
+    it.each(['', '/'])('addresses the root folder with an empty path for %p', async (root) => {
+      sync._dbx.filesListFolder.mockResolvedValue({ result: { has_more: false, entries: [] } });
+
+      await sync.listFolderEntries(root);
+
+      expect(sync._dbx.filesListFolder).toHaveBeenCalledWith({ path: '' });
+    });
+
+    it('marks not_found errors with notFound = true', async () => {
+      sync._dbx.filesListFolder.mockRejectedValue(notFoundError());
+      await expect(sync.listFolderEntries('/missing')).rejects.toMatchObject({ notFound: true });
+    });
+
+    it('rethrows other errors unchanged', async () => {
+      sync._dbx.filesListFolder.mockRejectedValue({ status: 401 });
+      const error = await sync.listFolderEntries('/x').catch(e => e);
+      expect(error).toEqual({ status: 401 });
+    });
+  });
 });
