@@ -18,7 +18,8 @@
 
 const IpcMain = require('./ipc_main.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
-const DropboxSync = require('../db_sync/dropbox_sync.js');
+const DropboxSync = require('../cloud_sync/dropbox_sync.js');
+const syncProviderFactory = require('../cloud_sync/sync_provider_factory.js');
 const path = require('path');
 const fs = require('fs');
 
@@ -31,19 +32,23 @@ class IpcDbHandler {
     this.dbDir = null;
     // eslint-disable-next-line no-undef
     this._config = global.ipc.ipcSettingsHandler.getConfig();
-    this._dropboxSyncTimeout = null;
-    this._dropboxSyncInProgress = false;
+    this._syncTimeout = null;
+    this._syncInProgress = false;
     this._dropboxAccessUpgradeNeeded = false;
 
     this.initIpcInterface();
   }
 
-  hasValidDropboxConfig() {
-    return this._config !== undefined &&
-           this._config.has('dropboxToken') &&
-           this._config.get('dropboxToken') != null &&
-           this._config.get('dropboxToken') != "" &&
-           !this._config.has('customDatabaseDir');
+  hasValidSyncConfig() {
+    return this._config !== undefined && syncProviderFactory.hasValidSyncConfig(this._config);
+  }
+
+  getActiveCloudSyncProvider() {
+    if (this._config === undefined) {
+      return null;
+    }
+
+    return syncProviderFactory.getActiveCloudSyncProvider(this._config);
   }
 
   async initDatabase(isDebug, androidVersion=undefined, connectionType=undefined) {
@@ -112,13 +117,13 @@ class IpcDbHandler {
       }
     }
 
-    // Initialize models before Dropbox sync, since sync needs access to global.models
+    // Initialize models before the database sync, since sync needs access to global.models
     this.initModels();
 
-    if (this.hasValidDropboxConfig()) {
-      let dropboxConfigValid = true;
+    if (this.hasValidSyncConfig()) {
+      let syncConfigValid = true;
       let lastUsedVersion = this._config.get('lastUsedVersion', '');
-      if (lastUsedVersion != '') {
+      if (lastUsedVersion != '' && this.getActiveCloudSyncProvider() == 'dropbox') {
         lastUsedVersion = lastUsedVersion.split('.');
         let lastMajorVersion = parseInt(lastUsedVersion[0]);
         let lastMinorVersion = parseInt(lastUsedVersion[1]);
@@ -126,15 +131,15 @@ class IpcDbHandler {
         if (lastMajorVersion == 1 && lastMinorVersion < 15) {
           console.log('WARNING: Resetting dropbox configuration, since this version of Ezra Bible App uses a new way to connect with Dropbox!');
           this.resetDropboxConfig();
-          dropboxConfigValid = false;
+          syncConfigValid = false;
           this._dropboxAccessUpgradeNeeded = true;
         }
       }
       
-      if (dropboxConfigValid) {
+      if (syncConfigValid) {
         // We run this operation asynchronously, so that startup is not blocked in case of issues (like if there is no internet connection)
-        this.syncDatabaseWithDropbox(connectionType).then((result) => {
-          console.log(`Last Dropbox sync result: ${result}`);
+        this.syncDatabase(connectionType).then((result) => {
+          console.log(`Last sync result: ${result}`);
         });
       }
     }
@@ -182,44 +187,45 @@ class IpcDbHandler {
     }
   }
 
-  async syncDatabaseWithDropbox(connectionType=undefined, notifyFrontend=false) {
+  async syncDatabase(connectionType=undefined, notifyFrontend=false) {
     let onlySyncOnWifi = this._config.get('dropboxOnlyWifi', false);
 
     if (this.dbDir == null) {
-      console.error('ERROR: dbDir is null! Cannot sync database with Dropbox');
+      console.error('ERROR: dbDir is null! Cannot sync database');
       return;
     }
 
     if (connectionType !== undefined && onlySyncOnWifi && connectionType != 'wifi') {
-      console.log(`Configured to only sync Dropbox on Wifi. Not syncing, since we are currently on ${connectionType}.`);
+      console.log(`Configured to only sync on Wifi. Not syncing, since we are currently on ${connectionType}.`);
       return;
     }
 
-    let dropboxToken = this._config.get('dropboxToken');
-    if (dropboxToken == "" || dropboxToken == null) {
+    if (this.getActiveCloudSyncProvider() == 'dropbox') {
+      const dropboxRefreshToken = this._config.get('dropboxRefreshToken');
+      if (dropboxRefreshToken == "" || dropboxRefreshToken == null) {
+        return;
+      }
+    }
+
+    const syncProvider = syncProviderFactory.createSyncProvider(this._config);
+    if (syncProvider == null) {
       return;
     }
 
-    const dropboxRefreshToken = this._config.get('dropboxRefreshToken');
-    if (dropboxRefreshToken == "" || dropboxRefreshToken == null) {
+    if (this._syncInProgress) {
       return;
     }
 
-    if (this._dropboxSyncInProgress) {
-      return;
-    }
+    this._syncInProgress = true;
 
-    this._dropboxSyncInProgress = true;
+    console.log(`Synchronizing database with ${syncProvider.providerName}!`);
 
-    console.log('Synchronizing database with Dropbox!');
-
-    const DROPBOX_CLIENT_ID = '6m7e5ri5udcbkp3';
-    const firstDropboxSyncDone = this._config.get('firstDropboxSyncDone', false);
+    const firstSyncDone = this._config.get('firstDropboxSyncDone', false);
     const databaseFilePath = this.getDatabaseFilePath();
-    const dropboxFilePath = `/ezra.sqlite`;
+    const remoteFilePath = `/ezra.sqlite`;
 
     let prioritizeRemote = false;
-    if (!firstDropboxSyncDone) {
+    if (!firstSyncDone) {
       prioritizeRemote = true;
     }
 
@@ -230,44 +236,47 @@ class IpcDbHandler {
       prioritizeRemote = true;
     }
 
-    let dropboxSync = new DropboxSync(DROPBOX_CLIENT_ID, dropboxToken, dropboxRefreshToken);
-
     let authenticated = false;
-    let lastDropboxSyncResult = null;
+    let lastSyncResult = null;
 
-    try {
-      let refreshedAccessToken = await dropboxSync.refreshAccessToken();
+    if (syncProvider instanceof DropboxSync) {
+      const dropboxToken = this._config.get('dropboxToken');
 
-      if (refreshedAccessToken == dropboxToken) {
-        console.log('Existing Dropbox token valid!');
-      } else {
-        console.log('Refreshed Dropbox access token!');
-        dropboxToken = refreshedAccessToken;
-        this._config.set('dropboxToken', refreshedAccessToken);
+      try {
+        let refreshedAccessToken = await syncProvider.refreshAccessToken();
+
+        if (refreshedAccessToken == dropboxToken) {
+          console.log('Existing Dropbox token valid!');
+        } else {
+          console.log('Refreshed Dropbox access token!');
+          this._config.set('dropboxToken', refreshedAccessToken);
+        }
+      } catch (e) {
+        console.log(e);
       }
-    } catch (e) {
-      console.log(e);
     }
 
     try {
-      await dropboxSync.testAuthentication();
+      await syncProvider.testAuthentication();
       authenticated = true;
     } catch (e) {
       console.log(e);
     }
 
     if (authenticated) {
-      console.log(`Dropbox authenticated! Attempting to synchronize local file ${databaseFilePath} with Dropbox!`);
+      console.log(`${syncProvider.providerName} authenticated! Attempting to synchronize local file ${databaseFilePath}!`);
 
-      const initialLocalHash = await dropboxSync.getLocalFileHash(databaseFilePath);
+      const initialLocalHash = await syncProvider.getLocalFileHash(databaseFilePath);
 
-      let result = await dropboxSync.syncFileTwoWay(databaseFilePath, dropboxFilePath, prioritizeRemote);
+      let result = await syncProvider.syncFileTwoWay(databaseFilePath, remoteFilePath, prioritizeRemote);
 
-      const finalLocalHash = await dropboxSync.getLocalFileHash(databaseFilePath);
+      syncProviderFactory.saveSyncState(syncProvider, this._config);
+
+      const finalLocalHash = await syncProvider.getLocalFileHash(databaseFilePath);
       const fileHasChanged = finalLocalHash != initialLocalHash;
 
       if (result == 1) {
-        lastDropboxSyncResult = 'DOWNLOAD';
+        lastSyncResult = 'DOWNLOAD';
         this._config.set('lastDropboxDownloadTime', new Date());
 
         try {
@@ -275,8 +284,8 @@ class IpcDbHandler {
 
         } catch (exception) {
 
-          console.error('ERROR: Received Dropbox file appears corrupt. Initiating measures for recovery.')
-          lastDropboxSyncResult = await this.handleCorruptDropboxFileDownload();
+          console.error(`ERROR: Received ${syncProvider.providerName} file appears corrupt. Initiating measures for recovery.`);
+          lastSyncResult = await this.handleCorruptRemoteFileDownload();
         }
 
         // Reload models after 
@@ -284,18 +293,18 @@ class IpcDbHandler {
         this.triggerDatabaseReload();
 
       } else if (result == 2) {
-        lastDropboxSyncResult = 'UPLOAD';
+        lastSyncResult = 'UPLOAD';
         this._config.set('lastDropboxUploadTime', new Date());
       } else if (result == 0) {
-        lastDropboxSyncResult = 'NONE';
+        lastSyncResult = 'NONE';
       } else if (result == -1) {
-        lastDropboxSyncResult = 'DOWNLOAD FAILED';
+        lastSyncResult = 'DOWNLOAD FAILED';
 
-        console.error('ERROR: The Dropbox download has failed.');
+        console.error(`ERROR: The ${syncProvider.providerName} download has failed.`);
 
         if (fileHasChanged) {
           console.log('Since the database was changed based on a failed download: Initiate measures for recovery.');
-          lastDropboxSyncResult = await this.handleFailedDropboxDownload();
+          lastSyncResult = await this.handleFailedRemoteDownload();
 
           // Reload models after 
           this.initModels();
@@ -303,39 +312,39 @@ class IpcDbHandler {
         }
 
       } else if (result == -2) {
-        lastDropboxSyncResult = 'UPLOAD FAILED';
+        lastSyncResult = 'UPLOAD FAILED';
       } else if (result == -3) {
-        lastDropboxSyncResult = 'SYNC FAILED';
+        lastSyncResult = 'SYNC FAILED';
       } else if (result == -4) {
-        lastDropboxSyncResult = 'UPLOAD FAILED | DROPBOX FILE CORRUPTED';
+        lastSyncResult = 'UPLOAD FAILED | REMOTE FILE CORRUPTED';
       } else if (result < -4) {
-        lastDropboxSyncResult = 'FAILED';
+        lastSyncResult = 'FAILED';
       }
 
-      if (result >= 0 && !firstDropboxSyncDone) {
+      if (result >= 0 && !firstSyncDone) {
         this._config.set('firstDropboxSyncDone', true);
       }
     } else {
-      console.warn('Dropbox could not be authenticated!');
-      lastDropboxSyncResult = 'AUTH FAILED';
+      console.warn(`${syncProvider.providerName} could not be authenticated!`);
+      lastSyncResult = 'AUTH FAILED';
     }
 
-    this._config.set('lastDropboxSyncResult', lastDropboxSyncResult);
+    this._config.set('lastDropboxSyncResult', lastSyncResult);
     this._config.set('lastDropboxSyncTime', new Date());
 
-    this._dropboxSyncInProgress = false;
+    this._syncInProgress = false;
 
-    if (notifyFrontend && lastDropboxSyncResult != null) {
+    if (notifyFrontend && lastSyncResult != null) {
       if (this.platformHelper.isElectron()) {
         if (global.mainWindow != null && global.mainWindow.webContents != null) {
-          global.mainWindow.webContents.send('dropbox-synced');
+          global.mainWindow.webContents.send('cloud-storage-synced');
         }
       } else if (this.platformHelper.isCordova()) {
-        cordova.channel.post('dropbox-synced', '');
+        cordova.channel.post('cloud-storage-synced', '');
       }
     }
 
-    return lastDropboxSyncResult;
+    return lastSyncResult;
   }
 
   triggerDatabaseReload() {
@@ -354,30 +363,30 @@ class IpcDbHandler {
     }
   }
 
-  async handleCorruptDropboxFileDownload() {
-    let lastDropboxSyncResult = null;
+  async handleCorruptRemoteFileDownload() {
+    let lastSyncResult = null;
 
     dbHelper.renameCorruptDatabase(1);
     let backupRestored = dbHelper.restoreDatabaseBackup();
 
     if (backupRestored) {
-      lastDropboxSyncResult = 'DOWNLOAD FAILED | DROPBOX FILE CORRUPTED';
+      lastSyncResult = 'DOWNLOAD FAILED | REMOTE FILE CORRUPTED';
     } else {
-      lastDropboxSyncResult = 'DOWNLOAD FAILED | LOCAL DB CORRUPTED | DATABASE RESET';
+      lastSyncResult = 'DOWNLOAD FAILED | LOCAL DB CORRUPTED | DATABASE RESET';
       dbHelper.renameCorruptDatabase(2);
     }
 
     try {
       await dbHelper.initDatabase(this.dbDir);
     } catch (exception) {
-      lastDropboxSyncResult = 'DOWNLOAD FAILED | LOCAL DB CORRUPTED | DATABASE RESET FAILED';
+      lastSyncResult = 'DOWNLOAD FAILED | LOCAL DB CORRUPTED | DATABASE RESET FAILED';
     }
 
-    return lastDropboxSyncResult;
+    return lastSyncResult;
   }
 
-  async handleFailedDropboxDownload() {
-    let lastDropboxSyncResult = null;
+  async handleFailedRemoteDownload() {
+    let lastSyncResult = null;
 
     // The download has failed - we attempt to restore the backup database.
     let backupRestored = dbHelper.restoreDatabaseBackup();
@@ -391,36 +400,36 @@ class IpcDbHandler {
 
         try {
           await dbHelper.initDatabase(this.dbDir);
-          lastDropboxSyncResult = 'DOWNLOAD FAILED | DATABASE RESET';
+          lastSyncResult = 'DOWNLOAD FAILED | DATABASE RESET';
 
         } catch (exception) {
-          lastDropboxSyncResult = 'DOWNLOAD FAILED | DATABASE RESET FAILED';
+          lastSyncResult = 'DOWNLOAD FAILED | DATABASE RESET FAILED';
         }
       }
     } else {
-      lastDropboxSyncResult = 'DOWNLOAD FAILED | LOCAL DB CORRUPTED | DATABASE RESET';
+      lastSyncResult = 'DOWNLOAD FAILED | LOCAL DB CORRUPTED | DATABASE RESET';
 
       dbHelper.renameCorruptDatabase(2);
 
       try {
         await dbHelper.initDatabase(this.dbDir);
       } catch (exception) {
-        lastDropboxSyncResult = 'DOWNLOAD FAILED | LOCAL DB CORRUPTED | DATABASE RESET FAILED';
+        lastSyncResult = 'DOWNLOAD FAILED | LOCAL DB CORRUPTED | DATABASE RESET FAILED';
       }
     }
 
     // Reload models after 
     this.initModels();
 
-    return lastDropboxSyncResult;
+    return lastSyncResult;
   }
 
   async closeDatabase() {
-    this.cancelDropboxSyncTimeout();
+    this.cancelSyncTimeout();
 
-    // Sync with Dropbox before closing the database connection
-    let result = await this.syncDatabaseWithDropbox(global.connectionType);
-    console.log(`Last Dropbox sync result: ${result}`);
+    // Sync with the cloud sync provider before closing the database connection
+    let result = await this.syncDatabase(global.connectionType);
+    console.log(`Last sync result: ${result}`);
 
     if (global.sequelize != null) {
       await global.sequelize.close();
@@ -432,10 +441,10 @@ class IpcDbHandler {
     return this.dbDir + path.sep + "ezra.sqlite";
   }
 
-  async triggerDropboxSyncIfConfigured() {
-    const DROPBOX_SYNC_TIMEOUT_MS = 2 * 60 * 1000;
+  async triggerSyncIfConfigured() {
+    const SYNC_TIMEOUT_MS = 2 * 60 * 1000;
 
-    if (!this.hasValidDropboxConfig()) {
+    if (!this.hasValidSyncConfig()) {
       return;
     }
 
@@ -451,22 +460,22 @@ class IpcDbHandler {
       return;
     }
 
-    this.cancelDropboxSyncTimeout();
+    this.cancelSyncTimeout();
 
-    console.log(`Starting new Dropbox sync in ${DROPBOX_SYNC_TIMEOUT_MS / 1000} seconds!`);
-    this._dropboxSyncTimeout = setTimeout(async () => {
-      console.log(`Syncing Dropbox based on timeout after ${DROPBOX_SYNC_TIMEOUT_MS / 1000} seconds!`);
-      this.syncDatabaseWithDropbox(global.connectionType, true).then((result) => {
-        console.log(`Last Dropbox sync result: ${result}`);
+    console.log(`Starting new database sync in ${SYNC_TIMEOUT_MS / 1000} seconds!`);
+    this._syncTimeout = setTimeout(async () => {
+      console.log(`Syncing database based on timeout after ${SYNC_TIMEOUT_MS / 1000} seconds!`);
+      this.syncDatabase(global.connectionType, true).then((result) => {
+        console.log(`Last sync result: ${result}`);
       });
-    }, DROPBOX_SYNC_TIMEOUT_MS);
+    }, SYNC_TIMEOUT_MS);
   }
 
-  cancelDropboxSyncTimeout() {
-    if (this._dropboxSyncTimeout !== null) {
-      console.log('Cancelling existing Dropbox sync timeout!');
-      clearTimeout(this._dropboxSyncTimeout);
-      this._dropboxSyncTimeout = null;
+  cancelSyncTimeout() {
+    if (this._syncTimeout !== null) {
+      console.log('Cancelling existing sync timeout!');
+      clearTimeout(this._syncTimeout);
+      this._syncTimeout = null;
     }
   }
 
@@ -475,10 +484,10 @@ class IpcDbHandler {
       await this.closeDatabase();
     });
 
-    this._ipcMain.add('db_syncDropbox', async(connectionType) => {
-      if (this.hasValidDropboxConfig()) {
-        let result = await this.syncDatabaseWithDropbox(connectionType);
-        console.log(`Last Dropbox sync result: ${result}`);
+    this._ipcMain.add('db_syncCloudStorage', async(connectionType) => {
+      if (this.hasValidSyncConfig()) {
+        let result = await this.syncDatabase(connectionType);
+        console.log(`Last sync result: ${result}`);
       }
     });
 
@@ -512,7 +521,7 @@ class IpcDbHandler {
         }
       }
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -520,7 +529,7 @@ class IpcDbHandler {
     this._ipcMain.add('db_removeTag', async (id, deleteNoteFile=false) => {
       let result = await global.models.Tag.destroyTag(id, deleteNoteFile);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -528,7 +537,7 @@ class IpcDbHandler {
     this._ipcMain.add('db_updateTag', async(id, newTitle, addTagGroups, removeTagGroups) => {
       let result = await global.models.Tag.updateTag(id, newTitle, addTagGroups, removeTagGroups);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -536,7 +545,7 @@ class IpcDbHandler {
     this._ipcMain.add('db_updateTagsOnVerses', async (tagId, verseObjects, versification, action) => {
       let result = await global.models.Tag.updateTagsOnVerses(tagId, verseObjects, versification, action);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -599,7 +608,7 @@ class IpcDbHandler {
 
       let tagNote = await global.models.TagNote.persistIntroduction(tagId, introduction);
       await global.models.MetaRecord.updateLastModified();
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
       return tagNote;
     });
 
@@ -611,14 +620,14 @@ class IpcDbHandler {
 
       let tagNote = await global.models.TagNote.persistConclusion(tagId, conclusion);
       await global.models.MetaRecord.updateLastModified();
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
       return tagNote;
     });
 
     this._ipcMain.add('db_createTagGroup', async(title) => {
       let result = await global.models.TagGroup.createTagGroup(title);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -626,7 +635,7 @@ class IpcDbHandler {
     this._ipcMain.add('db_updateTagGroup', async(id, title) => {
       let result = await global.models.TagGroup.updateTagGroup(id, title);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -640,7 +649,7 @@ class IpcDbHandler {
     this._ipcMain.add('db_deleteTagGroup', async(id) => {
       let result = await global.models.TagGroup.destroyTagGroup(id);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -673,7 +682,7 @@ class IpcDbHandler {
 
       let result = await global.models.Note.persistNote(noteValue, verseObject, versification, noteFileId);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -727,7 +736,7 @@ class IpcDbHandler {
     this._ipcMain.add('db_createNoteFile', async (noteFileTitle) => {
       let result = await global.models.NoteFile.createNoteFile(noteFileTitle);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -735,7 +744,7 @@ class IpcDbHandler {
     this._ipcMain.add('db_deleteNoteFile', async (id) => {
       let result = await global.models.NoteFile.destroyNoteFile(id);
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return result;
     });
@@ -744,7 +753,7 @@ class IpcDbHandler {
       let result = await global.models.NoteFile.update({ title: newTitle }, { where: { id: id } });
       await global.models.MetaRecord.updateLastModified();
 
-      this.triggerDropboxSyncIfConfigured();
+      this.triggerSyncIfConfigured();
 
       return {
         success: true

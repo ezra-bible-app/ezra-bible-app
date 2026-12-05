@@ -141,35 +141,86 @@
   </div>
 </div>
 
-<div id="db-sync-box">
-  <div id="db-sync-box-content">
-    <p i18n="[html]dropbox.dropbox-sync-explanation-part1"></p>
-    <p i18n="dropbox.dropbox-sync-explanation-part2" style="margin-bottom: 0;"></p>
-    <ul style="display: block !important; margin-top: 0;">
-      <li i18n="dropbox.dropbox-sync-explanation-part3a"></li>
-      <li i18n="dropbox.dropbox-sync-explanation-part3b"></li>
-      <li i18n="dropbox.dropbox-sync-explanation-part3c"></li>
-      <li i18n="dropbox.dropbox-sync-explanation-part3d"></li>
-      <li i18n="dropbox.dropbox-sync-explanation-part3e"></li>
-    </ul>
-    <p i18n="dropbox.dropbox-sync-explanation-part4"></p>
+<div id="cloud-sync-box">
+  <div id="cloud-sync-box-content">
+    <p i18n="[html]cloud-sync.cloud-sync-explanation"></p>
 
-    <div style="display: flex; flex-direction: row;">
-      <button id="link-dropbox-account"
-              style="width: fit-content; padding: 0.5em; margin-top: 0.5em;"
-              class="fg-button ui-corner-all ui-state-default"
-              i18n="dropbox.link-dropbox-account"></button>
+    <div id="cloud-sync-provider-selection" style="margin-bottom: 1em;">
+      <span i18n="cloud-sync.provider" style="margin-right: 1em;"></span>
+      <label style="margin-right: 1.5em;">
+        <input type="radio" name="cloud-sync-provider" id="cloud-sync-provider-dropbox" value="dropbox" checked/>
+        <span i18n="cloud-sync.provider-dropbox"></span>
+      </label>
+      <label>
+        <input type="radio" name="cloud-sync-provider" id="cloud-sync-provider-nextcloud" value="nextcloud"/>
+        <span i18n="cloud-sync.provider-nextcloud"></span>
+      </label>
+    </div>
 
-      <button id="reset-dropbox-account-link"
-              style="width: fit-content; padding: 0.5em; margin-left: 2em; margin-top: 0.5em;"
-              class="fg-button ui-corner-all ui-state-default"
-              i18n="dropbox.reset-dropbox-account-link"></button>
+    <div id="dropbox-cloud-sync-settings" class="cloud-sync-provider-settings">
+      <p i18n="[html]dropbox.dropbox-sync-explanation-part1"></p>
+      <p i18n="dropbox.dropbox-sync-explanation-part2" style="margin-bottom: 0;"></p>
+      <ul style="display: block !important; margin-top: 0;">
+        <li i18n="dropbox.dropbox-sync-explanation-part3a"></li>
+        <li i18n="dropbox.dropbox-sync-explanation-part3b"></li>
+        <li i18n="dropbox.dropbox-sync-explanation-part3c"></li>
+        <li i18n="dropbox.dropbox-sync-explanation-part3d"></li>
+        <li i18n="dropbox.dropbox-sync-explanation-part3e"></li>
+      </ul>
+      <p i18n="dropbox.dropbox-sync-explanation-part4"></p>
+
+      <div style="display: flex; flex-direction: row;">
+        <button id="link-dropbox-account"
+                style="width: fit-content; padding: 0.5em; margin-top: 0.5em;"
+                class="fg-button ui-corner-all ui-state-default"
+                i18n="dropbox.link-dropbox-account"></button>
+
+        <button id="reset-dropbox-account-link"
+                style="width: fit-content; padding: 0.5em; margin-left: 2em; margin-top: 0.5em;"
+                class="fg-button ui-corner-all ui-state-default"
+                i18n="dropbox.reset-dropbox-account-link"></button>
+      </div>
+
+      <div style="margin-top: 1em;">
+        <span i18n="dropbox.dropbox-link-status"></span>
+        <span id="dropbox-link-status" i18n="dropbox.dropbox-link-status-not-linked"></span>
+      </div>
     </div>
-   
-    <div style="margin-top: 1em;">
-      <span i18n="dropbox.dropbox-link-status"></span>
-      <span id="dropbox-link-status" i18n="dropbox.dropbox-link-status-not-linked"></span>
+
+    <div id="nextcloud-cloud-sync-settings" class="cloud-sync-provider-settings" style="display: none;">
+      <p i18n="cloud-sync.nextcloud-explanation"></p>
+
+      <div class="nextcloud-field">
+        <label for="nextcloud-url" i18n="cloud-sync.nextcloud-url"></label>
+        <input id="nextcloud-url" type="url" autocomplete="off" spellcheck="false"
+               placeholder="https://cloud.example.org"/>
+        <div id="nextcloud-url-error" class="nextcloud-field-error"></div>
+      </div>
+
+      <div class="nextcloud-field">
+        <label for="nextcloud-username" i18n="cloud-sync.nextcloud-username"></label>
+        <input id="nextcloud-username" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+        <div id="nextcloud-username-error" class="nextcloud-field-error"></div>
+      </div>
+
+      <div class="nextcloud-field">
+        <label for="nextcloud-password" i18n="cloud-sync.nextcloud-password"></label>
+        <input id="nextcloud-password" type="password" autocomplete="off"/>
+        <div id="nextcloud-password-error" class="nextcloud-field-error"></div>
+      </div>
+
+      <div style="display: flex; align-items: center; margin-top: 0.5em;">
+        <button id="test-nextcloud-connection"
+                class="fg-button ui-corner-all ui-state-default"
+                style="padding: 0.5em; white-space: nowrap;"
+                i18n="cloud-sync.nextcloud-test-connection"></button>
+        <loading-indicator id="nextcloud-connection-loading" style="display: none; width: 5em; margin-left: 1em;"></loading-indicator>
+      </div>
+
+      <div id="nextcloud-connection-status" style="margin-top: 0.5em; min-height: 1.5em;"></div>
     </div>
+
+    <h3 i18n="cloud-sync.sync-options" style="margin-bottom: 0.3em;"></h3>
 
     <div>
       <label for="database-sync" i18n="dropbox.database-sync"></label>
@@ -186,22 +237,25 @@
       <input id="only-sync-on-wifi" type="checkbox"></input><br/>
     </div>
 
+    <h3 i18n="cloud-sync.custom-module-repo" style="margin-bottom: 0.3em;"></h3>
+    <p i18n="cloud-sync.custom-module-repo-explanation"></p>
+
     <div>
-      <label for="use-custom-module-repo" i18n="dropbox.use-custom-module-repo"></label>
+      <label for="use-custom-module-repo" i18n="cloud-sync.use-custom-module-repo"></label>
       <input id="use-custom-module-repo" type="checkbox"></input>
     </div>
 
     <div id="custom-module-repo-settings" style="margin-left: 2em;">
-      <label for="custom-module-repo-folder" i18n="dropbox.custom-module-repo-folder"></label>
+      <label for="custom-module-repo-folder" i18n="cloud-sync.custom-module-repo-folder"></label>
       <div style="display: flex; align-items: center; margin-bottom: 0.5em;">
         <text-field id="custom-module-repo-folder" type="text" style="flex: 1; max-width: 20em;"></text-field>
-        <button id="validate-custom-repo-button" 
-                class="fg-button ui-corner-all ui-state-default" 
+        <button id="validate-custom-repo-button"
+                class="fg-button ui-corner-all ui-state-default"
                 style="padding: 0.3em 0.8em; white-space: nowrap;"
-                i18n="dropbox.validate-repo"></button>
+                i18n="cloud-sync.validate-repo"></button>
         <loading-indicator id="custom-repo-validation-loading" style="display: none; width: 5em; margin-left: 1em;"></loading-indicator>
       </div>
-      
+
       <div id="custom-repo-validation-status" style="visibility: hidden; margin-bottom: 1em; min-height: 1.5em;">
         <span id="custom-repo-validation-message"></span>
       </div>

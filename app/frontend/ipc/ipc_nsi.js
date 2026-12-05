@@ -357,9 +357,9 @@ class IpcNsi {
     return returnValue;
   }
 
-  async validateCustomModuleRepo(customModuleRepo) {
+  async validateCustomModuleRepo(customModuleRepo, settingsOverride={}) {
     var timeoutMs = 60000;
-    var returnValue = this._ipcRenderer.callWithTimeout('nsi_validateCustomModuleRepo', timeoutMs, customModuleRepo);
+    var returnValue = this._ipcRenderer.callWithTimeout('nsi_validateCustomModuleRepo', timeoutMs, customModuleRepo, settingsOverride);
     return returnValue;
   }
 

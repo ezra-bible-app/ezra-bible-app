@@ -93,12 +93,16 @@ class IpcGeneral {
     return await this._ipcRenderer.call('general_setSendCrashReports', sendCrashReports);
   }
 
-  async dropboxListZipFiles() {
-    return await this._ipcRenderer.callWithTimeout('general_dropboxListZipFiles', 60000);
+  async testNextcloudConnection(serverUrl, username, password) {
+    return await this._ipcRenderer.callWithTimeout('general_testNextcloudConnection', 60000, serverUrl, username, password);
   }
 
-  async dropboxInstallZipModule(filename) {
-    return await this._ipcRenderer.call('general_dropboxInstallZipModule', filename);
+  async cloudListZipFiles() {
+    return await this._ipcRenderer.callWithTimeout('general_cloudListZipFiles', 60000);
+  }
+
+  async cloudInstallZipModule(filename) {
+    return await this._ipcRenderer.call('general_cloudInstallZipModule', filename);
   }
 
   async strongsIndexExists(moduleCode) {

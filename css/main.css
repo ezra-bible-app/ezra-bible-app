@@ -537,35 +537,35 @@ a.chapter-nav:hover {
 #verse-list-popup,
 #info-popup,
 #search-results-box,
-#db-sync-box,
+#cloud-sync-box,
 #config-typeface-box {
   display: none;
 }
 
-#db-sync-box-content {
+#cloud-sync-box-content {
   display: flex;
   flex-direction: column;
 }
 
-#db-sync-box-content *:not(li) {
+#cloud-sync-box-content *:not(li) {
   display: flex;
   flex-direction: row;
   margin-bottom: 0.5em;
 }
 
-#db-sync-box-content label,
-#db-sync-box-content span {
+#cloud-sync-box-content label,
+#cloud-sync-box-content span {
   width: 20em;
   padding-left: 0.5em;
   padding-right: 0.5em;
   border-radius: 4px;
 }
 
-#db-sync-box-content input {
+#cloud-sync-box-content input {
   margin-left: 0.5em;
 }
 
-#db-sync-box-content .disabled-option {
+#cloud-sync-box-content .disabled-option {
   opacity: 0.5;
 }
 
@@ -587,6 +587,59 @@ a.chapter-nav:hover {
 
 #only-sync-on-wifi-option {
   display: none !important;
+}
+
+#cloud-sync-box-content .cloud-sync-provider-settings {
+  flex-direction: column;
+}
+
+#cloud-sync-box-content #cloud-sync-provider-selection {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#cloud-sync-box-content #cloud-sync-provider-selection label,
+#cloud-sync-box-content #cloud-sync-provider-selection span {
+  width: auto;
+  align-items: center;
+  margin-bottom: 0;
+}
+
+#cloud-sync-box-content .nextcloud-field {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+#cloud-sync-box-content .nextcloud-field label {
+  width: 10em;
+}
+
+#cloud-sync-box-content .nextcloud-field input {
+  flex: 1;
+  min-width: 10em;
+  max-width: 20em;
+  padding: 0.2em 0.4em;
+  border: 1px solid lightgray;
+  border-radius: 4px;
+}
+
+#cloud-sync-box-content .nextcloud-field-error {
+  width: 100%;
+  margin-bottom: 0;
+  padding-left: 0.5em;
+  color: #c00;
+}
+
+#cloud-sync-box-content .nextcloud-field-error:empty {
+  display: none;
+}
+
+#nextcloud-connection-status.success {
+  color: green;
+}
+
+#nextcloud-connection-status.failed {
+  color: #c00;
 }
 
 .Cordova #only-sync-on-wifi-option {
@@ -704,7 +757,7 @@ a.chapter-nav:hover {
 #search-scope option,
 #search-results-display-mode,
 #search-results-display-mode option,
-.ui-dialog #db-sync-box,
+.ui-dialog #cloud-sync-box,
 .ui-dialog #new-release-info-box,
 .ui-widget:not(.ezra-dialog),
 .ui-widget:not(.ezra-dialog) .ui-widget,
@@ -1231,7 +1284,7 @@ main.content {
 #show-commentary-settings-button,
 #show-custom-repos-button,
 #show-typeface-settings-button,
-#setup-db-sync-button,
+#setup-cloud-sync-button,
 #show-module-update-button,
 #install-dropbox-zip-button {
   padding: 0.5em;
