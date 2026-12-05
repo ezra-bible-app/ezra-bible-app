@@ -22,6 +22,7 @@ Furthermore, the following components are used (among others):
 * [Hammer.JS](https://hammerjs.github.io) for detecting swipe gestures on mobile
 * [iziToast](https://github.com/marcelodolza/iziToast) for notification popups
 * [Dropbox SDK](https://github.com/dropbox/dropbox-sdk-js) for linking Ezra Bible App with Dropbox and synchronizing the database file
+* [xmldom](https://github.com/xmldom/xmldom) for parsing the WebDAV (XML) responses of Nextcloud servers when synchronizing the database file and accessing the custom module repository
 
 To test Ezra Bible App, the following frameworks are used:
 * [Cucumber.js](https://github.com/cucumber/cucumber-js)
