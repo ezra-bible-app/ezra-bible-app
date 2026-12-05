@@ -202,12 +202,12 @@ class NextcloudSync extends RemoteFileSync {
       await this.testAuthentication();
       return { success: true };
     } catch (e) {
-      let errorKey = 'backup.nextcloud-connection-failed';
+      let errorKey = 'cloud-sync.nextcloud-connection-failed';
 
       if (e.status === 401 || e.status === 403) {
-        errorKey = 'backup.nextcloud-auth-failed';
+        errorKey = 'cloud-sync.nextcloud-auth-failed';
       } else if (e.status === 404) {
-        errorKey = 'backup.nextcloud-not-found';
+        errorKey = 'cloud-sync.nextcloud-not-found';
       }
 
       console.log(`Nextcloud connection test failed: ${e.status || e.code || e.message}`);

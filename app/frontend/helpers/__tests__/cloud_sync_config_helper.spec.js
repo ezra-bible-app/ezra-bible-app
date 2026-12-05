@@ -2,8 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const {
   validateNextcloudConfig,
-  buildBackupSettingsUpdate,
-} = require('../backup_config_helper.js');
+  buildCloudSyncSettingsUpdate,
+} = require('../cloud_sync_config_helper.js');
 
 const VALID = { url: 'https://cloud.example.org', username: 'alice', password: 'secret' };
 
@@ -16,7 +16,7 @@ const SYNC_HISTORY_KEYS = [
   'nextcloudLastSyncLocalHash',
 ];
 
-describe('backup_config_helper', () => {
+describe('cloud_sync_config_helper', () => {
   describe('validateNextcloudConfig', () => {
     it('accepts a complete https config with no warnings', () => {
       expect(validateNextcloudConfig(VALID)).toEqual({ valid: true, errors: {}, warnings: [] });
@@ -27,12 +27,12 @@ describe('backup_config_helper', () => {
     });
 
     it.each([
-      ['', 'backup.nextcloud-url-required'],
-      ['   ', 'backup.nextcloud-url-required'],
-      [undefined, 'backup.nextcloud-url-required'],
-      ['cloud.example.org', 'backup.nextcloud-url-invalid'],
-      ['ftp://cloud.example.org', 'backup.nextcloud-url-invalid'],
-      ['https://', 'backup.nextcloud-url-invalid'],
+      ['', 'cloud-sync.nextcloud-url-required'],
+      ['   ', 'cloud-sync.nextcloud-url-required'],
+      [undefined, 'cloud-sync.nextcloud-url-required'],
+      ['cloud.example.org', 'cloud-sync.nextcloud-url-invalid'],
+      ['ftp://cloud.example.org', 'cloud-sync.nextcloud-url-invalid'],
+      ['https://', 'cloud-sync.nextcloud-url-invalid'],
     ])('rejects url %p with %s', (url, key) => {
       const result = validateNextcloudConfig({ ...VALID, url });
       expect(result.valid).toBe(false);
@@ -42,19 +42,19 @@ describe('backup_config_helper', () => {
     it('accepts plain http but warns that credentials are sent unencrypted', () => {
       const result = validateNextcloudConfig({ ...VALID, url: 'http://192.168.1.10' });
       expect(result.valid).toBe(true);
-      expect(result.warnings).toContain('backup.nextcloud-insecure-http');
+      expect(result.warnings).toContain('cloud-sync.nextcloud-insecure-http');
     });
 
     it.each(['', '   ', undefined])('requires a username (%p)', (username) => {
       const result = validateNextcloudConfig({ ...VALID, username });
       expect(result.valid).toBe(false);
-      expect(result.errors.username).toBe('backup.nextcloud-username-required');
+      expect(result.errors.username).toBe('cloud-sync.nextcloud-username-required');
     });
 
     it.each(['', undefined])('requires a password (%p)', (password) => {
       const result = validateNextcloudConfig({ ...VALID, password });
       expect(result.valid).toBe(false);
-      expect(result.errors.password).toBe('backup.nextcloud-password-required');
+      expect(result.errors.password).toBe('cloud-sync.nextcloud-password-required');
     });
 
     it('does not trim the password (spaces may be significant)', () => {
@@ -67,7 +67,7 @@ describe('backup_config_helper', () => {
     });
   });
 
-  describe('buildBackupSettingsUpdate', () => {
+  describe('buildCloudSyncSettingsUpdate', () => {
     const baseForm = {
       provider: 'nextcloud',
       nextcloud: { ...VALID },
@@ -77,13 +77,13 @@ describe('backup_config_helper', () => {
     };
 
     it('stores the selected provider and shared options under the existing keys', () => {
-      const { set } = buildBackupSettingsUpdate(
-        { backupProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: VALID.username },
+      const { set } = buildCloudSyncSettingsUpdate(
+        { cloudSyncProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: VALID.username },
         baseForm
       );
 
       expect(set).toMatchObject({
-        backupProvider: 'nextcloud',
+        cloudSyncProvider: 'nextcloud',
         dropboxOnlyWifi: true,
         dropboxEnableBackgroundSync: true,
         dropboxSyncAfterChanges: false,
@@ -91,7 +91,7 @@ describe('backup_config_helper', () => {
     });
 
     it('stores normalised Nextcloud credentials (trimmed url without trailing slash, trimmed username)', () => {
-      const { set } = buildBackupSettingsUpdate({ backupProvider: null }, {
+      const { set } = buildCloudSyncSettingsUpdate({ cloudSyncProvider: null }, {
         ...baseForm,
         nextcloud: { url: '  https://cloud.example.org/  ', username: ' alice ', password: ' pw ' },
       });
@@ -102,33 +102,33 @@ describe('backup_config_helper', () => {
     });
 
     it('resets sync history when switching from Dropbox to Nextcloud', () => {
-      const { set, remove } = buildBackupSettingsUpdate({ backupProvider: 'dropbox' }, baseForm);
+      const { set, remove } = buildCloudSyncSettingsUpdate({ cloudSyncProvider: 'dropbox' }, baseForm);
 
       expect(remove).toEqual(expect.arrayContaining(SYNC_HISTORY_KEYS));
       expect(set.firstDropboxSyncDone).toBe(false);
     });
 
     it('removes Dropbox credentials when switching to Nextcloud', () => {
-      const { remove } = buildBackupSettingsUpdate({ backupProvider: 'dropbox' }, baseForm);
+      const { remove } = buildCloudSyncSettingsUpdate({ cloudSyncProvider: 'dropbox' }, baseForm);
 
       expect(remove).toEqual(expect.arrayContaining(['dropboxToken', 'dropboxRefreshToken', 'dropboxLinkStatus']));
     });
 
     it('removes Nextcloud credentials when switching to Dropbox', () => {
-      const { set, remove } = buildBackupSettingsUpdate(
-        { backupProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: VALID.username },
+      const { set, remove } = buildCloudSyncSettingsUpdate(
+        { cloudSyncProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: VALID.username },
         { ...baseForm, provider: 'dropbox' }
       );
 
-      expect(set.backupProvider).toBe('dropbox');
+      expect(set.cloudSyncProvider).toBe('dropbox');
       expect(remove).toEqual(expect.arrayContaining(['nextcloudUrl', 'nextcloudUsername', 'nextcloudPassword']));
       expect(remove).toEqual(expect.arrayContaining(SYNC_HISTORY_KEYS));
       expect(set).not.toHaveProperty('nextcloudPassword');
     });
 
     it('resets sync history when the Nextcloud server changes', () => {
-      const { set, remove } = buildBackupSettingsUpdate(
-        { backupProvider: 'nextcloud', nextcloudUrl: 'https://old.example.org', nextcloudUsername: 'alice' },
+      const { set, remove } = buildCloudSyncSettingsUpdate(
+        { cloudSyncProvider: 'nextcloud', nextcloudUrl: 'https://old.example.org', nextcloudUsername: 'alice' },
         baseForm
       );
 
@@ -137,8 +137,8 @@ describe('backup_config_helper', () => {
     });
 
     it('resets sync history when the Nextcloud username changes', () => {
-      const { remove } = buildBackupSettingsUpdate(
-        { backupProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: 'bob' },
+      const { remove } = buildCloudSyncSettingsUpdate(
+        { cloudSyncProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: 'bob' },
         baseForm
       );
 
@@ -146,8 +146,8 @@ describe('backup_config_helper', () => {
     });
 
     it('treats a URL that differs only by trailing slash/whitespace as unchanged', () => {
-      const { set, remove } = buildBackupSettingsUpdate(
-        { backupProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: 'alice' },
+      const { set, remove } = buildCloudSyncSettingsUpdate(
+        { cloudSyncProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: 'alice' },
         { ...baseForm, nextcloud: { ...VALID, url: VALID.url + '/ ' } }
       );
 
@@ -156,8 +156,8 @@ describe('backup_config_helper', () => {
     });
 
     it('keeps sync history when only the password changes', () => {
-      const { set, remove } = buildBackupSettingsUpdate(
-        { backupProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: VALID.username },
+      const { set, remove } = buildCloudSyncSettingsUpdate(
+        { cloudSyncProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: VALID.username },
         { ...baseForm, nextcloud: { ...VALID, password: 'rotated' } }
       );
 
@@ -167,8 +167,8 @@ describe('backup_config_helper', () => {
     });
 
     it('keeps everything when re-saving Dropbox unchanged', () => {
-      const { set, remove } = buildBackupSettingsUpdate(
-        { backupProvider: 'dropbox' },
+      const { set, remove } = buildCloudSyncSettingsUpdate(
+        { cloudSyncProvider: 'dropbox' },
         { ...baseForm, provider: 'dropbox' }
       );
 
@@ -178,7 +178,7 @@ describe('backup_config_helper', () => {
     });
 
     it('disables the (Dropbox-only) custom module repo when Nextcloud is selected', () => {
-      const { set } = buildBackupSettingsUpdate({ backupProvider: 'dropbox' }, baseForm);
+      const { set } = buildCloudSyncSettingsUpdate({ cloudSyncProvider: 'dropbox' }, baseForm);
 
       expect(set.dropboxUseCustomModuleRepo).toBe(false);
       expect(set.dropboxCustomModuleRepoValidated).toBe(false);
@@ -189,15 +189,15 @@ describe('backup_config_helper', () => {
     it('every key the validator can emit exists in the English locale', () => {
       const en = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../../locales/en/translation.json'), 'utf8'));
       const keys = [
-        'backup.nextcloud-url-required',
-        'backup.nextcloud-url-invalid',
-        'backup.nextcloud-username-required',
-        'backup.nextcloud-password-required',
-        'backup.nextcloud-insecure-http',
-        'backup.nextcloud-auth-failed',
-        'backup.nextcloud-not-found',
-        'backup.nextcloud-connection-failed',
-        'backup.nextcloud-connection-success',
+        'cloud-sync.nextcloud-url-required',
+        'cloud-sync.nextcloud-url-invalid',
+        'cloud-sync.nextcloud-username-required',
+        'cloud-sync.nextcloud-password-required',
+        'cloud-sync.nextcloud-insecure-http',
+        'cloud-sync.nextcloud-auth-failed',
+        'cloud-sync.nextcloud-not-found',
+        'cloud-sync.nextcloud-connection-failed',
+        'cloud-sync.nextcloud-connection-success',
       ];
 
       keys.forEach((key) => {
