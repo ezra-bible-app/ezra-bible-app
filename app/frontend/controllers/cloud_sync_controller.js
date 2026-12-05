@@ -381,8 +381,8 @@ async function initCloudSync() {
   });
 
   $('#validate-custom-repo-button').bind('click', async () => {
-    // Clear any pending debounced validation and validate immediately
-    clearTimeout(validationDebounceTimer);
+    // An explicit validation must check the current remote repository.
+    resetCustomRepoValidation();
 
     if (shouldValidateCustomModuleRepo()) {
       await validateRepoPath(document.getElementById('custom-module-repo-folder').value);
@@ -587,6 +587,13 @@ function clearNextcloudMessages() {
   status.classList.remove('success', 'failed');
 }
 
+function addNextcloudWarning(status, warnings) {
+  const warning = document.createElement('div');
+  warning.classList.add('nextcloud-connection-warning');
+  warning.textContent = warnings.map(w => i18n.t(w)).join(' ');
+  status.appendChild(warning);
+}
+
 function showNextcloudValidation(validation) {
   clearNextcloudMessages();
 
@@ -596,8 +603,7 @@ function showNextcloudValidation(validation) {
 
   if (validation.warnings.length > 0) {
     const status = document.getElementById('nextcloud-connection-status');
-    status.textContent = validation.warnings.map(w => i18n.t(w)).join(' ');
-    status.classList.add('failed');
+    addNextcloudWarning(status, validation.warnings);
   }
 }
 
@@ -631,13 +637,18 @@ async function testNextcloudConnection() {
   loading.style.display = 'none';
   testButton.disabled = false;
 
-  let message = result.success ? i18n.t('cloud-sync.nextcloud-connection-success') : i18n.t(result.errorKey);
-  if (result.success && validation.warnings.length > 0) {
-    message += ' ' + validation.warnings.map(w => i18n.t(w)).join(' ');
-  }
-
-  status.textContent = (result.success ? '✓ ' : '✗ ') + message;
+  const resultMessage = document.createElement('div');
+  resultMessage.classList.add('nextcloud-connection-result');
+  resultMessage.textContent = (result.success ? '✓ ' : '✗ ') + i18n.t(result.success
+    ? 'cloud-sync.nextcloud-connection-success'
+    : result.errorKey);
+  status.textContent = '';
+  status.appendChild(resultMessage);
   status.classList.add(result.success ? 'success' : 'failed');
+
+  if (result.success && validation.warnings.length > 0) {
+    addNextcloudWarning(status, validation.warnings);
+  }
 }
 
 function updateCustomModuleRepoVisibility() {

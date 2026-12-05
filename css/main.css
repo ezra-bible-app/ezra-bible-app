@@ -642,6 +642,26 @@ a.chapter-nav:hover {
   color: #c00;
 }
 
+#nextcloud-connection-status {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+#cloud-sync-box-content #nextcloud-connection-status .nextcloud-connection-result {
+  display: block;
+  width: 100%;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+#cloud-sync-box-content #nextcloud-connection-status .nextcloud-connection-warning {
+  display: block;
+  width: 100%;
+  margin-bottom: 0;
+  padding: 0;
+  color: #d66;
+}
+
 .Cordova #only-sync-on-wifi-option {
   display: flex !important;
 }
