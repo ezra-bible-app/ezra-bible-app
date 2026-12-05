@@ -24,6 +24,32 @@ class CustomModuleRepoController {
     this.lastValidationResult = null;
   }
 
+  bindEvents() {
+    $('#use-custom-module-repo').bind('change', () => {
+      this.updateVisibility();
+    });
+
+    $('#custom-module-repo-folder').bind('input', () => {
+      this.schedule();
+    });
+
+    $('#custom-module-repo-folder').bind('blur', async () => {
+      this.clearDebounce();
+
+      if (this.shouldValidate()) {
+        await this.validate(this.getSelectedPath());
+      }
+    });
+
+    $('#validate-custom-repo-button').bind('click', async () => {
+      this.reset();
+
+      if (this.shouldValidate()) {
+        await this.validate(this.getSelectedPath());
+      }
+    });
+  }
+
   clearDebounce() {
     clearTimeout(this.debounceTimer);
   }
