@@ -37,6 +37,7 @@ const CloudSyncSettingsService = require('./cloud_sync_settings_service.js');
 const CloudSyncStatusService = require('./cloud_sync_status_service.js');
 
 const DROPBOX_TOKEN_SETTINGS_KEY = 'dropboxToken';
+
 const CLOUD_SYNC_ONLY_WIFI_SETTINGS_KEY = 'cloudSyncOnlyWifi';
 const CLOUD_SYNC_ENABLE_BACKGROUND_SYNC_KEY = 'cloudSyncEnableBackgroundSync';
 const CLOUD_SYNC_AFTER_CHANGES_KEY = 'cloudSyncAfterChanges';
@@ -54,10 +55,9 @@ let cloudSyncCustomModuleRepo = null;
 let cloudSyncFirstSyncDone = false;
 let lastConnectionType = undefined;
 let activeCloudSyncProvider = null;
+
 let cloudSyncNextcloudUrl = '';
 let cloudSyncNextcloudUsername = '';
-
-let resetDropboxConfiguration = false;
 
 const dropboxAdapterContext = {
   redirectHandled: false,
@@ -65,12 +65,6 @@ const dropboxAdapterContext = {
   eventController,
   updateOptionsState: () => updateCloudSyncOptionsState(),
   showSyncResultMessage: () => module.exports.showSyncResultMessage(),
-  get resetConfiguration() {
-    return resetDropboxConfiguration;
-  },
-  set resetConfiguration(value) {
-    resetDropboxConfiguration = value;
-  },
   get firstSyncDone() {
     return cloudSyncFirstSyncDone;
   },
@@ -281,66 +275,27 @@ function createCloudSyncDialogOptions() {
 }
 
 function bindCloudSyncDialogEvents() {
-  dropboxAdapter.initAuthCallbacks();
-
-  $('#link-dropbox-account').bind('click', async () => {
-    $('#dropbox-link-status').text();
-    await dropboxAdapter.setupAuthentication();
-  });
-
-  $('#reset-dropbox-account-link').bind('click', async () => {
-    dropboxAdapter.reset();
-    updateDropboxLinkStatusLabel(true);
-
+  dropboxAdapter.bindEvents(() => {
     document.getElementById('use-custom-module-repo').checked = false;
     updateCustomModuleRepoVisibility();
     updateCloudSyncOptionsState();
     customModuleRepoController.reset();
   });
 
-  $('input[name="cloud-sync-provider"]').bind('change', () => {
-    updateCloudSyncProviderVisibility();
-    customModuleRepoController.revalidate();
-  });
-
-  $('#nextcloud-url, #nextcloud-username, #nextcloud-password').bind('input', () => {
-    nextcloudAdapter.clearMessages();
+  nextcloudAdapter.bindEvents(() => {
     updateCloudSyncOptionsState();
     customModuleRepoController.schedule();
   });
 
-  $('#test-nextcloud-connection').bind('click', async () => {
-    await nextcloudAdapter.testConnection();
-  });
+  customModuleRepoController.bindEvents();
 
-  $('#use-custom-module-repo').bind('change', () => {
-    updateCustomModuleRepoVisibility();
-  });
-
-  $('#custom-module-repo-folder').bind('input', () => {
-    customModuleRepoController.schedule();
-  });
-
-  $('#custom-module-repo-folder').bind('blur', async () => {
-    customModuleRepoController.clearDebounce();
-
-    if (customModuleRepoController.shouldValidate()) {
-      await customModuleRepoController.validate(customModuleRepoController.getSelectedPath());
-    }
-  });
-
-  $('#validate-custom-repo-button').bind('click', async () => {
-    customModuleRepoController.reset();
-
-    if (customModuleRepoController.shouldValidate()) {
-      await customModuleRepoController.validate(customModuleRepoController.getSelectedPath());
-    }
+  $('input[name="cloud-sync-provider"]').bind('change', () => {
+    updateCloudSyncProviderVisibility();
+    customModuleRepoController.revalidate();
   });
 }
 
 async function initCloudSync() {
-  resetDropboxConfiguration = false;
-
   await Promise.all([
     loadSharedCloudSyncSettings(),
     loadCloudSyncProviderState()

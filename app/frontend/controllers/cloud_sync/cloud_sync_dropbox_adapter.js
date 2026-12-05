@@ -23,17 +23,19 @@ const DROPBOX_CLIENT_ID = '6m7e5ri5udcbkp3';
 class DropboxCloudSyncAdapter {
   constructor(context) {
     this.context = context;
+    this.resetConfiguration = false;
     this.auth = new Dropbox.DropboxAuth({ clientId: DROPBOX_CLIENT_ID });
   }
 
   async load() {
+    this.resetConfiguration = false;
     this.token = await ipcSettings.get('dropboxToken', '');
     this.refreshToken = await ipcSettings.get('dropboxRefreshToken', '');
     this.linkStatus = await ipcSettings.get('dropboxLinkStatus', null);
   }
 
   isAvailable() {
-    return this.linkStatus === 'LINKED' && !this.context.resetConfiguration;
+    return this.linkStatus === 'LINKED' && !this.resetConfiguration;
   }
 
   async isConfigured() {
@@ -46,7 +48,7 @@ class DropboxCloudSyncAdapter {
   }
 
   reset() {
-    this.context.resetConfiguration = true;
+    this.resetConfiguration = true;
   }
 
   clearCredentials() {
@@ -57,6 +59,20 @@ class DropboxCloudSyncAdapter {
 
   getSettingsOverride() {
     return { cloudSyncProvider: 'dropbox' };
+  }
+
+  bindEvents(onReset) {
+    this.initAuthCallbacks();
+
+    $('#link-dropbox-account').bind('click', async () => {
+      await this.setupAuthentication();
+    });
+
+    $('#reset-dropbox-account-link').bind('click', () => {
+      this.reset();
+      this.updateLinkStatusLabel(true);
+      onReset();
+    });
   }
 
   updateLinkStatusLabel(resetLink=false) {
@@ -116,7 +132,7 @@ class DropboxCloudSyncAdapter {
         this.token = response.result.access_token;
         this.refreshToken = response.result.refresh_token;
         this.linkStatus = 'LINKED';
-        this.context.resetConfiguration = false;
+        this.resetConfiguration = false;
         this.updateLinkStatusLabel();
 
         await ipcSettings.set('dropboxToken', this.token);
@@ -144,7 +160,7 @@ class DropboxCloudSyncAdapter {
   }
 
   async save(providerUpdate) {
-    if (this.context.resetConfiguration) {
+    if (this.resetConfiguration) {
       this.clearCredentials();
 
       await ipcSettings.delete('lastCloudSyncResult');
@@ -154,7 +170,7 @@ class DropboxCloudSyncAdapter {
       await ipcSettings.set('firstCloudSyncDone', false);
     }
 
-    if (this.linkStatus === 'LINKED' || this.context.resetConfiguration) {
+    if (this.linkStatus === 'LINKED' || this.resetConfiguration) {
       await ipcSettings.set('dropboxToken', this.token);
       await ipcSettings.set('dropboxRefreshToken', this.refreshToken);
     }
@@ -171,7 +187,7 @@ class DropboxCloudSyncAdapter {
       await this.context.showSyncResultMessage();
     }
 
-    this.context.resetConfiguration = false;
+    this.resetConfiguration = false;
   }
 }
 

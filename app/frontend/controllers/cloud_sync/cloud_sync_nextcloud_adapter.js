@@ -19,6 +19,17 @@
 const { validateNextcloudConfig } = require('../../helpers/cloud_sync_config_helper.js');
 
 class NextcloudCloudSyncAdapter {
+  bindEvents(onCredentialsChanged) {
+    $('#nextcloud-url, #nextcloud-username, #nextcloud-password').bind('input', () => {
+      this.clearMessages();
+      onCredentialsChanged();
+    });
+
+    $('#test-nextcloud-connection').bind('click', async () => {
+      await this.testConnection();
+    });
+  }
+
   async load() {
     this.url = await ipcSettings.get('nextcloudUrl', '');
     this.username = await ipcSettings.get('nextcloudUsername', '');
