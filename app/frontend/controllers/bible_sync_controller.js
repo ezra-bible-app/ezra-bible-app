@@ -58,8 +58,10 @@ function status() {
     .addClass(running ? 'bible-sync-status-running' : 'bible-sync-status-stopped');
   $('#bible-sync-toggle-label').text(i18n.t(enabled ? 'bible-sync.turn-off' : 'bible-sync.turn-on'));
   $('#bible-sync-toggle')
-    .attr('aria-label', i18n.t('bible-sync.title'))
+    .attr('aria-label', i18n.t(enabled ? 'bible-sync.turn-off' : 'bible-sync.turn-on'))
     .attr('aria-checked', String(enabled));
+  const menuOption = document.getElementById('bibleSyncEnabledOption');
+  if (menuOption) menuOption.checked = enabled;
 }
 
 function refreshSpeakers() {
@@ -537,6 +539,55 @@ module.exports.init = async function() {
   if (startupStopError) showError(startupStopError);
 };
 
+module.exports.isEnabled = function() {
+  return enabled;
+};
+
+module.exports.setEnabled = async function(enable) {
+  if (saving || enabled === enable) return;
+  if (enable && !settings.user) {
+    showError(new Error(i18n.t('bible-sync.invalid-settings')));
+    status();
+    return;
+  }
+  saving = true;
+  $('#bible-sync-toggle').prop('disabled', true);
+  const configControls = $('#bible-sync-mode, #bible-sync-user, #bible-sync-passphrase, #bible-sync-new-book-tab, #bible-sync-show-navigation-message')
+    .prop('disabled', true);
+  try {
+    if (enable) {
+      enabled = true;
+      clearSpeakers(true);
+      await start();
+    } else {
+      const wasRunning = running;
+      enabled = false;
+      running = false;
+      status();
+      try {
+        await window.ipcBibleSync.stop();
+        clearSpeakers(true);
+      } catch (error) {
+        enabled = true;
+        running = wasRunning;
+        throw error;
+      }
+    }
+    status();
+  } catch (error) {
+    if (enable) {
+      enabled = false;
+      running = false;
+    }
+    status();
+    showError(error);
+  } finally {
+    saving = false;
+    $('#bible-sync-toggle').prop('disabled', false);
+    configControls.prop('disabled', false);
+  }
+};
+
 module.exports.showDialog = async function() {
   $('#bible-sync-mode').val(settings.mode);
   $('#bible-sync-user').val(settings.user);
@@ -617,34 +668,10 @@ module.exports.showDialog = async function() {
     $('#bible-sync-toggle').prop('disabled', true);
     try {
       await saveQueue;
-      if (!enabled) {
-        await save(true);
-        return;
-      }
-      await save(false);
-      saving = true;
-      const configControls = $('#bible-sync-mode, #bible-sync-user, #bible-sync-passphrase, #bible-sync-new-book-tab, #bible-sync-show-navigation-message')
-        .prop('disabled', true);
-      const wasRunning = running;
-      enabled = false;
-      running = false;
-      status();
-      try {
-        await window.ipcBibleSync.stop();
-        clearSpeakers(true);
-        status();
-      } catch (error) {
-        enabled = true;
-        running = wasRunning;
-        status();
-        showError(error);
-      } finally {
-        saving = false;
-        configControls.prop('disabled', false);
-      }
+      await module.exports.setEnabled(!enabled);
     } finally {
       toggling = false;
-      $('#bible-sync-toggle').prop('disabled', false);
+      $('#bible-sync-toggle').prop('disabled', saving);
     }
   });
   $('#bible-sync-box').dialog({
