@@ -117,30 +117,30 @@ class InfoPopup {
     const configFilePath = await ipcSettings.getConfigFilePath();
     const swordPath = await ipcNsi.getSwordPath();
 
-    const [rawSyncTime, rawDropboxDownloadTime, rawDropboxUploadTime] = await Promise.all([
-      ipcSettings.get('lastDropboxSyncTime', null),
-      ipcSettings.get('lastDropboxDownloadTime', null),
-      ipcSettings.get('lastDropboxUploadTime', null)
+    const [rawSyncTime, rawCloudDownloadTime, rawCloudUploadTime] = await Promise.all([
+      ipcSettings.get('lastCloudSyncTime', null),
+      ipcSettings.get('lastCloudDownloadTime', null),
+      ipcSettings.get('lastCloudUploadTime', null)
     ]);
 
-    let lastDropboxSyncTime = '--';
+    let lastCloudSyncTime = '--';
     if (rawSyncTime !== null && rawSyncTime !== "") {
-      lastDropboxSyncTime = this.getFormattedTimestamp(new Date(rawSyncTime));
+      lastCloudSyncTime = this.getFormattedTimestamp(new Date(rawSyncTime));
     }
 
-    let lastDropboxDownloadTime = '--';
-    if (rawDropboxDownloadTime !== null && rawDropboxDownloadTime !== '' && rawDropboxDownloadTime !== '--') {
-      lastDropboxDownloadTime = this.getFormattedTimestamp(new Date(rawDropboxDownloadTime));
+    let lastCloudDownloadTime = '--';
+    if (rawCloudDownloadTime !== null && rawCloudDownloadTime !== '' && rawCloudDownloadTime !== '--') {
+      lastCloudDownloadTime = this.getFormattedTimestamp(new Date(rawCloudDownloadTime));
     }
 
-    let lastDropboxUploadTime = '--';
-    if (rawDropboxUploadTime !== null && rawDropboxUploadTime !== '' && rawDropboxUploadTime !== '--') {
-      lastDropboxUploadTime = this.getFormattedTimestamp(new Date(rawDropboxUploadTime));
+    let lastCloudUploadTime = '--';
+    if (rawCloudUploadTime !== null && rawCloudUploadTime !== '' && rawCloudUploadTime !== '--') {
+      lastCloudUploadTime = this.getFormattedTimestamp(new Date(rawCloudUploadTime));
     }
 
-    let lastDropboxSyncResult = await ipcSettings.get('lastDropboxSyncResult', '--');
-    if (lastDropboxSyncResult == null) {
-      lastDropboxSyncResult = '--'
+    let lastCloudSyncResult = await ipcSettings.get('lastCloudSyncResult', '--');
+    if (lastCloudSyncResult == null) {
+      lastCloudSyncResult = '--'
     }
 
     const moduleDescription = await swordModuleHelper.getModuleDescription(currentModuleId);
@@ -220,10 +220,10 @@ class InfoPopup {
 
         <h2>${i18n.t("cloud-sync.cloud-sync-info")}</h2>
         <table>
-          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-sync-time")}:</td><td>${lastDropboxSyncTime}</td></tr>
-          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-sync-result")}:</td><td>${lastDropboxSyncResult}</td></tr>
-          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-download-time")}:</td><td>${lastDropboxDownloadTime}</td></tr>
-          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-upload-time")}:</td><td>${lastDropboxUploadTime}</td></tr>
+          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-sync-time")}:</td><td>${lastCloudSyncTime}</td></tr>
+          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-sync-result")}:</td><td>${lastCloudSyncResult}</td></tr>
+          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-download-time")}:</td><td>${lastCloudDownloadTime}</td></tr>
+          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-upload-time")}:</td><td>${lastCloudUploadTime}</td></tr>
         </table>
 
         <div id="info-popup-export">

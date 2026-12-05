@@ -33,10 +33,9 @@ const SWORD_MODULE_TYPE = {
   MAPS: 'Maps'
 };
 
-// The settings keys keep their original (Dropbox) names for compatibility with existing configurations.
-const USE_CUSTOM_MODULE_REPO_KEY = 'dropboxUseCustomModuleRepo';
-const CUSTOM_MODULE_REPO_KEY = 'dropboxCustomModuleRepo';
-const CUSTOM_MODULE_REPO_VALIDATED_KEY = 'dropboxCustomModuleRepoValidated';
+const USE_CUSTOM_MODULE_REPO_KEY = 'cloudSyncUseCustomModuleRepo';
+const CUSTOM_MODULE_REPO_KEY = 'cloudSyncCustomModuleRepo';
+const CUSTOM_MODULE_REPO_VALIDATED_KEY = 'cloudSyncCustomModuleRepoValidated';
 
 // Settings that the frontend may override when validating a repository before the configuration is saved
 const OVERRIDABLE_SETTINGS = ['cloudSyncProvider', 'nextcloudUrl', 'nextcloudUsername', 'nextcloudPassword'];

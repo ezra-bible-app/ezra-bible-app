@@ -1306,7 +1306,7 @@ main.content {
 #show-typeface-settings-button,
 #setup-cloud-sync-button,
 #show-module-update-button,
-#install-dropbox-zip-button {
+#install-cloud-zip-button {
   padding: 0.5em;
   display: block;
   width: 100%;

@@ -156,11 +156,11 @@ class IpcDbHandler {
   }
 
   resetDropboxConfig() {
-    this._config.set('lastDropboxSyncResult', '');
-    this._config.set('lastDropboxSyncTime', '');
-    this._config.set('lastDropboxDownloadTime', '');
-    this._config.set('lastDropboxUploadTime', '');
-    this._config.set('firstDropboxSyncDone', false);
+    this._config.set('lastCloudSyncResult', '');
+    this._config.set('lastCloudSyncTime', '');
+    this._config.set('lastCloudDownloadTime', '');
+    this._config.set('lastCloudUploadTime', '');
+    this._config.set('firstCloudSyncDone', false);
     this._config.set('dropboxToken', '');
     this._config.set('dropboxRefreshToken', '');
     this._config.set('dropboxLinkStatus', null);
@@ -188,7 +188,7 @@ class IpcDbHandler {
   }
 
   async syncDatabase(connectionType=undefined, notifyFrontend=false) {
-    let onlySyncOnWifi = this._config.get('dropboxOnlyWifi', false);
+    let onlySyncOnWifi = this._config.get('cloudSyncOnlyWifi', false);
 
     if (this.dbDir == null) {
       console.error('ERROR: dbDir is null! Cannot sync database');
@@ -220,7 +220,7 @@ class IpcDbHandler {
 
     console.log(`Synchronizing database with ${syncProvider.providerName}!`);
 
-    const firstSyncDone = this._config.get('firstDropboxSyncDone', false);
+    const firstSyncDone = this._config.get('firstCloudSyncDone', false);
     const databaseFilePath = this.getDatabaseFilePath();
     const remoteFilePath = `/ezra.sqlite`;
 
@@ -277,7 +277,7 @@ class IpcDbHandler {
 
       if (result == 1) {
         lastSyncResult = 'DOWNLOAD';
-        this._config.set('lastDropboxDownloadTime', new Date());
+        this._config.set('lastCloudDownloadTime', new Date());
 
         try {
           await dbHelper.initDatabase(this.dbDir);
@@ -294,7 +294,7 @@ class IpcDbHandler {
 
       } else if (result == 2) {
         lastSyncResult = 'UPLOAD';
-        this._config.set('lastDropboxUploadTime', new Date());
+        this._config.set('lastCloudUploadTime', new Date());
       } else if (result == 0) {
         lastSyncResult = 'NONE';
       } else if (result == -1) {
@@ -322,15 +322,15 @@ class IpcDbHandler {
       }
 
       if (result >= 0 && !firstSyncDone) {
-        this._config.set('firstDropboxSyncDone', true);
+        this._config.set('firstCloudSyncDone', true);
       }
     } else {
       console.warn(`${syncProvider.providerName} could not be authenticated!`);
       lastSyncResult = 'AUTH FAILED';
     }
 
-    this._config.set('lastDropboxSyncResult', lastSyncResult);
-    this._config.set('lastDropboxSyncTime', new Date());
+    this._config.set('lastCloudSyncResult', lastSyncResult);
+    this._config.set('lastCloudSyncTime', new Date());
 
     this._syncInProgress = false;
 
@@ -448,14 +448,14 @@ class IpcDbHandler {
       return;
     }
 
-    if (this._config.has('dropboxEnableBackgroundSync') &&
-        this._config.get('dropboxEnableBackgroundSync') == false) {
+    if (this._config.has('cloudSyncEnableBackgroundSync') &&
+        this._config.get('cloudSyncEnableBackgroundSync') == false) {
       
       return;
     }
 
-    if (this._config.has('dropboxSyncAfterChanges') &&
-        this._config.get('dropboxSyncAfterChanges') == false) {
+    if (this._config.has('cloudSyncAfterChanges') &&
+        this._config.get('cloudSyncAfterChanges') == false) {
       
       return;
     }

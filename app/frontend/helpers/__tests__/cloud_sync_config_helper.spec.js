@@ -26,10 +26,10 @@ const {
 const VALID = { url: 'https://cloud.example.org', username: 'alice', password: 'secret' };
 
 const SYNC_HISTORY_KEYS = [
-  'lastDropboxSyncResult',
-  'lastDropboxSyncTime',
-  'lastDropboxDownloadTime',
-  'lastDropboxUploadTime',
+  'lastCloudSyncResult',
+  'lastCloudSyncTime',
+  'lastCloudDownloadTime',
+  'lastCloudUploadTime',
   'nextcloudLastSyncEtag',
   'nextcloudLastSyncLocalHash',
 ];
@@ -94,7 +94,7 @@ describe('cloud_sync_config_helper', () => {
       syncAfterChanges: false,
     };
 
-    it('stores the selected provider and shared options under the existing keys', () => {
+    it('stores the selected provider and shared options under provider-neutral keys', () => {
       const { set } = buildCloudSyncSettingsUpdate(
         { cloudSyncProvider: 'nextcloud', nextcloudUrl: VALID.url, nextcloudUsername: VALID.username },
         baseForm
@@ -102,9 +102,9 @@ describe('cloud_sync_config_helper', () => {
 
       expect(set).toMatchObject({
         cloudSyncProvider: 'nextcloud',
-        dropboxOnlyWifi: true,
-        dropboxEnableBackgroundSync: true,
-        dropboxSyncAfterChanges: false,
+        cloudSyncOnlyWifi: true,
+        cloudSyncEnableBackgroundSync: true,
+        cloudSyncAfterChanges: false,
       });
     });
 
@@ -123,7 +123,7 @@ describe('cloud_sync_config_helper', () => {
       const { set, remove } = buildCloudSyncSettingsUpdate({ cloudSyncProvider: 'dropbox' }, baseForm);
 
       expect(remove).toEqual(expect.arrayContaining(SYNC_HISTORY_KEYS));
-      expect(set.firstDropboxSyncDone).toBe(false);
+      expect(set.firstCloudSyncDone).toBe(false);
     });
 
     it('removes Dropbox credentials when switching to Nextcloud', () => {
@@ -151,7 +151,7 @@ describe('cloud_sync_config_helper', () => {
       );
 
       expect(remove).toEqual(expect.arrayContaining(SYNC_HISTORY_KEYS));
-      expect(set.firstDropboxSyncDone).toBe(false);
+      expect(set.firstCloudSyncDone).toBe(false);
     });
 
     it('resets sync history when the Nextcloud username changes', () => {
@@ -169,8 +169,8 @@ describe('cloud_sync_config_helper', () => {
         { ...baseForm, nextcloud: { ...VALID, url: VALID.url + '/ ' } }
       );
 
-      expect(remove).not.toEqual(expect.arrayContaining(['lastDropboxSyncResult']));
-      expect(set).not.toHaveProperty('firstDropboxSyncDone');
+      expect(remove).not.toEqual(expect.arrayContaining(['lastCloudSyncResult']));
+      expect(set).not.toHaveProperty('firstCloudSyncDone');
     });
 
     it('keeps sync history when only the password changes', () => {
@@ -181,7 +181,7 @@ describe('cloud_sync_config_helper', () => {
 
       expect(set.nextcloudPassword).toBe('rotated');
       expect(remove).toEqual([]);
-      expect(set).not.toHaveProperty('firstDropboxSyncDone');
+      expect(set).not.toHaveProperty('firstCloudSyncDone');
     });
 
     it('keeps everything when re-saving Dropbox unchanged', () => {
@@ -191,18 +191,18 @@ describe('cloud_sync_config_helper', () => {
       );
 
       expect(remove).toEqual([]);
-      expect(set).not.toHaveProperty('firstDropboxSyncDone');
+      expect(set).not.toHaveProperty('firstCloudSyncDone');
       expect(set).not.toHaveProperty('nextcloudUrl');
     });
 
     it('leaves the (provider-agnostic) custom module repo settings untouched', () => {
       const { set, remove } = buildCloudSyncSettingsUpdate({ cloudSyncProvider: 'dropbox' }, baseForm);
 
-      expect(set).not.toHaveProperty('dropboxUseCustomModuleRepo');
-      expect(set).not.toHaveProperty('dropboxCustomModuleRepo');
-      expect(set).not.toHaveProperty('dropboxCustomModuleRepoValidated');
-      expect(remove).not.toContain('dropboxUseCustomModuleRepo');
-      expect(remove).not.toContain('dropboxCustomModuleRepo');
+      expect(set).not.toHaveProperty('cloudSyncUseCustomModuleRepo');
+      expect(set).not.toHaveProperty('cloudSyncCustomModuleRepo');
+      expect(set).not.toHaveProperty('cloudSyncCustomModuleRepoValidated');
+      expect(remove).not.toContain('cloudSyncUseCustomModuleRepo');
+      expect(remove).not.toContain('cloudSyncCustomModuleRepo');
     });
   });
 

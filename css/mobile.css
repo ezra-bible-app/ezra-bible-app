@@ -18,13 +18,13 @@
 
 /* Styles valid both for mobiles and tablets */
 @media screen and (max-width: 850px) {
-  .dropbox-zip-install-dialog #dropbox-zip-install-dialog {
+  .cloud-zip-install-dialog #cloud-zip-install-dialog {
     display: flex;
     flex-direction: column;
     height: 100%;
   }
 
-  .dropbox-zip-install-dialog #zip-file-list {
+  .cloud-zip-install-dialog #zip-file-list {
     flex: 1;
     max-height: unset !important;
     overflow-y: auto !important;

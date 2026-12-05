@@ -182,11 +182,11 @@ class CustomModuleRepoController {
       customModuleRepo = 'custom_module_repo';
     }
 
-    await ipcSettings.set('dropboxUseCustomModuleRepo', useCustomModuleRepo);
-    await ipcSettings.set('dropboxCustomModuleRepo', customModuleRepo);
+    await ipcSettings.set('cloudSyncUseCustomModuleRepo', useCustomModuleRepo);
+    await ipcSettings.set('cloudSyncCustomModuleRepo', customModuleRepo);
 
     const validated = useCustomModuleRepo && this.isValidated(customModuleRepo);
-    await ipcSettings.set('dropboxCustomModuleRepoValidated', validated);
+    await ipcSettings.set('cloudSyncCustomModuleRepoValidated', validated);
   }
 
   updateVisibility() {

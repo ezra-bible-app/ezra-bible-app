@@ -37,13 +37,12 @@ const CloudSyncSettingsService = require('./cloud_sync_settings_service.js');
 const CloudSyncStatusService = require('./cloud_sync_status_service.js');
 
 const DROPBOX_TOKEN_SETTINGS_KEY = 'dropboxToken';
-const DROPBOX_ONLY_WIFI_SETTINGS_KEY = 'dropboxOnlyWifi';
-const DROPBOX_ENABLE_BACKGROUND_SYNC_KEY = 'dropboxEnableBackgroundSync';
-const DROPBOX_SYNC_AFTER_CHANGES_KEY = 'dropboxSyncAfterChanges';
-// The custom module repo settings keys keep their original (Dropbox) names for compatibility with existing configurations
-const USE_CUSTOM_MODULE_REPO_SETTINGS_KEY = 'dropboxUseCustomModuleRepo';
-const CUSTOM_MODULE_REPO_SETTINGS_KEY = 'dropboxCustomModuleRepo';
-const DROPBOX_FIRST_SYNC_DONE_KEY = 'firstDropboxSyncDone';
+const CLOUD_SYNC_ONLY_WIFI_SETTINGS_KEY = 'cloudSyncOnlyWifi';
+const CLOUD_SYNC_ENABLE_BACKGROUND_SYNC_KEY = 'cloudSyncEnableBackgroundSync';
+const CLOUD_SYNC_AFTER_CHANGES_KEY = 'cloudSyncAfterChanges';
+const USE_CUSTOM_MODULE_REPO_SETTINGS_KEY = 'cloudSyncUseCustomModuleRepo';
+const CUSTOM_MODULE_REPO_SETTINGS_KEY = 'cloudSyncCustomModuleRepo';
+const CLOUD_SYNC_FIRST_SYNC_DONE_KEY = 'firstCloudSyncDone';
 const CLOUD_SYNC_PROVIDER_KEY = 'cloudSyncProvider';
 
 let cloudSyncInitDone = false;
@@ -212,12 +211,12 @@ module.exports.showSyncResultMessage = async function() {
 
 async function loadSharedCloudSyncSettings() {
   const settings = await settingsService.loadShared({
-    onlyWifi: DROPBOX_ONLY_WIFI_SETTINGS_KEY,
-    enableBackgroundSync: DROPBOX_ENABLE_BACKGROUND_SYNC_KEY,
+    onlyWifi: CLOUD_SYNC_ONLY_WIFI_SETTINGS_KEY,
+    enableBackgroundSync: CLOUD_SYNC_ENABLE_BACKGROUND_SYNC_KEY,
     useCustomModuleRepo: USE_CUSTOM_MODULE_REPO_SETTINGS_KEY,
     customModuleRepo: CUSTOM_MODULE_REPO_SETTINGS_KEY,
-    firstSyncDone: DROPBOX_FIRST_SYNC_DONE_KEY,
-    syncAfterChanges: DROPBOX_SYNC_AFTER_CHANGES_KEY
+    firstSyncDone: CLOUD_SYNC_FIRST_SYNC_DONE_KEY,
+    syncAfterChanges: CLOUD_SYNC_AFTER_CHANGES_KEY
   });
 
   cloudSyncOnlyWifi = settings.onlyWifi;
@@ -243,7 +242,7 @@ async function loadCloudSyncProviderState() {
 function populateCloudSyncDialog() {
   document.getElementById('only-sync-on-wifi').checked = cloudSyncOnlyWifi;
   document.getElementById('database-sync').checked = cloudSyncEnableBackgroundSync;
-  document.getElementById('sync-dropbox-after-changes').checked = cloudSyncAfterChanges;
+  document.getElementById('sync-cloud-after-changes').checked = cloudSyncAfterChanges;
   document.getElementById('use-custom-module-repo').checked = cloudSyncUseCustomModuleRepo;
   document.getElementById('custom-module-repo-folder').value = cloudSyncCustomModuleRepo;
 
@@ -395,7 +394,7 @@ function updateCloudSyncOptionsState() {
   const storageAvailable = isSelectedCloudStorageAvailable();
 
   // Shared sync options are available for Nextcloud, and for Dropbox once it is linked
-  ['database-sync', 'sync-dropbox-after-changes', 'only-sync-on-wifi'].forEach(id => {
+  ['database-sync', 'sync-cloud-after-changes', 'only-sync-on-wifi'].forEach(id => {
     setCheckboxEnabled(id, nextcloudSelected || isDropboxLinkedInDialog());
   });
 
@@ -537,7 +536,7 @@ async function handleNextcloudConfigurationSave() {
   cloudSyncNextcloudUrl = update.set.nextcloudUrl;
   cloudSyncNextcloudUsername = update.set.nextcloudUsername;
 
-  if (update.set.firstDropboxSyncDone === false) {
+  if (update.set.firstCloudSyncDone === false) {
     cloudSyncFirstSyncDone = false;
   }
 

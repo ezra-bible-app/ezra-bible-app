@@ -147,11 +147,11 @@ class DropboxCloudSyncAdapter {
     if (this.context.resetConfiguration) {
       this.clearCredentials();
 
-      await ipcSettings.delete('lastDropboxSyncResult');
-      await ipcSettings.delete('lastDropboxSyncTime');
-      await ipcSettings.delete('lastDropboxDownloadTime');
-      await ipcSettings.delete('lastDropboxUploadTime');
-      await ipcSettings.set('firstDropboxSyncDone', false);
+      await ipcSettings.delete('lastCloudSyncResult');
+      await ipcSettings.delete('lastCloudSyncTime');
+      await ipcSettings.delete('lastCloudDownloadTime');
+      await ipcSettings.delete('lastCloudUploadTime');
+      await ipcSettings.set('firstCloudSyncDone', false);
     }
 
     if (this.linkStatus === 'LINKED' || this.context.resetConfiguration) {
@@ -161,7 +161,7 @@ class DropboxCloudSyncAdapter {
 
     await ipcSettings.set('dropboxLinkStatus', this.linkStatus);
 
-    if (providerUpdate.set.firstDropboxSyncDone === false) {
+    if (providerUpdate.set.firstCloudSyncDone === false) {
       this.context.firstSyncDone = false;
     }
 
