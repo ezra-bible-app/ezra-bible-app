@@ -1226,6 +1226,64 @@ main.content {
   height: 12em;
 }
 
+#bible-sync-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75em;
+  margin: 0.8em 0;
+}
+
+#bible-sync-status.bible-sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0.45em 0.75em;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.9em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+#bible-sync-status.bible-sync-status::before {
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  content: '';
+}
+
+#bible-sync-status.bible-sync-status-running {
+  color: #155724;
+  background-color: #e8f5e9;
+  border-color: #a5d6a7;
+}
+
+#bible-sync-status.bible-sync-status-running::before {
+  background-color: #2e7d32;
+}
+
+#bible-sync-status.bible-sync-status-stopped {
+  color: #455a64;
+  background-color: #eceff1;
+  border-color: #b0bec5;
+}
+
+#bible-sync-status.bible-sync-status-stopped::before {
+  background-color: #607d8b;
+}
+
+#bible-sync-status.bible-sync-status-error {
+  color: #8b1e1e;
+  background-color: #ffebee;
+  border-color: #ef9a9a;
+}
+
+#bible-sync-status.bible-sync-status-error::before {
+  background-color: #c62828;
+}
+
 #show-translation-settings-button,
 #show-dict-settings-button,
 #show-commentary-settings-button,

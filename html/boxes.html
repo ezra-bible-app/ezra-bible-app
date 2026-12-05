@@ -25,7 +25,10 @@
 
 <div id="bible-sync-box" style="display: none;">
   <p i18n="bible-sync.description"></p>
-  <button id="bible-sync-toggle" type="button" class="fg-button ui-corner-all ui-state-default" aria-pressed="false"></button>
+  <div id="bible-sync-controls">
+    <button id="bible-sync-toggle" type="button" class="fg-button ui-corner-all ui-state-default" aria-pressed="false"></button>
+    <p id="bible-sync-status" class="bible-sync-status bible-sync-status-stopped" role="status"></p>
+  </div>
   <p i18n="bible-sync.startup-note"></p>
   <label for="bible-sync-mode" i18n="bible-sync.mode"></label>
   <select id="bible-sync-mode">
@@ -44,7 +47,6 @@
     </select></p>
   <p i18n="bible-sync.existing-book-tab"></p>
   <p i18n="bible-sync.privacy"></p>
-  <p id="bible-sync-status" role="status"></p>
   <h4 i18n="bible-sync.speakers"></h4>
   <div id="bible-sync-speakers"></div>
 </div>

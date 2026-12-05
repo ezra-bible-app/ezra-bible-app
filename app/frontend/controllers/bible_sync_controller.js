@@ -39,7 +39,9 @@ let navigationQueue = Promise.resolve();
 
 function showError(error) {
   console.error('BibleSync:', error);
-  $('#bible-sync-status').text(i18n.t('bible-sync.error', { error: error.message }));
+  $('#bible-sync-status').text(i18n.t('bible-sync.error', { error: error.message }))
+    .removeClass('bible-sync-status-running bible-sync-status-stopped')
+    .addClass('bible-sync-status-error');
   iziToast.error({
     title: i18n.t('bible-sync.title'),
     message: $('<div>').text(error.message).html(),
@@ -48,7 +50,9 @@ function showError(error) {
 }
 
 function status() {
-  $('#bible-sync-status').text(i18n.t(running ? 'bible-sync.running' : 'bible-sync.stopped'));
+  $('#bible-sync-status').text(i18n.t(running ? 'bible-sync.running' : 'bible-sync.stopped'))
+    .removeClass('bible-sync-status-running bible-sync-status-stopped bible-sync-status-error')
+    .addClass(running ? 'bible-sync-status-running' : 'bible-sync-status-stopped');
   $('#bible-sync-toggle').text(i18n.t(enabled ? 'bible-sync.turn-off' : 'bible-sync.turn-on'))
     .attr('aria-pressed', String(enabled));
 }
