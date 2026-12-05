@@ -19,6 +19,12 @@ describe('Setup cloud sync UI markup', () => {
       expect(button).not.toBeNull();
       expect(button.getAttribute('i18n')).toBe('cloud-sync.setup-cloud-sync');
     });
+
+    it('labels the zip install button provider-agnostically', () => {
+      const button = body.querySelector('#install-cloud-zip-button');
+      expect(button).not.toBeNull();
+      expect(button.getAttribute('i18n')).toBe('cloud-sync.install-from-zip');
+    });
   });
 
   describe('cloud sync dialog', () => {
@@ -35,7 +41,6 @@ describe('Setup cloud sync UI markup', () => {
       expect(section).not.toBeNull();
       expect(section.querySelector('#link-dropbox-account')).not.toBeNull();
       expect(section.querySelector('#reset-dropbox-account-link')).not.toBeNull();
-      expect(section.querySelector('#use-custom-module-repo')).not.toBeNull();
     });
 
     it('has a Nextcloud section with url, username, password and a test button', () => {
@@ -54,8 +59,9 @@ describe('Setup cloud sync UI markup', () => {
       expect(pw.getAttribute('autocomplete')).toBe('off');
     });
 
-    it('keeps the shared sync options outside the provider sections', () => {
-      ['database-sync', 'sync-dropbox-after-changes', 'only-sync-on-wifi'].forEach((id) => {
+    it('keeps the shared sync options and the custom module repo outside the provider sections', () => {
+      ['database-sync', 'sync-dropbox-after-changes', 'only-sync-on-wifi',
+       'use-custom-module-repo', 'custom-module-repo-folder', 'validate-custom-repo-button'].forEach((id) => {
         const el = body.querySelector(`#cloud-sync-box #${id}`);
         expect(el).not.toBeNull();
         expect(el.closest('#dropbox-cloud-sync-settings')).toBeNull();

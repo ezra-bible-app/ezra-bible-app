@@ -100,6 +100,30 @@ class DropboxSync extends RemoteFileSync {
     };
   }
 
+  async listFolderEntries(folderPath) {
+    // The Dropbox API addresses the root folder with an empty string
+    const dropboxPath = (folderPath === '/') ? '' : folderPath;
+    let result;
+
+    try {
+      result = await this.listFolder(dropboxPath);
+    } catch (e) {
+      if (isNotFoundError(e)) {
+        e.notFound = true;
+      }
+      throw e;
+    }
+
+    return result.entries
+      .filter(entry => entry['.tag'] === 'file' || entry['.tag'] === 'folder')
+      .map(entry => ({
+        name: entry.name,
+        path: entry.path_display,
+        isFolder: entry['.tag'] === 'folder',
+        size: entry.size || 0
+      }));
+  }
+
   async testAuthentication() {
     await this.getFolders();
   }

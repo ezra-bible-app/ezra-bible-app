@@ -38,9 +38,10 @@ const DROPBOX_LINK_STATUS_SETTINGS_KEY = 'dropboxLinkStatus';
 const DROPBOX_ONLY_WIFI_SETTINGS_KEY = 'dropboxOnlyWifi';
 const DROPBOX_ENABLE_BACKGROUND_SYNC_KEY = 'dropboxEnableBackgroundSync';
 const DROPBOX_SYNC_AFTER_CHANGES_KEY = 'dropboxSyncAfterChanges';
-const DROPBOX_USE_CUSTOM_MODULE_REPO_SETTINGS_KEY = 'dropboxUseCustomModuleRepo';
-const DROPBOX_CUSTOM_MODULE_REPO_SETTINGS_KEY = 'dropboxCustomModuleRepo';
-const DROPBOX_CUSTOM_MODULE_REPO_VALIDATED_SETTINGS_KEY = 'dropboxCustomModuleRepoValidated';
+// The custom module repo settings keys keep their original (Dropbox) names for compatibility with existing configurations
+const USE_CUSTOM_MODULE_REPO_SETTINGS_KEY = 'dropboxUseCustomModuleRepo';
+const CUSTOM_MODULE_REPO_SETTINGS_KEY = 'dropboxCustomModuleRepo';
+const CUSTOM_MODULE_REPO_VALIDATED_SETTINGS_KEY = 'dropboxCustomModuleRepoValidated';
 const DROPBOX_LAST_SYNC_RESULT_KEY = 'lastDropboxSyncResult';
 const DROPBOX_LAST_SYNC_TIME_KEY = 'lastDropboxSyncTime';
 const DROPBOX_FIRST_SYNC_DONE_KEY = 'firstDropboxSyncDone';
@@ -68,7 +69,7 @@ let cloudSyncNextcloudUrl = '';
 let cloudSyncNextcloudUsername = '';
 
 let resetDropboxConfiguration = false;
-let lastValidatedRepoPath = null;
+let lastValidationKey = null;
 let lastValidationResult = null;
 let validationDebounceTimer = null;
 
@@ -163,14 +164,32 @@ module.exports.getActiveCloudSyncProvider = async function() {
   return resolveCloudSyncProvider(cloudSyncProvider, dropboxToken);
 };
 
-module.exports.isDropboxLinked = async function() {
+/**
+ * Returns true if the active cloud sync provider is fully configured (Dropbox linked / Nextcloud credentials set).
+ */
+module.exports.isCloudStorageConfigured = async function() {
   const provider = await module.exports.getActiveCloudSyncProvider();
-  if (provider !== 'dropbox') {
-    return false;
+
+  if (provider === 'dropbox') {
+    const linkStatus = await ipcSettings.get(DROPBOX_LINK_STATUS_SETTINGS_KEY, null);
+    return linkStatus === 'LINKED';
   }
 
-  const linkStatus = await ipcSettings.get(DROPBOX_LINK_STATUS_SETTINGS_KEY, null);
-  return linkStatus === 'LINKED';
+  if (provider === 'nextcloud') {
+    const url = await ipcSettings.get(NEXTCLOUD_URL_KEY, '');
+    const username = await ipcSettings.get(NEXTCLOUD_USERNAME_KEY, '');
+    const password = await ipcSettings.get(NEXTCLOUD_PASSWORD_KEY, '');
+    return !!url && !!username && !!password;
+  }
+
+  return false;
+};
+
+/**
+ * Returns the display name of the active cloud sync provider ('Dropbox' / 'Nextcloud').
+ */
+module.exports.getActiveProviderDisplayName = async function() {
+  return getProviderDisplayName(await module.exports.getActiveCloudSyncProvider());
 };
 
 function getProviderDisplayName(provider) {
@@ -255,8 +274,8 @@ async function initCloudSync() {
   cloudSyncDropboxLinkStatus = await ipcSettings.get(DROPBOX_LINK_STATUS_SETTINGS_KEY, null);
   cloudSyncOnlyWifi = await ipcSettings.get(DROPBOX_ONLY_WIFI_SETTINGS_KEY, false);
   cloudSyncEnableBackgroundSync = await ipcSettings.get(DROPBOX_ENABLE_BACKGROUND_SYNC_KEY, true);
-  cloudSyncUseCustomModuleRepo = await ipcSettings.get(DROPBOX_USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, false);
-  cloudSyncCustomModuleRepo = await ipcSettings.get(DROPBOX_CUSTOM_MODULE_REPO_SETTINGS_KEY, "custom_module_repo");
+  cloudSyncUseCustomModuleRepo = await ipcSettings.get(USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, false);
+  cloudSyncCustomModuleRepo = await ipcSettings.get(CUSTOM_MODULE_REPO_SETTINGS_KEY, "custom_module_repo");
   cloudSyncFirstSyncDone = await ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false);
   cloudSyncAfterChanges = await ipcSettings.get(DROPBOX_SYNC_AFTER_CHANGES_KEY, false);
   activeCloudSyncProvider = await module.exports.getActiveCloudSyncProvider();
@@ -326,17 +345,18 @@ async function initCloudSync() {
     updateCloudSyncOptionsState();
     
     // Clear validation state
-    lastValidatedRepoPath = null;
-    lastValidationResult = null;
-    clearTimeout(validationDebounceTimer);
+    resetCustomRepoValidation();
   });
 
   $('input[name="cloud-sync-provider"]').bind('change', () => {
     updateCloudSyncProviderVisibility();
+    revalidateCustomModuleRepo();
   });
 
   $('#nextcloud-url, #nextcloud-username, #nextcloud-password').bind('input', () => {
     clearNextcloudMessages();
+    updateCloudSyncOptionsState();
+    scheduleCustomRepoValidation();
   });
 
   $('#test-nextcloud-connection').bind('click', async () => {
@@ -348,50 +368,24 @@ async function initCloudSync() {
   });
 
   $('#custom-module-repo-folder').bind('input', () => {
-    // Clear validation cache when path changes
-    lastValidatedRepoPath = null;
-    lastValidationResult = null;
-    hideValidationStatus();
-    
-    // Debounced validation on input
-    clearTimeout(validationDebounceTimer);
-    
-    const useCustomModuleRepo = document.getElementById('use-custom-module-repo').checked;
-    const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
-    
-    // Don't validate if Dropbox link is being reset
-    if (!resetDropboxConfiguration && useCustomModuleRepo && cloudSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
-      validationDebounceTimer = setTimeout(async () => {
-        await validateRepoPath(customModuleRepo);
-      }, 1000);
-    }
+    scheduleCustomRepoValidation();
   });
 
   $('#custom-module-repo-folder').bind('blur', async () => {
-    // Clear any pending debounced validation
+    // Clear any pending debounced validation and validate immediately
     clearTimeout(validationDebounceTimer);
-    
-    // Validate immediately on blur
-    const useCustomModuleRepo = document.getElementById('use-custom-module-repo').checked;
-    const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
-    
-    // Don't validate if Dropbox link is being reset
-    if (!resetDropboxConfiguration && useCustomModuleRepo && cloudSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
-      await validateRepoPath(customModuleRepo);
+
+    if (shouldValidateCustomModuleRepo()) {
+      await validateRepoPath(document.getElementById('custom-module-repo-folder').value);
     }
   });
 
   $('#validate-custom-repo-button').bind('click', async () => {
-    // Clear any pending debounced validation
+    // Clear any pending debounced validation and validate immediately
     clearTimeout(validationDebounceTimer);
-    
-    // Trigger validation immediately
-    const useCustomModuleRepo = document.getElementById('use-custom-module-repo').checked;
-    const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
-    
-    // Don't validate if Dropbox link is being reset
-    if (!resetDropboxConfiguration && useCustomModuleRepo && cloudSyncDropboxLinkStatus == 'LINKED' && customModuleRepo && customModuleRepo.trim() !== '') {
-      await validateRepoPath(customModuleRepo);
+
+    if (shouldValidateCustomModuleRepo()) {
+      await validateRepoPath(document.getElementById('custom-module-repo-folder').value);
     }
   });
 
@@ -418,41 +412,127 @@ function setCheckboxEnabled(id, enabled) {
   }
 }
 
+function isDropboxLinkedInDialog() {
+  return cloudSyncDropboxLinkStatus == 'LINKED' && !resetDropboxConfiguration;
+}
+
+/**
+ * Whether the cloud storage of the provider selected in the dialog can be accessed
+ * (Dropbox linked / Nextcloud form filled in).
+ */
+function isSelectedCloudStorageAvailable() {
+  if (getSelectedCloudSyncProvider() === 'nextcloud') {
+    return validateNextcloudConfig(getNextcloudFormValues()).valid;
+  }
+
+  return isDropboxLinkedInDialog();
+}
+
 function updateCloudSyncOptionsState() {
-  const isLinked = cloudSyncDropboxLinkStatus == 'LINKED' && !resetDropboxConfiguration;
   const nextcloudSelected = getSelectedCloudSyncProvider() === 'nextcloud';
+  const storageAvailable = isSelectedCloudStorageAvailable();
 
   // Shared sync options are available for Nextcloud, and for Dropbox once it is linked
   ['database-sync', 'sync-dropbox-after-changes', 'only-sync-on-wifi'].forEach(id => {
-    setCheckboxEnabled(id, nextcloudSelected || isLinked);
+    setCheckboxEnabled(id, nextcloudSelected || isDropboxLinkedInDialog());
   });
 
-  // The custom module repo is Dropbox-only
-  setCheckboxEnabled('use-custom-module-repo', isLinked);
-  
+  // The custom module repo requires access to the cloud storage
+  setCheckboxEnabled('use-custom-module-repo', storageAvailable);
+
   // Handle custom module repo specific elements
   const customRepoFolder = document.getElementById('custom-module-repo-folder');
   const validateButton = document.getElementById('validate-custom-repo-button');
-  
+
   if (customRepoFolder) {
-    customRepoFolder.disabled = !isLinked;
+    customRepoFolder.disabled = !storageAvailable;
   }
-  
+
   if (validateButton) {
-    validateButton.disabled = !isLinked;
-    if (!isLinked) {
+    validateButton.disabled = !storageAvailable;
+    if (!storageAvailable) {
       validateButton.classList.add('ui-state-disabled');
     } else {
       validateButton.classList.remove('ui-state-disabled');
     }
   }
-  
-  // If Dropbox is not linked, uncheck the custom module repo checkbox and hide settings
+
+  // If the cloud storage is not available, uncheck the custom module repo checkbox and hide settings
   const useCustomModuleRepoCheckbox = document.getElementById('use-custom-module-repo');
-  if (useCustomModuleRepoCheckbox && !isLinked && useCustomModuleRepoCheckbox.checked) {
+  if (useCustomModuleRepoCheckbox && !storageAvailable && useCustomModuleRepoCheckbox.checked) {
     useCustomModuleRepoCheckbox.checked = false;
     updateCustomModuleRepoVisibility();
   }
+}
+
+function shouldValidateCustomModuleRepo() {
+  const useCustomModuleRepo = document.getElementById('use-custom-module-repo').checked;
+  const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
+
+  return useCustomModuleRepo &&
+         isSelectedCloudStorageAvailable() &&
+         customModuleRepo && customModuleRepo.trim() !== '';
+}
+
+function resetCustomRepoValidation() {
+  clearTimeout(validationDebounceTimer);
+  lastValidationKey = null;
+  lastValidationResult = null;
+
+  if (document.getElementById('use-custom-module-repo').checked) {
+    hideValidationStatus();
+  }
+}
+
+/**
+ * Clear the validation cache and validate again after a short delay (used while the user is typing).
+ */
+function scheduleCustomRepoValidation() {
+  resetCustomRepoValidation();
+
+  if (shouldValidateCustomModuleRepo()) {
+    validationDebounceTimer = setTimeout(async () => {
+      await validateRepoPath(document.getElementById('custom-module-repo-folder').value);
+    }, 1000);
+  }
+}
+
+/**
+ * Validate the custom module repo again (e.g. after the provider has been changed in the dialog).
+ */
+async function revalidateCustomModuleRepo() {
+  resetCustomRepoValidation();
+
+  if (shouldValidateCustomModuleRepo()) {
+    await validateRepoPath(document.getElementById('custom-module-repo-folder').value);
+  }
+}
+
+/**
+ * The (unsaved) provider settings of the dialog, which are used for validating the custom module repo.
+ */
+function getCloudStorageSettingsOverride() {
+  const provider = getSelectedCloudSyncProvider();
+  const override = { cloudSyncProvider: provider };
+
+  if (provider === 'nextcloud') {
+    const values = getNextcloudFormValues();
+    override.nextcloudUrl = values.url.trim();
+    override.nextcloudUsername = values.username.trim();
+    override.nextcloudPassword = values.password;
+  }
+
+  return override;
+}
+
+function getValidationKey(customModuleRepo, settingsOverride) {
+  return JSON.stringify({ customModuleRepo, ...settingsOverride });
+}
+
+function isCustomModuleRepoValidated(customModuleRepo) {
+  return lastValidationResult !== null &&
+         lastValidationResult.valid &&
+         lastValidationKey === getValidationKey(customModuleRepo, getCloudStorageSettingsOverride());
 }
 
 function getSelectedCloudSyncProvider() {
@@ -473,11 +553,6 @@ function updateCloudSyncProviderVisibility() {
   const provider = getSelectedCloudSyncProvider();
   document.getElementById('dropbox-cloud-sync-settings').style.display = provider === 'dropbox' ? 'flex' : 'none';
   document.getElementById('nextcloud-cloud-sync-settings').style.display = provider === 'nextcloud' ? 'flex' : 'none';
-
-  // The save button may have been disabled by the (Dropbox-only) custom repo validation
-  if (provider === 'nextcloud') {
-    setSaveButtonEnabled(true);
-  }
 
   updateCloudSyncOptionsState();
 }
@@ -599,7 +674,7 @@ function showValidationSuccess() {
   const statusDiv = document.getElementById('custom-repo-validation-status');
   const messageSpan = document.getElementById('custom-repo-validation-message');
   
-  messageSpan.textContent = '✓ ' + i18n.t('dropbox.repo-validation-success');
+  messageSpan.textContent = '✓ ' + i18n.t('cloud-sync.repo-validation-success');
   messageSpan.style.color = 'green';
   statusDiv.style.visibility = 'visible';
   
@@ -611,7 +686,8 @@ function showValidationError(errorKey, errorParams = {}) {
   const statusDiv = document.getElementById('custom-repo-validation-status');
   const messageSpan = document.getElementById('custom-repo-validation-message');
   
-  const errorMessage = i18n.t(errorKey, errorParams);
+  const provider = getProviderDisplayName(getSelectedCloudSyncProvider());
+  const errorMessage = i18n.t(errorKey, { provider, ...errorParams });
   messageSpan.textContent = '✗ ' + errorMessage;
   messageSpan.style.color = 'red';
   statusDiv.style.visibility = 'visible';
@@ -629,8 +705,11 @@ function hideValidationStatus() {
 }
 
 async function validateRepoPath(customModuleRepo) {
+  const settingsOverride = getCloudStorageSettingsOverride();
+  const validationKey = getValidationKey(customModuleRepo, settingsOverride);
+
   // Check cache first
-  if (lastValidatedRepoPath === customModuleRepo && lastValidationResult !== null) {
+  if (lastValidationKey === validationKey && lastValidationResult !== null) {
     // Use cached result
     if (lastValidationResult.valid) {
       showValidationSuccess();
@@ -643,7 +722,7 @@ async function validateRepoPath(customModuleRepo) {
   showValidationLoading();
   
   try {
-    const validationResult = await ipcNsi.validateCustomModuleRepo(customModuleRepo);
+    const validationResult = await ipcNsi.validateCustomModuleRepo(customModuleRepo, settingsOverride);
     
     hideValidationLoading();
     
@@ -654,18 +733,18 @@ async function validateRepoPath(customModuleRepo) {
     }
     
     // Cache the validation result
-    lastValidatedRepoPath = customModuleRepo;
+    lastValidationKey = validationKey;
     lastValidationResult = validationResult;
     
     return validationResult;
     
   } catch (error) {
     hideValidationLoading();
-    const errorResult = { valid: false, errorKey: 'dropbox.repo-validation-error-unknown', errorParams: { error: error.message } };
+    const errorResult = { valid: false, errorKey: 'cloud-sync.repo-validation-error-unknown', errorParams: { error: error.message } };
     showValidationError(errorResult.errorKey, errorResult.errorParams);
     
     // Cache the error result
-    lastValidatedRepoPath = customModuleRepo;
+    lastValidationKey = validationKey;
     lastValidationResult = errorResult;
     
     return errorResult;
@@ -708,7 +787,45 @@ function getSharedSyncOptions() {
   };
 }
 
+/**
+ * Validates the custom module repo (if enabled) before saving.
+ * @returns {Promise<boolean>} false if the custom module repo is enabled but invalid
+ */
+async function validateCustomModuleRepoBeforeSave() {
+  const useCustomModuleRepo = document.getElementById('use-custom-module-repo').checked;
+
+  if (useCustomModuleRepo && isSelectedCloudStorageAvailable()) {
+    const validationResult = await validateRepoPath(document.getElementById('custom-module-repo-folder').value);
+    return validationResult.valid;
+  }
+
+  return true;
+}
+
+async function saveCustomModuleRepoSettings() {
+  const useCustomModuleRepo = document.getElementById('use-custom-module-repo').checked && isSelectedCloudStorageAvailable();
+  let customModuleRepo = document.getElementById('custom-module-repo-folder').value;
+
+  if (!customModuleRepo) {
+    customModuleRepo = "custom_module_repo";
+  }
+
+  cloudSyncUseCustomModuleRepo = useCustomModuleRepo;
+  cloudSyncCustomModuleRepo = customModuleRepo;
+
+  await ipcSettings.set(USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, cloudSyncUseCustomModuleRepo);
+  await ipcSettings.set(CUSTOM_MODULE_REPO_SETTINGS_KEY, cloudSyncCustomModuleRepo);
+
+  // Only mark as validated if custom repo is enabled and validation passed for the saved provider settings
+  const validated = cloudSyncUseCustomModuleRepo && isCustomModuleRepoValidated(customModuleRepo);
+  await ipcSettings.set(CUSTOM_MODULE_REPO_VALIDATED_SETTINGS_KEY, validated);
+}
+
 async function handleCloudSyncConfigurationSave() {
+  if (!(await validateCustomModuleRepoBeforeSave())) {
+    return; // Don't close dialog, validation failed
+  }
+
   if (getSelectedCloudSyncProvider() === 'nextcloud') {
     await handleNextcloudConfigurationSave();
   } else {
@@ -732,6 +849,7 @@ async function handleNextcloudConfigurationSave() {
   $('#cloud-sync-box').dialog("close");
 
   await applySettingsUpdate(update);
+  await saveCustomModuleRepoSettings();
 
   cloudSyncOnlyWifi = shared.onlyWifi;
   cloudSyncEnableBackgroundSync = shared.enableBackgroundSync;
@@ -751,19 +869,6 @@ async function handleNextcloudConfigurationSave() {
 }
 
 async function handleDropboxConfigurationSave() {
-  const useCustomModuleRepo = document.getElementById('use-custom-module-repo').checked;
-  const customModuleRepo = document.getElementById('custom-module-repo-folder').value;
-
-  // Validate custom module repo if enabled and not resetting Dropbox
-  if (!resetDropboxConfiguration && useCustomModuleRepo && cloudSyncDropboxLinkStatus == 'LINKED') {
-    const validationResult = await validateRepoPath(customModuleRepo);
-    
-    if (!validationResult.valid) {
-      return; // Don't close dialog, validation failed
-    }
-  }
-
-  // Validation passed or not required, proceed with save
   $('#cloud-sync-box').dialog("close");
 
   // Handle a switch from another provider (removes its credentials and resets the sync history)
@@ -776,12 +881,6 @@ async function handleDropboxConfigurationSave() {
     cloudSyncFirstSyncDone = false;
   }
 
-  cloudSyncUseCustomModuleRepo = useCustomModuleRepo;
-  cloudSyncCustomModuleRepo = customModuleRepo;
-
-  if (!cloudSyncCustomModuleRepo) {
-    cloudSyncCustomModuleRepo = "custom_module_repo";
-  }
   cloudSyncOnlyWifi = shared.onlyWifi;
   cloudSyncEnableBackgroundSync = shared.enableBackgroundSync;
   cloudSyncAfterChanges = shared.syncAfterChanges;
@@ -790,9 +889,6 @@ async function handleDropboxConfigurationSave() {
     cloudSyncDropboxToken = null;
     cloudSyncDropboxRefreshToken = null;
     cloudSyncDropboxLinkStatus = null;
-    
-    // Disable custom module repo when Dropbox link is reset
-    cloudSyncUseCustomModuleRepo = false;
 
     await ipcSettings.delete(DROPBOX_LAST_SYNC_RESULT_KEY);
     await ipcSettings.delete(DROPBOX_LAST_SYNC_TIME_KEY);
@@ -808,15 +904,9 @@ async function handleDropboxConfigurationSave() {
   }
 
   await ipcSettings.set(DROPBOX_LINK_STATUS_SETTINGS_KEY, cloudSyncDropboxLinkStatus);
-  await ipcSettings.set(DROPBOX_USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, cloudSyncUseCustomModuleRepo);
-  await ipcSettings.set(DROPBOX_CUSTOM_MODULE_REPO_SETTINGS_KEY, cloudSyncCustomModuleRepo);
-  
-  // Only mark as validated if custom repo is enabled and validation passed
-  if (cloudSyncUseCustomModuleRepo && lastValidationResult && lastValidationResult.valid) {
-    await ipcSettings.set(DROPBOX_CUSTOM_MODULE_REPO_VALIDATED_SETTINGS_KEY, true);
-  } else {
-    await ipcSettings.set(DROPBOX_CUSTOM_MODULE_REPO_VALIDATED_SETTINGS_KEY, false);
-  }
+
+  // The custom module repo is disabled when the Dropbox link is reset (see isSelectedCloudStorageAvailable)
+  await saveCustomModuleRepoSettings();
 
   if (cloudSyncDropboxLinkStatus == 'LINKED' && !cloudSyncFirstSyncDone) {
     await ipcDb.syncCloudStorage();

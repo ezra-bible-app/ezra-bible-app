@@ -215,6 +215,62 @@ class NextcloudSync extends RemoteFileSync {
     }
   }
 
+  async listFolderEntries(remotePath) {
+    const requestedPath = '/' + remotePath.split('/').filter(s => s.length > 0).join('/');
+    const folderUrl = this.resolveRemoteUrl(remotePath).replace(/\/*$/, '/');
+    let xml;
+
+    try {
+      const response = await this._request('PROPFIND', folderUrl, {
+        headers: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
+        body: PROPFIND_BODY
+      });
+      xml = await response.text();
+    } catch (e) {
+      if (e.status === 404) {
+        e.notFound = true;
+      }
+      throw e;
+    }
+
+    // Entry paths are returned relative to the app folder, like the paths accepted by downloadFile()
+    const basePath = decodeURIComponent(new URL(this.resolveRemoteUrl('')).pathname).replace(/\/+$/, '');
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    const responses = doc.getElementsByTagNameNS(DAV_NS, 'response');
+    const entries = [];
+
+    for (let i = 0; i < responses.length; i++) {
+      const response = responses[i];
+      const hrefNodes = response.getElementsByTagNameNS(DAV_NS, 'href');
+      if (hrefNodes.length === 0) {
+        continue;
+      }
+
+      const hrefPath = decodeURIComponent(new URL(hrefNodes[0].textContent.trim(), this.davRoot).pathname).replace(/\/+$/, '');
+      if (!hrefPath.startsWith(basePath + '/')) {
+        continue;
+      }
+
+      const entryPath = hrefPath.substring(basePath.length);
+      if (entryPath === requestedPath) {
+        // The requested folder itself
+        continue;
+      }
+
+      const sizeNodes = response.getElementsByTagNameNS(DAV_NS, 'getcontentlength');
+      const size = sizeNodes.length > 0 ? parseInt(sizeNodes[0].textContent, 10) : 0;
+
+      entries.push({
+        name: entryPath.substring(entryPath.lastIndexOf('/') + 1),
+        path: entryPath,
+        isFolder: response.getElementsByTagNameNS(DAV_NS, 'collection').length > 0,
+        size: isNaN(size) ? 0 : size
+      });
+    }
+
+    return entries;
+  }
+
   async getRemoteFileInfo(remotePath) {
     try {
       const xml = await this._propfind(this.resolveRemoteUrl(remotePath));
