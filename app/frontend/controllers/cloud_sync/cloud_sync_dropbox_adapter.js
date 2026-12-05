@@ -20,7 +20,7 @@ const Dropbox = require('dropbox');
 
 const DROPBOX_CLIENT_ID = '6m7e5ri5udcbkp3';
 
-class DropboxCloudSyncAdapter {
+class CloudSyncDropboxAdapter {
   constructor(context) {
     this.context = context;
     this.resetConfiguration = false;
@@ -36,6 +36,10 @@ class DropboxCloudSyncAdapter {
 
   isAvailable() {
     return this.linkStatus === 'LINKED' && !this.resetConfiguration;
+  }
+
+  canEditSyncOptions() {
+    return this.isAvailable();
   }
 
   async isConfigured() {
@@ -59,6 +63,18 @@ class DropboxCloudSyncAdapter {
 
   getSettingsOverride() {
     return { cloudSyncProvider: 'dropbox' };
+  }
+
+  getSaveFormData() {
+    return {};
+  }
+
+  validate() {
+    return { valid: true };
+  }
+
+  onDeactivate() {
+    this.clearCredentials();
   }
 
   bindEvents(onReset) {
@@ -180,7 +196,9 @@ class DropboxCloudSyncAdapter {
     if (providerUpdate.set.firstCloudSyncDone === false) {
       this.context.firstSyncDone = false;
     }
+  }
 
+  async syncAfterSave() {
     if (this.linkStatus === 'LINKED' && !this.context.firstSyncDone) {
       await ipcDb.syncCloudStorage();
       await this.context.eventController.publishAsync('on-db-refresh');
@@ -191,4 +209,4 @@ class DropboxCloudSyncAdapter {
   }
 }
 
-module.exports = DropboxCloudSyncAdapter;
+module.exports = CloudSyncDropboxAdapter;

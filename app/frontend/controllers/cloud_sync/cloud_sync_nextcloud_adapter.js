@@ -18,7 +18,7 @@
 
 const { validateNextcloudConfig } = require('../../helpers/cloud_sync_config_helper.js');
 
-class NextcloudCloudSyncAdapter {
+class CloudSyncNextcloudAdapter {
   bindEvents(onCredentialsChanged) {
     $('#nextcloud-url, #nextcloud-username, #nextcloud-password').bind('input', () => {
       this.clearMessages();
@@ -54,6 +54,10 @@ class NextcloudCloudSyncAdapter {
     return validateNextcloudConfig(this.getFormValues()).valid;
   }
 
+  canEditSyncOptions() {
+    return true;
+  }
+
   async isConfigured() {
     const [url, username, password] = await Promise.all([
       ipcSettings.get('nextcloudUrl', ''),
@@ -75,6 +79,10 @@ class NextcloudCloudSyncAdapter {
       nextcloudUsername: values.username.trim(),
       nextcloudPassword: values.password
     };
+  }
+
+  getSaveFormData() {
+    return { nextcloud: this.getFormValues() };
   }
 
   clearMessages() {
@@ -165,6 +173,10 @@ class NextcloudCloudSyncAdapter {
     this.username = update.set.nextcloudUsername;
     this.password = values.password;
   }
+
+  async syncAfterSave(runFirstSyncIfNeeded) {
+    await runFirstSyncIfNeeded();
+  }
 }
 
-module.exports = NextcloudCloudSyncAdapter;
+module.exports = CloudSyncNextcloudAdapter;
