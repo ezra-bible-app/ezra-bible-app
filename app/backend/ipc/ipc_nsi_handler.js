@@ -20,7 +20,7 @@ const IpcMain = require('./ipc_main.js');
 const CustomRepositoryHelper = require('./custom_repository_helper.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
 const NodeSwordInterface = require('node-sword-interface');
-const DropboxModuleHelper = require('../db_sync/dropbox_module_helper.js');
+const DropboxModuleHelper = require('../cloud_sync/dropbox_module_helper.js');
 const fs = require('fs');
 const path = require('path');
 

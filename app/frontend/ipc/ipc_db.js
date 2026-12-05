@@ -38,14 +38,14 @@ class IpcDb {
     return await this._ipcRenderer.call('db_close');
   }
 
-  async syncDropbox() {
+  async syncCloudStorage() {
     let connectionType = undefined;
 
     if (this._platformHelper.isCordova()) {
       connectionType = navigator.connection.type;
     }
 
-    return await this._ipcRenderer.call('db_syncDropbox', connectionType);
+    return await this._ipcRenderer.call('db_syncCloudStorage', connectionType);
   }
 
   async isDropboxAccessUpgradeNeeded() {

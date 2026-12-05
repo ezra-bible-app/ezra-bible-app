@@ -501,7 +501,7 @@ Librem 5/Pinephone etc.
     overflow-wrap: break-word;
   }
 
-  #db-sync-box-content *:not(li) {
+  #cloud-sync-box-content *:not(li) {
     margin-bottom: 1em !important;
   }
 
