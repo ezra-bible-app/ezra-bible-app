@@ -32,6 +32,20 @@ class CloudSyncProviderRegistry {
   getProviderIds() {
     return Array.from(this.adapters.keys());
   }
+
+  async isConfigured(provider) {
+    const adapter = this.get(provider);
+    return adapter && typeof adapter.isConfigured === 'function'
+      ? adapter.isConfigured()
+      : false;
+  }
+
+  getDisplayName(provider) {
+    const adapter = this.get(provider);
+    return adapter && typeof adapter.getDisplayName === 'function'
+      ? adapter.getDisplayName()
+      : '';
+  }
 }
 
 module.exports = CloudSyncProviderRegistry;

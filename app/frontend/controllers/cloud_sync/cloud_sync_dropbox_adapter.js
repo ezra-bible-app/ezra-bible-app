@@ -36,6 +36,15 @@ class DropboxCloudSyncAdapter {
     return this.linkStatus === 'LINKED' && !this.context.resetConfiguration;
   }
 
+  async isConfigured() {
+    const linkStatus = await ipcSettings.get('dropboxLinkStatus', null);
+    return linkStatus === 'LINKED';
+  }
+
+  getDisplayName() {
+    return i18n.t('cloud-sync.provider-dropbox');
+  }
+
   reset() {
     this.context.resetConfiguration = true;
   }

@@ -43,6 +43,19 @@ class NextcloudCloudSyncAdapter {
     return validateNextcloudConfig(this.getFormValues()).valid;
   }
 
+  async isConfigured() {
+    const [url, username, password] = await Promise.all([
+      ipcSettings.get('nextcloudUrl', ''),
+      ipcSettings.get('nextcloudUsername', ''),
+      ipcSettings.get('nextcloudPassword', '')
+    ]);
+    return !!url && !!username && !!password;
+  }
+
+  getDisplayName() {
+    return i18n.t('cloud-sync.provider-nextcloud');
+  }
+
   getSettingsOverride() {
     const values = this.getFormValues();
     return {
