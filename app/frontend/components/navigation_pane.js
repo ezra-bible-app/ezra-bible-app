@@ -23,6 +23,7 @@ const eventController = require('../controllers/event_controller.js');
 const VerseReferenceHelper = require('../helpers/verse_reference_helper.js');
 const verseListController = require('../controllers/verse_list_controller.js');
 const swordModuleHelper = require('../helpers/sword_module_helper.js');
+const { scrollElementInContainer } = require('../helpers/ezra_helper.js');
 
 /**
  * The NavigationPane class implements the update and event handling of the
@@ -192,7 +193,7 @@ class NavigationPane {
     }
     
     var scrollToNavElement = allNavElements[scrollToNavElementIndex];
-    scrollToNavElement.scrollIntoView(false);
+    scrollElementInContainer(scrollToNavElement.closest('.navigation-pane'), scrollToNavElement, true);
   }
   
   highlightLastNavElement() {
@@ -522,7 +523,7 @@ class NavigationPane {
       const selectChapterBeforeLoadingOption = app_controller.optionsMenu._selectChapterBeforeLoadingOption;
 
       if (isInstantLoadingBook && selectChapterBeforeLoadingOption.isChecked) {
-        this.goToChapter(currentTab.getChapter(), true);
+        this.goToChapter(currentTab.getChapter(), true, false);
       } else {
         this.highlightNavElement(tabIndex, currentTab.getChapter(), currentTab.isBookChanged());
       }
@@ -573,7 +574,7 @@ class NavigationPane {
     return highlightedChapter;
   }
 
-  async goToChapter(chapter, scrollIntoView=false) {
+  async goToChapter(chapter, scrollIntoView=false, broadcast=true) {
     var previouslyHighlightedChapter = this.getHighlightedChapter();
     
     this.highlightNavElement(undefined, chapter, scrollIntoView);
@@ -597,18 +598,27 @@ class NavigationPane {
     } else {
       this.scrollToTop(undefined, chapter);
     }
+    if (broadcast) {
+      await require('../controllers/bible_sync_controller.js').sendNavigation(
+        currentTab.getBook(), chapter, null, currentTab.getBibleTranslationId()
+      );
+    }
   }
 
   scrollToTop(tabIndex=undefined, chapter=1) {
-    let reference = '#top';
-
+    const currentVerseListFrame = verseListController.getCurrentVerseListFrame(tabIndex)[0];
     if (chapter > 1) {
       const cachedVerseListTabId = this.getCachedVerseListTabId(tabIndex);
-      reference = '#' + cachedVerseListTabId + ' ' + chapter;
-      window.location = reference;
+      const anchorName = cachedVerseListTabId + ' ' + chapter;
+      const anchor = Array.from(currentVerseListFrame.querySelectorAll('a.nav'))
+        .find((element) => element.name === anchorName);
+      if (anchor) {
+        scrollElementInContainer(currentVerseListFrame, anchor);
+      } else {
+        console.warn('NavigationPane: Chapter anchor not found:', anchorName);
+      }
     } else {
-      const currentVerseListFrame = verseListController.getCurrentVerseListFrame(tabIndex);
-      currentVerseListFrame[0].scrollTop = 0;
+      currentVerseListFrame.scrollTop = 0;
     }
   }
 

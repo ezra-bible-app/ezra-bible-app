@@ -23,6 +23,49 @@
 
 <div id="privacy-options-box"></div>
 
+<div id="bible-sync-box" style="display: none;">
+  <p i18n="bible-sync.description"></p>
+  <div id="bible-sync-controls">
+    <button id="bible-sync-toggle" type="button" class="bible-sync-toggle" role="switch" aria-checked="false">
+      <span class="bible-sync-toggle-track" aria-hidden="true"><span></span></span>
+      <span id="bible-sync-toggle-label"></span>
+    </button>
+    <p id="bible-sync-status" class="bible-sync-status bible-sync-status-stopped" role="status"></p>
+  </div>
+  <p i18n="bible-sync.startup-note"></p>
+  <label for="bible-sync-mode" i18n="bible-sync.mode"></label>
+  <select id="bible-sync-mode">
+    <option value="speaker" i18n="bible-sync.speaker"></option>
+    <option value="audience" i18n="bible-sync.audience"></option>
+    <option value="personal" i18n="bible-sync.personal"></option>
+  </select>
+  <p><label for="bible-sync-user" i18n="bible-sync.name"></label>
+    <input id="bible-sync-user" type="text"></p>
+  <p><label for="bible-sync-passphrase" i18n="bible-sync.conversation"></label>
+    <input id="bible-sync-passphrase" type="text" placeholder="BibleSync"></p>
+  <p><label for="bible-sync-new-book-tab" i18n="bible-sync.new-book-tab"></label>
+    <select id="bible-sync-new-book-tab">
+      <option value="current" i18n="bible-sync.current-tab"></option>
+      <option value="new" i18n="bible-sync.new-tab"></option>
+    </select></p>
+  <p><label><input id="bible-sync-show-navigation-message" type="checkbox">
+    <span i18n="bible-sync.show-navigation-message"></span></label></p>
+  <p><label for="bible-sync-navigation-delay" i18n="bible-sync.navigation-delay"></label>
+    <input id="bible-sync-navigation-delay" type="number" min="1" max="60" step="1"></p>
+  <p i18n="bible-sync.existing-book-tab"></p>
+  <p i18n="bible-sync.privacy"></p>
+    <div id="bible-sync-speaker-section">
+      <h4 i18n="bible-sync.speakers"></h4>
+      <p i18n="bible-sync.speaker-instructions"></p>
+      <p id="bible-sync-no-speakers" i18n="bible-sync.no-speakers"></p>
+      <div id="bible-sync-speakers"></div>
+    </div>
+</div>
+<div id="bible-sync-speaker-confirm" style="display: none;">
+  <p i18n="bible-sync.follow-question"></p>
+  <div id="bible-sync-speaker-details"></div>
+</div>
+
 <div id="new-release-info-box">
   <div id="new-release-info-box-content">
   </div>

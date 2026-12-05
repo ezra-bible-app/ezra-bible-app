@@ -22,6 +22,7 @@ const IpcNsiHandler = require('./ipc_nsi_handler.js');
 const IpcDbHandler = require('./ipc_db_handler.js');
 const IpcGeneralHandler = require('./ipc_general_handler.js');
 const IpcSettingsHandler = require('./ipc_settings_handler.js');
+const IpcBibleSyncHandler = require('./ipc_bible_sync_handler.js');
 
 class IPC {
   constructor() {
@@ -51,6 +52,7 @@ class IPC {
       global.nonPersistentIpcInitialized = true;
       global.ipcI18nHandler = new IpcI18nHandler();
       global.ipcGeneralHandler = new IpcGeneralHandler();
+      this.ipcBibleSyncHandler = new IpcBibleSyncHandler();
       global.ipcDbHandler = null;
     }
   }
@@ -99,6 +101,10 @@ class IPC {
       }
     }
 
+    if (this.platformHelper.isElectron() && this.ipcBibleSyncHandler) {
+      this.ipcBibleSyncHandler.setMainWindow(electronMainWindow);
+    }
+
     return returnCode;
   }
 
@@ -118,6 +124,13 @@ class IPC {
   async closeDatabase() {
     if (global.ipcDbHandler != null) {
       await global.ipcDbHandler.closeDatabase();
+    }
+  }
+
+  async stopBibleSync() {
+    if (this.ipcBibleSyncHandler) {
+      const result = await this.ipcBibleSyncHandler.execute(() => this.ipcBibleSyncHandler.stop());
+      if (!result.success) throw new Error(result.error);
     }
   }
 }

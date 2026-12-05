@@ -27,6 +27,7 @@ const dropboxZipInstallController = require('../../controllers/dropbox_zip_insta
 const moduleUpdateController = require('../../controllers/module_update_controller.js');
 const customRepoController = require('../../controllers/custom_repo_controller.js');
 const typeFaceSettings = require('../type_face_settings.js');
+const bibleSyncController = require('../../controllers/bible_sync_controller.js');
 
 /**
  * The OptionsMenu component handles all event handling related to the options menu.
@@ -87,6 +88,11 @@ class OptionsMenu {
       await dbSyncController.showDbSyncConfigDialog();
     });
 
+    $('#setup-bible-sync-button').bind('click', async () => {
+      this.hideDisplayMenu();
+      await bibleSyncController.showDialog();
+    });
+
     $('#install-dropbox-zip-button').bind('click', async () => {
       this.hideDisplayMenu();
       await dropboxZipInstallController.showDropboxZipInstallDialog();
@@ -141,6 +147,9 @@ class OptionsMenu {
     this._checkNewReleasesOption = this.initConfigOption('checkNewReleasesOption', async() => {});
     this._sendCrashReportsOption = this.initConfigOption('sendCrashReportsOption', async() => { this.toggleCrashReportsBasedOnOption(); });
     this._copyVerseReferenceBeforeTextOption = this.initConfigOption('copyVerseReferenceBeforeTextOption', () => {});
+    this._bibleSyncEnabledOption = this.initConfigOption('bibleSyncEnabledOption', async () => {
+      await bibleSyncController.setEnabled(this._bibleSyncEnabledOption.isChecked);
+    });
     this._limitTextWidthOption = this.initConfigOption('limitTextWidthOption', () => { this.toggleTextWidthBasedOnOption(); }, true);
     this._notesColumnOption = this.initConfigOption('useNotesColumnOption', () => { this.changeNotesLayoutBasedOnOption(); }, true);
     this._hideEmptyNotesOption = this.initConfigOption('hideEmptyNotesOption', () => { this.hideEmptyNotesBasedOnOption(); });

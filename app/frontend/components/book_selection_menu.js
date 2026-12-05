@@ -444,6 +444,7 @@ class BookSelectionMenu {
       // Update recent passages with the correct chapter
       if (loaded !== false) {
         await this.updateRecentPassages(bookCode, chapterToLoad);
+        await require('../controllers/bible_sync_controller.js').sendNavigation(bookCode, chapterToLoad, null, translationId);
       }
     }
   }
@@ -524,6 +525,7 @@ class BookSelectionMenu {
         // Update recent passages with the correct chapter
         if (loaded !== false) {
           await this.updateRecentPassages(bookCode, selectedChapter);
+          await require('../controllers/bible_sync_controller.js').sendNavigation(bookCode, selectedChapter, null, translationId);
         }
       });
     }

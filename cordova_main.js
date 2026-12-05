@@ -79,15 +79,31 @@ class Main {
     // background/foreground.
     cordova.app.on('pause', async (pauseLock) => {
       console.log('[node] App paused. Closing database!');
-      await this.closeDatabase();
-      console.log('[node] Database closed!');
-      pauseLock.release();
+      try {
+        try {
+          await global.ipc.stopBibleSync();
+          cordova.channel.post('bibleSync_event', { type: 'paused' });
+        } catch (error) {
+          console.error('[node] Could not stop BibleSync:', error);
+          cordova.channel.post('bibleSync_event', { type: 'error', payload: { message: error.message } });
+        }
+        await this.closeDatabase();
+        console.log('[node] Database closed!');
+      } finally {
+        pauseLock.release();
+      }
     });
 
-    cordova.app.on('resume', () => {
+    cordova.app.on('resume', async () => {
       console.log(`[node] Resume: Re-initializing database on Android ${this.androidVersion}.`);
 
-      this.initDatabase(this.androidVersion);
+      try {
+        await this.initDatabase(this.androidVersion);
+      } catch (error) {
+        console.error('[node] Could not re-initialize database:', error);
+        cordova.channel.post('engine', 'resume-error');
+        return;
+      }
 
       console.log('[node] App resumed.');
       cordova.channel.post('engine', 'resumed');
