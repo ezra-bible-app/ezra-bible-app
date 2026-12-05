@@ -75,9 +75,11 @@ The application binary within that directory is named `ezra-bible-app`.
 
 ### Build a Flatpak (x86-64 and ARM64)
 
-Install Docker and Flatpak on the build host and configure Flathub as a user
-remote. x86-64 is the default and primary build target. Install its SDK and
-runtime, then build:
+Install Docker, Flatpak, and the GdkPixbuf SVG loader on the build host and
+configure Flathub as a user remote. On Ubuntu, the SVG loader is provided by
+`librsvg2-common`; Flatpak needs it to validate the exported application icon.
+x86-64 is the default and primary build target. Install its SDK and runtime,
+then build:
 
 ```sh
 flatpak install --user --arch=x86_64 flathub org.freedesktop.Sdk//25.08 org.freedesktop.Platform//25.08

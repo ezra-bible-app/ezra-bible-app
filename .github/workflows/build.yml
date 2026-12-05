@@ -316,7 +316,7 @@ jobs:
         - name: Install Flatpak SDK and runtime
           run: |
             sudo apt-get update
-            sudo apt-get install -y flatpak
+            sudo apt-get install -y flatpak librsvg2-common
             flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
             flatpak install --user --noninteractive -y --arch="$FLATPAK_ARCH" flathub \
               org.freedesktop.Sdk//25.08 org.freedesktop.Platform//25.08
