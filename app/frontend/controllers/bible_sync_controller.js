@@ -27,7 +27,7 @@ const SETTINGS_KEY = 'bibleSync';
 const MAX_LIST_VERSES = 10000;
 const defaults = {
   mode: 'audience', user: '', passphrase: '', newBookTab: 'current',
-  showNavigationMessage: false
+  showNavigationMessage: false, navigationDelay: 3
 };
 let settings = { ...defaults };
 let enabled = false;
@@ -37,11 +37,17 @@ let speakers = new Map();
 let decisions = new Map();
 let pending = [];
 let promptOpen = false;
+let configOpen = false;
 let promptSelection = new Map();
 let saving = false;
 let navigationQueue = Promise.resolve();
 let navigationMessageSequence = 0;
 let cancelNavigationMessage = null;
+
+function getNavigationDelay() {
+  const delay = Number(settings.navigationDelay);
+  return Number.isFinite(delay) && delay >= 1 && delay <= 60 ? delay : defaults.navigationDelay;
+}
 
 function showError(error) {
   console.error('BibleSync:', error);
@@ -182,7 +188,7 @@ function renderPrompt() {
 }
 
 function promptNext() {
-  if (!enabled || !running) return;
+  if (!enabled || !running || configOpen) return;
   if (promptOpen) {
     renderPrompt();
     return;
@@ -384,7 +390,7 @@ async function navigate(payload, eventGeneration, messageSequence) {
   const speaker = speakers.get(payload.speakerId);
   if (!speaker || !speaker.listening) return;
   if (settings.showNavigationMessage) {
-    const navigationDelay = 5000;
+    const navigationDelay = getNavigationDelay() * 1000;
     const reference = await formatNavigationReference(payload.reference);
     if (eventGeneration !== generation || !running || !speakers.has(payload.speakerId) ||
         !speakers.get(payload.speakerId).listening ||
@@ -622,7 +628,7 @@ module.exports.setEnabled = async function(enable) {
   }
   saving = true;
   $('#bible-sync-toggle').prop('disabled', true);
-  const configControls = $('#bible-sync-mode, #bible-sync-user, #bible-sync-passphrase, #bible-sync-new-book-tab, #bible-sync-show-navigation-message')
+  const configControls = $('#bible-sync-mode, #bible-sync-user, #bible-sync-passphrase, #bible-sync-new-book-tab, #bible-sync-show-navigation-message, #bible-sync-navigation-delay')
     .prop('disabled', true);
   try {
     if (enable) {
@@ -664,6 +670,7 @@ module.exports.showDialog = async function() {
   $('#bible-sync-passphrase').val(settings.passphrase);
   $('#bible-sync-new-book-tab').val(settings.newBookTab);
   $('#bible-sync-show-navigation-message').prop('checked', settings.showNavigationMessage);
+  $('#bible-sync-navigation-delay').val(getNavigationDelay());
   refreshSpeakers();
   status();
   let saveQueue = Promise.resolve();
@@ -678,13 +685,15 @@ module.exports.showDialog = async function() {
       user: $('#bible-sync-user').val().trim(),
       passphrase: $('#bible-sync-passphrase').val().trim(),
       newBookTab: $('#bible-sync-new-book-tab').val(),
-      showNavigationMessage: $('#bible-sync-show-navigation-message').prop('checked')
+      showNavigationMessage: $('#bible-sync-show-navigation-message').prop('checked'),
+      navigationDelay: Number($('#bible-sync-navigation-delay').val())
     };
     const hasControlCharacters = Array.from(next.user + next.passphrase).some((character) => {
       const code = character.charCodeAt(0);
       return code < 32 || code === 127;
     });
     if (!['speaker', 'audience', 'personal'].includes(next.mode) ||
+        !Number.isInteger(next.navigationDelay) || next.navigationDelay < 1 || next.navigationDelay > 60 ||
         hasControlCharacters || (enable && !next.user)) {
       showError(new Error(i18n.t('bible-sync.invalid-settings')));
       return;
@@ -728,7 +737,7 @@ module.exports.showDialog = async function() {
       saving = false;
     }
   };
-  $('#bible-sync-mode, #bible-sync-user, #bible-sync-passphrase, #bible-sync-new-book-tab, #bible-sync-show-navigation-message')
+  $('#bible-sync-mode, #bible-sync-user, #bible-sync-passphrase, #bible-sync-new-book-tab, #bible-sync-show-navigation-message, #bible-sync-navigation-delay')
     .off('change')
     .on('change', () => save(enabled));
   let toggling = false;
@@ -749,6 +758,13 @@ module.exports.showDialog = async function() {
   dialogOptions.modal = true;
   dialogOptions.resizable = dialogOptions.draggable;
   dialogOptions.dialogClass = 'ezra-dialog bible-sync-config-dialog';
+  dialogOptions.open = () => {
+    configOpen = true;
+  };
+  dialogOptions.close = () => {
+    configOpen = false;
+    setTimeout(promptNext, 0);
+  };
   if (!platformHelper.isMobile() && !platformHelper.isCordova()) dialogOptions.dialogClass += ' bible-sync-config-dialog-desktop';
   dialogOptions.maxHeight = window.innerHeight - 30;
   $('#bible-sync-box').dialog(dialogOptions);
