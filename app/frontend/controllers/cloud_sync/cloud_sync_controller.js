@@ -237,9 +237,9 @@ function populateCloudSyncDialog() {
   document.getElementById('use-custom-module-repo').checked = cloudSyncUseCustomModuleRepo;
   document.getElementById('custom-module-repo-folder').value = cloudSyncCustomModuleRepo;
 
+  nextcloudAdapter.setFormValues();
   setSelectedCloudSyncProvider(activeCloudSyncProvider || 'dropbox');
 
-  nextcloudAdapter.setFormValues();
   nextcloudAdapter.clearMessages();
   dropboxAdapter.updateLinkStatusLabel();
 
