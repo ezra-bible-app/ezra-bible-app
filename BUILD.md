@@ -3,9 +3,9 @@
 Independent of the operating system, ensure to use a compatible nodejs version. We're currently using v18.x, which is supported until April 2025.
 This is the version currently used for development and testing. Compatibility with other versions cannot necessarily be guaranteed.
 
-## BibleSync development dependency
+## BibleSync dependency
 
-BibleSync currently uses a local `node-bible-sync` checkout in `node_modules/node-bible-sync`; it is not yet a published or pinned project dependency. Install or copy the checkout and build its native addon for the target runtime and architecture before enabling BibleSync. A clean dependency install or a packaging step that prunes extraneous modules may remove it; a reproducible dependency and packaging configuration are required before distributing this feature. When the addon is absent, the rest of the application still starts and BibleSync reports an error if enabled.
+BibleSync uses the published [node-bible-sync](https://github.com/ezra-bible-app/node-bible-sync) package, which is a regular dependency in `package.json` and is installed by `npm install`. It contains a native addon (built with node-gyp), so a C++ toolchain is required, like for `node-sword-interface`. When building for Electron, make sure the addon is rebuilt for the Electron runtime, for example with `electron-rebuild -f -w node-bible-sync -v <electron version>`.
 
 The Android and iOS Cordova host projects are maintained separately. They must build and package the addon for their Node runtime and architectures. Android also needs Wi-Fi/multicast permissions and a `WifiManager.MulticastLock` held while the session is active. iOS requires a local-network usage description, the appropriate multicast entitlement, and the packaged `node_bible_sync.framework` at the location expected by the module. Validate pause/resume, permission handling, network changes, and multicast on actual devices; a native build alone does not establish mobile networking support.
 
