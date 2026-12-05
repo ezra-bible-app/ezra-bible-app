@@ -18,7 +18,9 @@
 
 
 /**
- * This controller manages the settings for database synchronization. 
+ * Coordinates the cloud-sync configuration dialog, provider adapters and shared
+ * settings. It also exposes provider status and handles sync notifications and
+ * platform-specific events.
  * @module cloudSyncController
  * @category Controller
  */

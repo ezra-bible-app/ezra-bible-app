@@ -18,8 +18,8 @@
 
 
 /**
- * This controller manages the installation of SWORD modules from zip files in the cloud storage
- * of the active cloud sync provider (Dropbox or Nextcloud).
+ * Manages the dialog for listing, selecting and installing SWORD module ZIP files
+ * from the active cloud-sync provider's storage.
  * @module cloudZipInstallController
  * @category Controller
  */

@@ -16,6 +16,10 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/**
+ * Registers cloud-sync provider adapters and looks them up by provider ID.
+ * It also delegates configured-state and display-name queries to the adapters.
+ */
 class CloudSyncProviderRegistry {
   constructor() {
     this.adapters = new Map();
