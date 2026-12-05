@@ -1237,8 +1237,7 @@ main.content {
 #bible-sync-status.bible-sync-status {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
-  margin: 0;
+  margin: 0 0 0 auto;
   padding: 0.45em 0.75em;
   border: 1px solid;
   border-radius: 999px;
@@ -1247,21 +1246,10 @@ main.content {
   line-height: 1.2;
 }
 
-#bible-sync-status.bible-sync-status::before {
-  width: 0.65em;
-  height: 0.65em;
-  border-radius: 50%;
-  content: '';
-}
-
 #bible-sync-status.bible-sync-status-running {
   color: #155724;
   background-color: #e8f5e9;
   border-color: #a5d6a7;
-}
-
-#bible-sync-status.bible-sync-status-running::before {
-  background-color: #2e7d32;
 }
 
 #bible-sync-status.bible-sync-status-stopped {
@@ -1270,18 +1258,26 @@ main.content {
   border-color: #b0bec5;
 }
 
-#bible-sync-status.bible-sync-status-stopped::before {
-  background-color: #607d8b;
-}
-
 #bible-sync-status.bible-sync-status-error {
   color: #8b1e1e;
   background-color: #ffebee;
   border-color: #ef9a9a;
 }
 
-#bible-sync-status.bible-sync-status-error::before {
-  background-color: #c62828;
+#bible-sync-speaker-section {
+  margin-top: 1em;
+  padding-top: 0.5em;
+  border-top: 1px solid #b0bec5;
+}
+
+#bible-sync-speaker-section h4 {
+  margin-top: 0;
+  padding-top: 0.5em;
+}
+
+#bible-sync-no-speakers {
+  color: #607d8b;
+  font-style: italic;
 }
 
 #show-translation-settings-button,

@@ -19,6 +19,7 @@
     "existing-book-tab": "An existing tab for the book is always used first. With Current tab, its contents are replaced if no matching tab exists.",
     "privacy": "BibleSync is not encrypted or authenticated. The passphrase separates conversations but is not a password. Use only on trusted networks.",
     "speakers": "Discovered speakers",
+    "no-speakers": "No speakers discovered yet.",
     "follow-question": "Would you like to follow this speaker?",
     "follow": "Follow",
     "ignore": "Do not follow",

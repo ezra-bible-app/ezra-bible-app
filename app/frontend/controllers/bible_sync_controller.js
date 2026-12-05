@@ -59,6 +59,7 @@ function status() {
 
 function refreshSpeakers() {
   const container = $('#bible-sync-speakers').empty();
+  $('#bible-sync-no-speakers').toggle(speakers.size === 0);
   for (const speaker of speakers.values()) {
     const row = $('<p>');
     const checkbox = $('<input type="checkbox">').prop('checked', speaker.listening);
