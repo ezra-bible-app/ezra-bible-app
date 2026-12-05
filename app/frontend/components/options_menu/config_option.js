@@ -144,13 +144,13 @@ class ConfigOption extends HTMLElement {
   }
 
   _setOptionCheckedInternal() {
-    $(this.querySelector('.toggle-config-option-switch')).prop('checked', true);
+    $(this.querySelector('.toggle-config-option-switch')).attr('checked', 'checked').prop('checked', true);
     $(this.querySelector('.toggle-config-option-switch')).removeAttr('disabled');
     $(this.querySelector('.switch-box')).addClass('ui-state-active');
   }
 
   _setOptionUncheckedInternal() {
-    $(this.querySelector('.toggle-config-option-switch')).prop('checked', false);
+    $(this.querySelector('.toggle-config-option-switch')).removeAttr('checked').prop('checked', false);
     $(this.querySelector('.switch-box')).removeClass('ui-state-active');
   }
 
