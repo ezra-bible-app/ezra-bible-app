@@ -27,19 +27,19 @@ class CloudSyncStatusService {
   }
 
   async show(providerAdapter) {
-    const onlyWifi = await this.ipcSettings.get('dropboxOnlyWifi', false);
+    const onlyWifi = await this.ipcSettings.get('cloudSyncOnlyWifi', false);
     if (onlyWifi && navigator.connection.type != 'wifi') {
       return;
     }
 
     let syncTime = '--';
-    const rawSyncTime = await this.ipcSettings.get('lastDropboxSyncTime', null);
+    const rawSyncTime = await this.ipcSettings.get('lastCloudSyncTime', null);
     if (rawSyncTime !== null) {
       const date = new Date(rawSyncTime);
       syncTime = date.toLocaleDateString() + ' / ' + date.toLocaleTimeString();
     }
 
-    const syncResult = await this.ipcSettings.get('lastDropboxSyncResult', '');
+    const syncResult = await this.ipcSettings.get('lastCloudSyncResult', '');
     console.log(`Last ${providerAdapter.getDisplayName()} sync result: ${syncResult}`);
 
     if (syncResult == null || syncResult == '' || syncResult == 'NONE') {

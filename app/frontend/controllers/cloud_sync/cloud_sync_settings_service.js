@@ -60,12 +60,12 @@ class CloudSyncSettingsService {
     return {
       onlyWifi: document.getElementById('only-sync-on-wifi').checked,
       enableBackgroundSync: document.getElementById('database-sync').checked,
-      syncAfterChanges: document.getElementById('sync-dropbox-after-changes').checked
+      syncAfterChanges: document.getElementById('sync-cloud-after-changes').checked
     };
   }
 
   async runFirstSyncIfNeeded(ipcDb, eventController, showSyncResultMessage) {
-    const firstSyncDone = await this.ipcSettings.get('firstDropboxSyncDone', false);
+    const firstSyncDone = await this.ipcSettings.get('firstCloudSyncDone', false);
 
     if (!firstSyncDone) {
       await ipcDb.syncCloudStorage();

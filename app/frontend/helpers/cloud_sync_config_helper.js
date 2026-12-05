@@ -25,10 +25,10 @@
 // Settings that describe the history of the last sync with the remote.
 // They are cleared whenever the remote changes (other provider, other server/account).
 const SYNC_HISTORY_KEYS = [
-  'lastDropboxSyncResult',
-  'lastDropboxSyncTime',
-  'lastDropboxDownloadTime',
-  'lastDropboxUploadTime',
+  'lastCloudSyncResult',
+  'lastCloudSyncTime',
+  'lastCloudDownloadTime',
+  'lastCloudUploadTime',
   'nextcloudLastSyncEtag',
   'nextcloudLastSyncLocalHash',
 ];
@@ -92,9 +92,9 @@ function validateNextcloudConfig({ url, username, password } = {}) {
 function buildCloudSyncSettingsUpdate(current, form) {
   const set = {
     cloudSyncProvider: form.provider,
-    dropboxOnlyWifi: form.onlyWifi,
-    dropboxEnableBackgroundSync: form.enableBackgroundSync,
-    dropboxSyncAfterChanges: form.syncAfterChanges,
+    cloudSyncOnlyWifi: form.onlyWifi,
+    cloudSyncEnableBackgroundSync: form.enableBackgroundSync,
+    cloudSyncAfterChanges: form.syncAfterChanges,
   };
   const remove = [];
 
@@ -127,7 +127,7 @@ function buildCloudSyncSettingsUpdate(current, form) {
 
   if (remoteChanged) {
     remove.push(...SYNC_HISTORY_KEYS);
-    set.firstDropboxSyncDone = false;
+    set.firstCloudSyncDone = false;
   }
 
   return { set, remove };

@@ -124,9 +124,9 @@ describe('CloudModuleHelper', () => {
   function enableRepo(values = {}) {
     Object.entries({
       ...NEXTCLOUD,
-      dropboxUseCustomModuleRepo: true,
-      dropboxCustomModuleRepo: 'custom_module_repo',
-      dropboxCustomModuleRepoValidated: true,
+      cloudSyncUseCustomModuleRepo: true,
+      cloudSyncCustomModuleRepo: 'custom_module_repo',
+      cloudSyncCustomModuleRepoValidated: true,
       ...values,
     }).forEach(([k, v]) => config.set(k, v));
   }
@@ -158,7 +158,7 @@ describe('CloudModuleHelper', () => {
     });
 
     it('requires the validation only if asked to', () => {
-      enableRepo({ dropboxCustomModuleRepoValidated: false });
+      enableRepo({ cloudSyncCustomModuleRepoValidated: false });
       expect(helper.isCustomModuleRepoEnabled()).toBe(false);
       expect(helper.isCustomModuleRepoEnabled(false)).toBe(true);
     });
@@ -263,10 +263,10 @@ describe('CloudModuleHelper', () => {
       createRepo();
       await helper.updateCloudModulesCache();
 
-      config.set('dropboxCustomModuleRepo', 'other_repo');
+      config.set('cloudSyncCustomModuleRepo', 'other_repo');
       await expect(helper.getCloudModules()).resolves.toEqual([]);
 
-      config.set('dropboxCustomModuleRepo', 'custom_module_repo');
+      config.set('cloudSyncCustomModuleRepo', 'custom_module_repo');
       config.set('cloudSyncProvider', 'dropbox');
       await expect(helper.getCloudModules()).resolves.toEqual([]);
     });
@@ -276,7 +276,7 @@ describe('CloudModuleHelper', () => {
       createRepo();
       await helper.updateCloudModulesCache();
 
-      config.set('dropboxUseCustomModuleRepo', false);
+      config.set('cloudSyncUseCustomModuleRepo', false);
       await helper.updateCloudModulesCache();
 
       expect(fs.existsSync(helper.getCacheFilePath())).toBe(false);

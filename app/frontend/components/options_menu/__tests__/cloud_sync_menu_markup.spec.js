@@ -78,7 +78,7 @@ describe('Setup cloud sync UI markup', () => {
     });
 
     it('keeps the shared sync options and the custom module repo outside the provider sections', () => {
-      ['database-sync', 'sync-dropbox-after-changes', 'only-sync-on-wifi',
+      ['database-sync', 'sync-cloud-after-changes', 'only-sync-on-wifi',
        'use-custom-module-repo', 'custom-module-repo-folder', 'validate-custom-repo-button'].forEach((id) => {
         const el = body.querySelector(`#cloud-sync-box #${id}`);
         expect(el).not.toBeNull();
