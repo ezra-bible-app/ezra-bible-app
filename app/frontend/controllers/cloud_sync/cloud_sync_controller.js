@@ -260,67 +260,80 @@ module.exports.showSyncResultMessage = async function() {
   }
 };
 
-async function initCloudSync() {
-  // Reset the resetDropboxConfiguration flag to ensure clean state when dialog is opened
-  // This handles the case where the user clicked Reset but then cancelled the dialog
-  resetDropboxConfiguration = false;
+async function loadSharedCloudSyncSettings() {
+  const [onlyWifi, enableBackgroundSync, useCustomModuleRepo,
+         customModuleRepo, firstSyncDone, syncAfterChanges] = await Promise.all([
+    ipcSettings.get(DROPBOX_ONLY_WIFI_SETTINGS_KEY, false),
+    ipcSettings.get(DROPBOX_ENABLE_BACKGROUND_SYNC_KEY, true),
+    ipcSettings.get(USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, false),
+    ipcSettings.get(CUSTOM_MODULE_REPO_SETTINGS_KEY, 'custom_module_repo'),
+    ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false),
+    ipcSettings.get(DROPBOX_SYNC_AFTER_CHANGES_KEY, false)
+  ]);
 
-  await dropboxAdapter.load();
-  cloudSyncOnlyWifi = await ipcSettings.get(DROPBOX_ONLY_WIFI_SETTINGS_KEY, false);
-  cloudSyncEnableBackgroundSync = await ipcSettings.get(DROPBOX_ENABLE_BACKGROUND_SYNC_KEY, true);
-  cloudSyncUseCustomModuleRepo = await ipcSettings.get(USE_CUSTOM_MODULE_REPO_SETTINGS_KEY, false);
-  cloudSyncCustomModuleRepo = await ipcSettings.get(CUSTOM_MODULE_REPO_SETTINGS_KEY, "custom_module_repo");
-  cloudSyncFirstSyncDone = await ipcSettings.get(DROPBOX_FIRST_SYNC_DONE_KEY, false);
-  cloudSyncAfterChanges = await ipcSettings.get(DROPBOX_SYNC_AFTER_CHANGES_KEY, false);
-  activeCloudSyncProvider = await module.exports.getActiveCloudSyncProvider();
-  await nextcloudAdapter.load();
+  cloudSyncOnlyWifi = onlyWifi;
+  cloudSyncEnableBackgroundSync = enableBackgroundSync;
+  cloudSyncUseCustomModuleRepo = useCustomModuleRepo;
+  cloudSyncCustomModuleRepo = customModuleRepo;
+  cloudSyncFirstSyncDone = firstSyncDone;
+  cloudSyncAfterChanges = syncAfterChanges;
+}
+
+async function loadCloudSyncProviderState() {
+  const [provider] = await Promise.all([
+    module.exports.getActiveCloudSyncProvider(),
+    dropboxAdapter.load(),
+    nextcloudAdapter.load()
+  ]);
+
+  activeCloudSyncProvider = provider;
   cloudSyncNextcloudUrl = nextcloudAdapter.url;
   cloudSyncNextcloudUsername = nextcloudAdapter.username;
+}
 
+function populateCloudSyncDialog() {
   document.getElementById('only-sync-on-wifi').checked = cloudSyncOnlyWifi;
   document.getElementById('database-sync').checked = cloudSyncEnableBackgroundSync;
   document.getElementById('sync-dropbox-after-changes').checked = cloudSyncAfterChanges;
   document.getElementById('use-custom-module-repo').checked = cloudSyncUseCustomModuleRepo;
   document.getElementById('custom-module-repo-folder').value = cloudSyncCustomModuleRepo;
+
   nextcloudAdapter.setFormValues();
   setSelectedCloudSyncProvider(activeCloudSyncProvider || 'dropbox');
   nextcloudAdapter.clearMessages();
   updateCustomModuleRepoVisibility();
   updateDropboxLinkStatusLabel();
   updateCloudSyncOptionsState();
+}
 
-  if (cloudSyncInitDone) {
-    return;
-  }
+function createCloudSyncDialogOptions() {
+  const dialogOptions = uiHelper.getDialogOptions(500, 600, true, [55, 120]);
+  dialogOptions.title = i18n.t('cloud-sync.setup-cloud-sync');
+  dialogOptions.dialogClass = 'ezra-dialog cloud-sync-dialog';
+  dialogOptions.autoOpen = false;
+  dialogOptions.buttons = {};
 
-  dropboxAdapter.initAuthCallbacks();
-
-  var dialogWidth = 500;
-  var dialogHeight = 600;
-  var draggable = true;
-  var position = [55, 120];
-
-  let cloudSyncDialogOptions = uiHelper.getDialogOptions(dialogWidth, dialogHeight, draggable, position);
-  cloudSyncDialogOptions.title = i18n.t("cloud-sync.setup-cloud-sync");
-  cloudSyncDialogOptions.dialogClass = 'ezra-dialog cloud-sync-dialog';
-  cloudSyncDialogOptions.autoOpen = false;
-  cloudSyncDialogOptions.buttons = {};
-
-  cloudSyncDialogOptions.buttons[i18n.t("general.save")] = {
+  dialogOptions.buttons[i18n.t('general.save')] = {
     id: 'save-cloud-sync-config-button',
-    text: i18n.t("general.save"),
+    text: i18n.t('general.save'),
     click: async () => {
-      handleCloudSyncConfigurationSave();
+      await handleCloudSyncConfigurationSave();
     }
   };
 
-  cloudSyncDialogOptions.buttons[i18n.t("general.cancel")] = {
+  dialogOptions.buttons[i18n.t('general.cancel')] = {
     id: 'cancel-cloud-sync-config-button',
-    text: i18n.t("general.cancel"),
+    text: i18n.t('general.cancel'),
     click: () => {
-      $('#cloud-sync-box').dialog("close");
+      $('#cloud-sync-box').dialog('close');
     }
   };
+
+  return dialogOptions;
+}
+
+function bindCloudSyncDialogEvents() {
+  dropboxAdapter.initAuthCallbacks();
 
   $('#link-dropbox-account').bind('click', async () => {
     $('#dropbox-link-status').text();
@@ -330,13 +343,10 @@ async function initCloudSync() {
   $('#reset-dropbox-account-link').bind('click', async () => {
     dropboxAdapter.reset();
     updateDropboxLinkStatusLabel(true);
-    
-    // Disable custom module repo when link is reset
+
     document.getElementById('use-custom-module-repo').checked = false;
     updateCustomModuleRepoVisibility();
     updateCloudSyncOptionsState();
-    
-    // Clear validation state
     customModuleRepoController.reset();
   });
 
@@ -364,7 +374,6 @@ async function initCloudSync() {
   });
 
   $('#custom-module-repo-folder').bind('blur', async () => {
-    // Clear any pending debounced validation and validate immediately
     customModuleRepoController.clearDebounce();
 
     if (customModuleRepoController.shouldValidate()) {
@@ -373,17 +382,31 @@ async function initCloudSync() {
   });
 
   $('#validate-custom-repo-button').bind('click', async () => {
-    // An explicit validation must check the current remote repository.
     customModuleRepoController.reset();
 
     if (customModuleRepoController.shouldValidate()) {
       await customModuleRepoController.validate(customModuleRepoController.getSelectedPath());
     }
   });
+}
 
-  $('#cloud-sync-box').dialog(cloudSyncDialogOptions);
+async function initCloudSync() {
+  resetDropboxConfiguration = false;
+
+  await Promise.all([
+    loadSharedCloudSyncSettings(),
+    loadCloudSyncProviderState()
+  ]);
+
+  populateCloudSyncDialog();
+
+  if (cloudSyncInitDone) {
+    return;
+  }
+
+  bindCloudSyncDialogEvents();
+  $('#cloud-sync-box').dialog(createCloudSyncDialogOptions());
   uiHelper.fixDialogCloseIconOnCordova('cloud-sync-dialog');
-
   cloudSyncInitDone = true;
 }
 
