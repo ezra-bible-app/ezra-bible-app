@@ -22,6 +22,8 @@ Communication between the processes happens via IPC. The code that encapsulates 
 
 Shared cloud-sync settings use provider-neutral names. The default configuration retains corresponding legacy Dropbox-named keys so older app versions can still read and update them. On startup, legacy values (including deletions after the initial migration) take precedence; writes and deletes in the current version update both names. This compatibility does not synchronize simultaneous use by different app versions.
 
+For the integration steps and contracts for a new cloud-sync provider, see [Adding a cloud-sync provider](CLOUD_SYNC_PROVIDERS.md).
+
 ### Controllers
 
 Controllers are classes that manage one or several (graphical) components and usually also interact with the Ezra Bible App backend (which gives access to the database, settings, etc.), e.g. the `TagsController` and `NotesController`.
