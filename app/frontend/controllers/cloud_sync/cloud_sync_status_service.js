@@ -16,6 +16,10 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/**
+ * Reads the latest cloud-sync result and displays a provider-labeled success or
+ * failure notification, respecting the Wi-Fi-only setting.
+ */
 class CloudSyncStatusService {
   constructor(getIpcSettings, platformHelper) {
     this.getIpcSettings = getIpcSettings;

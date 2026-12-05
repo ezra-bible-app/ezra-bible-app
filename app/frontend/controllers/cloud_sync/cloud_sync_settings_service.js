@@ -16,6 +16,10 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/**
+ * Loads and updates shared cloud-sync settings, reads dialog options and
+ * coordinates a first sync when needed. Settings IPC is resolved lazily.
+ */
 class CloudSyncSettingsService {
   constructor(getIpcSettings) {
     this.getIpcSettings = getIpcSettings;

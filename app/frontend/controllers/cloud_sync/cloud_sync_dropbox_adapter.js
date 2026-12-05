@@ -20,6 +20,11 @@ const Dropbox = require('dropbox');
 
 const DROPBOX_CLIENT_ID = '6m7e5ri5udcbkp3';
 
+/**
+ * Manages Dropbox-specific cloud-sync configuration, OAuth linking and reset
+ * state. It provides dialog behavior, credential persistence and first-sync
+ * handling to the shared cloud-sync controller.
+ */
 class CloudSyncDropboxAdapter {
   constructor(context) {
     this.context = context;

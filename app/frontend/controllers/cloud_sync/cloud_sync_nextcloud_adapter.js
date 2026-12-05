@@ -18,6 +18,11 @@
 
 const { validateNextcloudConfig } = require('../../helpers/cloud_sync_config_helper.js');
 
+/**
+ * Manages the Nextcloud configuration form, validation and connection testing.
+ * It supplies provider-specific settings and first-sync behavior to the shared
+ * cloud-sync controller.
+ */
 class CloudSyncNextcloudAdapter {
   bindEvents(onCredentialsChanged) {
     $('#nextcloud-url, #nextcloud-username, #nextcloud-password').bind('input', () => {

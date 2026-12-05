@@ -16,6 +16,11 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/**
+ * Manages custom cloud module repository controls, validation and settings.
+ * It debounces path validation and caches results for the selected provider
+ * and configuration.
+ */
 class CustomModuleRepoController {
   constructor(context) {
     this.context = context;
