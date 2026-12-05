@@ -24,7 +24,13 @@ function createFakeWebDavServer({ username, password, davRootPath }) {
     return headers.get('authorization') === expected;
   }
 
-  function propfindXml(href, entry, isDir) {
+  function encodeHref(pathname, isDir) {
+    // Like Nextcloud: percent-encoded path segments, collections with a trailing slash
+    const encoded = pathname.split('/').map(encodeURIComponent).join('/');
+    return isDir ? encoded + '/' : encoded;
+  }
+
+  function responseXml(pathname, entry, isDir) {
     const props = isDir
       ? '<d:resourcetype><d:collection/></d:resourcetype>'
       : `<d:resourcetype/>
@@ -32,16 +38,34 @@ function createFakeWebDavServer({ username, password, davRootPath }) {
          <d:getlastmodified>${entry.modified.toUTCString()}</d:getlastmodified>
          <d:getetag>${entry.etag}</d:getetag>`;
 
-    return `<?xml version="1.0"?>
-<d:multistatus xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns" xmlns:oc="http://owncloud.org/ns">
+    return `
   <d:response>
-    <d:href>${href}</d:href>
+    <d:href>${encodeHref(pathname, isDir)}</d:href>
     <d:propstat>
       <d:prop>${props}</d:prop>
       <d:status>HTTP/1.1 200 OK</d:status>
     </d:propstat>
-  </d:response>
+  </d:response>`;
+  }
+
+  function multistatusXml(responses) {
+    return `<?xml version="1.0"?>
+<d:multistatus xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns" xmlns:oc="http://owncloud.org/ns">${responses.join('')}
 </d:multistatus>`;
+  }
+
+  function parentOf(key) {
+    return key.substring(0, key.lastIndexOf('/'));
+  }
+
+  function addDirWithAncestors(dirKey) {
+    const root = stripSlash(davRootPath);
+    let current = dirKey;
+
+    while (current.length > root.length && current.startsWith(root)) {
+      dirs.add(current);
+      current = parentOf(current);
+    }
   }
 
   async function fetch(url, init = {}) {
@@ -76,11 +100,20 @@ function createFakeWebDavServer({ username, password, davRootPath }) {
     switch (method) {
       case 'PROPFIND': {
         if (dirs.has(key)) {
-          return new Response(propfindXml(pathname, null, true), { status: 207 });
+          const responses = [responseXml(key, null, true)];
+
+          if (headers.get('depth') === '1') {
+            [...dirs].filter(d => d !== key && parentOf(d) === key)
+              .forEach(d => responses.push(responseXml(d, null, true)));
+            [...files.keys()].filter(f => parentOf(f) === key)
+              .forEach(f => responses.push(responseXml(f, files.get(f), false)));
+          }
+
+          return new Response(multistatusXml(responses), { status: 207 });
         }
         const entry = files.get(key);
         if (!entry) return new Response('', { status: 404 });
-        return new Response(propfindXml(pathname, entry, false), { status: 207 });
+        return new Response(multistatusXml([responseXml(key, entry, false)]), { status: 207 });
       }
       case 'GET': {
         const entry = files.get(key);
@@ -112,8 +145,11 @@ function createFakeWebDavServer({ username, password, davRootPath }) {
     requests,
     setFile(pathname, content, modified = new Date()) {
       const key = stripSlash(pathname);
-      dirs.add(key.substring(0, key.lastIndexOf('/')));
+      addDirWithAncestors(parentOf(key));
       files.set(key, { content: Buffer.from(content), modified, etag: nextEtag() });
+    },
+    mkdir(pathname) {
+      addDirWithAncestors(stripSlash(pathname));
     },
     failNext(method, status) {
       failures.push({ method, status });

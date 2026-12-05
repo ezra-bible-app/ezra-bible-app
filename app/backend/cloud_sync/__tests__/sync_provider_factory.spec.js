@@ -1,6 +1,8 @@
 const {
   getActiveCloudSyncProvider,
+  hasCloudStorageCredentials,
   hasValidSyncConfig,
+  createCloudStorageProvider,
   createSyncProvider,
   saveSyncState,
 } = require('../sync_provider_factory.js');
@@ -116,6 +118,32 @@ describe('sync_provider_factory', () => {
       expect(createSyncProvider(makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD, nextcloudUrl: 'nope' })))
         .toBeNull();
       jest.restoreAllMocks();
+    });
+  });
+
+  describe('hasCloudStorageCredentials / createCloudStorageProvider', () => {
+    it('is false / null when nothing is configured', () => {
+      expect(hasCloudStorageCredentials(makeConfig())).toBe(false);
+      expect(createCloudStorageProvider(makeConfig())).toBeNull();
+    });
+
+    it('ignores customDatabaseDir (the cloud storage is also used for the custom module repo)', () => {
+      const dropbox = makeConfig({ ...DROPBOX, customDatabaseDir: '/x' });
+      const nextcloud = makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD, customDatabaseDir: '/x' });
+
+      expect(hasValidSyncConfig(dropbox)).toBe(false);
+      expect(hasCloudStorageCredentials(dropbox)).toBe(true);
+      expect(createCloudStorageProvider(dropbox)).toBeInstanceOf(DropboxSync);
+
+      expect(hasValidSyncConfig(nextcloud)).toBe(false);
+      expect(hasCloudStorageCredentials(nextcloud)).toBe(true);
+      expect(createCloudStorageProvider(nextcloud)).toBeInstanceOf(NextcloudSync);
+    });
+
+    it('requires complete Nextcloud credentials', () => {
+      const config = makeConfig({ cloudSyncProvider: 'nextcloud', ...NEXTCLOUD, nextcloudPassword: '' });
+      expect(hasCloudStorageCredentials(config)).toBe(false);
+      expect(createCloudStorageProvider(config)).toBeNull();
     });
   });
 

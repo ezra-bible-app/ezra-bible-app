@@ -28,7 +28,7 @@ const RETRYABLE_NETWORK_ERRORS = ['EAI_AGAIN', 'ETIMEDOUT', 'ECONNRESET', 'ENOTF
  * Provider-agnostic base class for two-way synchronization of a single file with a remote storage.
  *
  * Subclasses implement the primitives (getRemoteFileInfo, downloadFile, uploadFile, isFileSynced,
- * getLocalFileHash, testAuthentication). The sync decision logic lives in syncFileTwoWay().
+ * getLocalFileHash, testAuthentication, listFolderEntries). The sync decision logic lives in syncFileTwoWay().
  *
  * syncFileTwoWay() return codes:
  *    0  already in sync
@@ -64,6 +64,21 @@ class RemoteFileSync {
   async getLocalFileHash(localPath) { throw new Error('getLocalFileHash not implemented'); }
 
   async testAuthentication() { throw new Error('testAuthentication not implemented'); }
+
+  /**
+   * List the direct children of a remote folder.
+   * @param {string} remotePath folder path ('' or '/' for the root), in the same form as accepted by downloadFile()
+   * @returns {Promise<Array<{name: string, path: string, isFolder: boolean, size: number}>>}
+   *          `path` of each entry can be passed to listFolderEntries() / downloadFile() again.
+   * @throws an error with `notFound = true` if the folder does not exist
+   */
+  // eslint-disable-next-line no-unused-vars
+  async listFolderEntries(remotePath) { throw new Error('listFolderEntries not implemented'); }
+
+  /**
+   * Refresh the access credentials if the provider uses expiring tokens. No-op by default.
+   */
+  async refreshAccessToken() { return null; }
 
   // ---------- Retry handling ----------
 

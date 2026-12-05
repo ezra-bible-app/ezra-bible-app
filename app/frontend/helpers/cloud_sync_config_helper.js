@@ -111,10 +111,6 @@ function buildCloudSyncSettingsUpdate(current, form) {
     set.nextcloudUsername = username;
     set.nextcloudPassword = nextcloud.password;
 
-    // Custom module repositories are only supported with Dropbox
-    set.dropboxUseCustomModuleRepo = false;
-    set.dropboxCustomModuleRepoValidated = false;
-
     if (!providerChanged &&
         (normalizeUrl(current.nextcloudUrl) !== url || normalizeUsername(current.nextcloudUsername) !== username)) {
       remoteChanged = true;

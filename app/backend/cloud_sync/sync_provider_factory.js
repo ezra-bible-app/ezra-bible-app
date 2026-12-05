@@ -34,13 +34,11 @@ function getActiveCloudSyncProvider(config) {
   return resolveCloudSyncProvider(config.get('cloudSyncProvider', null), config.get('dropboxToken', null));
 }
 
-function hasValidSyncConfig(config) {
+/**
+ * Check whether credentials for the active cloud sync provider are configured.
+ */
+function hasCloudStorageCredentials(config) {
   if (config === undefined || config === null) {
-    return false;
-  }
-
-  // Sync is not supported in combination with a custom database directory
-  if (config.has('customDatabaseDir')) {
     return false;
   }
 
@@ -59,12 +57,26 @@ function hasValidSyncConfig(config) {
   return false;
 }
 
+function hasValidSyncConfig(config) {
+  if (config === undefined || config === null) {
+    return false;
+  }
+
+  // Sync is not supported in combination with a custom database directory
+  if (config.has('customDatabaseDir')) {
+    return false;
+  }
+
+  return hasCloudStorageCredentials(config);
+}
+
 /**
- * Create the sync provider for the current configuration.
+ * Create a client for the cloud storage of the active provider, independent of the database sync
+ * configuration (used e.g. for the custom module repository).
  * @returns {DropboxSync|NextcloudSync|null}
  */
-function createSyncProvider(config) {
-  if (!hasValidSyncConfig(config)) {
+function createCloudStorageProvider(config) {
+  if (!hasCloudStorageCredentials(config)) {
     return null;
   }
 
@@ -97,6 +109,18 @@ function createSyncProvider(config) {
 }
 
 /**
+ * Create the sync provider for the database sync with the current configuration.
+ * @returns {DropboxSync|NextcloudSync|null}
+ */
+function createSyncProvider(config) {
+  if (!hasValidSyncConfig(config)) {
+    return null;
+  }
+
+  return createCloudStorageProvider(config);
+}
+
+/**
  * Persist provider-specific state after a sync run.
  */
 function saveSyncState(provider, config) {
@@ -109,7 +133,9 @@ function saveSyncState(provider, config) {
 
 module.exports = {
   getActiveCloudSyncProvider,
+  hasCloudStorageCredentials,
   hasValidSyncConfig,
+  createCloudStorageProvider,
   createSyncProvider,
   saveSyncState
 };
