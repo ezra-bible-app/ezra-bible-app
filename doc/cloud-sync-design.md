@@ -11,7 +11,8 @@ Nextcloud, the local database, and SWORD. It covers both
 ```mermaid
 flowchart LR
   subgraph Frontend
-    UI[Cloud sync controller<br/>and provider adapters]
+    UI[UI]
+    Controller[Cloud sync controller<br/>and provider adapters]
     Zip[Cloud ZIP install<br/>controller]
   end
   subgraph Backend
@@ -24,8 +25,8 @@ flowchart LR
     direction TB
     subgraph LocalSystem[Local System]
       Config[Local settings]
-      SQLite[Local SQLite database]
       Sword[Local SWORD modules]
+      SQLite[Local SQLite database]
     end
     subgraph Cloud
       Dropbox[Dropbox storage]
@@ -34,18 +35,20 @@ flowchart LR
   end
   style Storage fill:none,stroke:none
 
-  UI --> IPC[IPC]
+  UI --> Controller
+  UI --> Zip
+  Controller --> IPC[IPC]
   Zip --> IPC
   IPC --> DB
   IPC --> Modules
   IPC --> Settings
   Settings --> Config[Local settings]
-  DB --> SQLite[Local SQLite database]
   DB --> Providers[Dropbox and Nextcloud<br/>sync providers]
   Modules --> Providers
   Providers --> Dropbox[Dropbox storage]
   Providers --> Nextcloud[Nextcloud storage]
   Modules --> Sword[Local SWORD modules]
+  DB --> SQLite[Local SQLite database]
 ```
 
 The diagram groups related components and shows the main dependencies, not
