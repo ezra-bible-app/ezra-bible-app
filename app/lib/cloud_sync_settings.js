@@ -31,8 +31,11 @@ const LEGACY_KEYS = {
 };
 
 const MIGRATION_MARKER = 'cloudSyncSettingsMigrated';
+
+/** Check whether a store owns a given key. */
 const has = (store, key) => Object.prototype.hasOwnProperty.call(store, key);
 
+/** Return the corresponding legacy or provider-neutral key, if one exists. */
 function getAlias(key) {
   if (has(LEGACY_KEYS, key)) {
     return LEGACY_KEYS[key];
@@ -40,6 +43,7 @@ function getAlias(key) {
   return Object.keys(LEGACY_KEYS).find(neutralKey => LEGACY_KEYS[neutralKey] === key);
 }
 
+/** Reconcile legacy and provider-neutral settings, giving legacy values precedence. */
 function reconcileCloudSyncSettings(config) {
   const store = config.store;
   const migrated = store[MIGRATION_MARKER] === true;
@@ -58,12 +62,14 @@ function reconcileCloudSyncSettings(config) {
   config.store = store;
 }
 
+/** Reconcile settings and wrap writes and deletes to keep aliases in sync. */
 function enableCloudSyncSettingsCompatibility(config) {
   reconcileCloudSyncSettings(config);
 
   const set = config.set.bind(config);
   const remove = config.delete.bind(config);
 
+  /** Mirror aliased values for single-key and batch writes. */
   config.set = (key, value) => {
     if (typeof key === 'string') {
       const alias = getAlias(key);
@@ -85,6 +91,7 @@ function enableCloudSyncSettingsCompatibility(config) {
     return set(updates);
   };
 
+  /** Delete both names of an aliased setting. */
   config.delete = (key) => {
     const alias = getAlias(key);
     if (alias === undefined) {
