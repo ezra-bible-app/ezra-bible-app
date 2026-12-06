@@ -47,7 +47,7 @@ To access SWORD modules, Ezra Bible App uses the [node-sword-interface](https://
 
 Shared cloud-sync settings use provider-neutral names. The default configuration retains corresponding legacy Dropbox-named keys so older app versions can still read and update them. On startup, legacy values (including deletions after the initial migration) take precedence; writes and deletes in the current version update both names. This compatibility does not synchronize simultaneous use by different app versions.
 
-For the integration steps and contracts for a new cloud-sync provider, see [Adding a cloud-sync provider](CLOUD_SYNC_PROVIDERS.md).
+For the integration steps and contracts for a new cloud-sync provider, see [Adding a cloud-sync provider](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Adding-a-cloud-sync-provider).
 
 ### The big picture
 
