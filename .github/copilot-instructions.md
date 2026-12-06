@@ -166,7 +166,7 @@ The project includes automated testing frameworks, but manual verification is pr
 - **Chai**: Assertion library
 - **WebdriverIO** with **WDIO Electron Service**: Electron end-to-end testing
 
-See `TECH.md` for complete technology stack details.
+See the [Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Technology) for complete technology stack details.
 
 ## Development Workflow
 
@@ -219,7 +219,7 @@ See `TECH.md` for complete technology stack details.
 ## Documentation
 
 - **README.md**: General project overview and user information
-- **TECH.md**: Complete technology stack details
+- **[Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Technology)**: Complete technology stack details
 - **BUILD.md**: Platform-specific build instructions
 - **DESIGN.md**: Architecture and design documentation
 - **CONTRIBUTING.md**: Contribution guidelines
