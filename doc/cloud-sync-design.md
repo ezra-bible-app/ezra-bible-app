@@ -29,6 +29,25 @@ flows are described below.
 
 ### Frontend
 
+```mermaid
+flowchart TD
+  Zip[Cloud ZIP install controller] --> Controller[Cloud sync controller]
+  Controller --> Registry[Provider registry]
+  Registry --> Dropbox[Dropbox adapter]
+  Registry --> Nextcloud[Nextcloud adapter]
+  Controller --> Config[Config helper]
+  Nextcloud --> Config
+  Controller --> Settings[Settings service]
+  Controller --> Status[Status service]
+  Controller --> Repo[Custom repository controller]
+  Repo --> Registry
+```
+
+Arrows show coordination or lookup dependencies. The repository controller
+looks up the selected adapter through callbacks supplied by the cloud sync
+controller. Frontend components also use IPC and the event controller, as
+described below.
+
 | Component | Responsibility and connections |
 | --- | --- |
 | [Cloud sync controller](../app/frontend/controllers/cloud_sync/cloud_sync_controller.js) | Coordinates dialog initialization, selected provider, validation and saving. Registers both adapters, initializes platform event listeners, and delegates settings, status and repository work. |
@@ -48,6 +67,26 @@ opens the setup and ZIP-install dialogs. The frontend
 database refresh and module-added events to other UI components.
 
 ### Backend and shared code
+
+```mermaid
+flowchart TD
+  DB[Database IPC handler] --> Factory[Provider factory]
+  NSI[NSI IPC handler] --> Modules[Cloud module helper]
+  General[General IPC handler] --> Modules
+  Modules --> Factory
+  Factory --> Dropbox[Dropbox sync]
+  Factory --> Nextcloud[Nextcloud sync]
+  General --> Nextcloud
+  Dropbox -- extends --> Remote[Remote file sync]
+  Nextcloud -- extends --> Remote
+  Dropbox --> Hasher[Dropbox content hasher]
+  Factory --> Resolution[Shared provider resolution]
+```
+
+The general handler uses the NSI handler's cloud module helper for ZIP
+operations and creates a Nextcloud client directly for connection tests.
+Settings compatibility is shared separately between frontend settings IPC
+and the backend settings handler.
 
 | Component | Responsibility and connections |
 | --- | --- |
