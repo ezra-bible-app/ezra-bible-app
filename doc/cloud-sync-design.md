@@ -41,12 +41,21 @@ flowchart TD
   Controller --> Status[Status service]
   Controller --> Repo[Custom repository controller]
   Repo --> Registry
+  Zip --> IPC[IPC]
+  Dropbox --> IPC
+  Nextcloud --> IPC
+  Settings --> IPC
+  Status --> IPC
+  Repo --> IPC
+  IPC --> Backend[Backend handlers]
+  Backend -. sync and database events .-> Controller
 ```
 
 Arrows show coordination or lookup dependencies. The repository controller
 looks up the selected adapter through callbacks supplied by the cloud sync
 controller. Frontend components also use IPC and the event controller, as
-described below.
+described below. The backend is represented as one node rather than its
+individual handlers.
 
 | Component | Responsibility and connections |
 | --- | --- |
@@ -70,6 +79,12 @@ database refresh and module-added events to other UI components.
 
 ```mermaid
 flowchart TD
+  Frontend[Frontend components] -- IPC requests --> IPC[IPC]
+  IPC --> DB[Database IPC handler]
+  IPC --> NSI[NSI IPC handler]
+  IPC --> General[General IPC handler]
+  IPC --> SettingsHandler[Settings IPC handler]
+  DB -. IPC events .-> Frontend
   DB[Database IPC handler] --> Factory[Provider factory]
   NSI[NSI IPC handler] --> Modules[Cloud module helper]
   General[General IPC handler] --> Modules
@@ -81,12 +96,13 @@ flowchart TD
   Nextcloud -- extends --> Remote
   Dropbox --> Hasher[Dropbox content hasher]
   Factory --> Resolution[Shared provider resolution]
+  SettingsHandler --> Compatibility[Shared settings compatibility]
 ```
 
 The general handler uses the NSI handler's cloud module helper for ZIP
 operations and creates a Nextcloud client directly for connection tests.
-Settings compatibility is shared separately between frontend settings IPC
-and the backend settings handler.
+The frontend is represented as one node rather than its individual components.
+Settings compatibility is also used by frontend settings IPC.
 
 | Component | Responsibility and connections |
 | --- | --- |
