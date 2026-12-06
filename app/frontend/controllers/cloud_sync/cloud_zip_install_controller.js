@@ -79,17 +79,20 @@ module.exports.showCloudZipInstallDialog = async function() {
     $dialogBox.remove();
   };
 
-  dialogOptions.buttons = {};
-  dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-    $dialogBox.dialog('close');
-  };
-  dialogOptions.buttons[i18n.t('general.install')] = {
-    id: 'install-zip-modules-button',
-    text: i18n.t('general.install'),
-    click: async () => {
-      await installSelectedZipModules();
+  dialogOptions.buttons = uiHelper.getDialogButtons(
+    i18n.t('general.cancel'),
+    function() {
+      $dialogBox.dialog('close');
+    },
+    i18n.t('general.install'),
+    {
+      id: 'install-zip-modules-button',
+      text: i18n.t('general.install'),
+      click: async () => {
+        await installSelectedZipModules();
+      }
     }
-  };
+  );
 
   $dialogBox.dialog(dialogOptions);
   uiHelper.fixDialogCloseIconOnCordova('cloud-zip-install-dialog');
