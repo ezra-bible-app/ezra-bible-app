@@ -35,7 +35,7 @@ Ezra Bible App is a cross-platform application based on web technology. On the d
 
 For more details regarding the used components have a look [here][tech].
 
-[tech]: https://github.com/ezra-bible-app/ezra-bible-app/wiki/Technology
+[tech]: https://github.com/ezra-bible-app/ezra-bible-app/wiki/Ezra-Bible-App-Technology
 
 ### Design
 
