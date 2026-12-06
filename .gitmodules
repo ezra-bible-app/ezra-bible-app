@@ -1,3 +1,6 @@
 [submodule "docs"]
 	path = docs
 	url = https://github.com/ezra-project/apidocs.ezrabibleapp.net.git
+[submodule "wiki"]
+	path = wiki
+	url = https://github.com/ezra-bible-app/ezra-bible-app.wiki.git
