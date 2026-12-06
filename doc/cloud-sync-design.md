@@ -67,43 +67,24 @@ database refresh and module-added events to other UI components.
 ```mermaid
 sequenceDiagram
   actor User
-  participant Controller as Cloud sync controller
-  participant Adapter as Selected provider adapter
-  participant Repo as Custom repository controller
-  participant IPC as Frontend IPC
-  participant Backend as Backend handlers
-  participant Store as Settings store
-  participant Remote as Cloud service
+  participant UI as Frontend
+  participant Backend
+  participant Cloud
 
-  User->>Controller: Open setup
-  Controller->>IPC: Load shared and provider settings
-  IPC->>Store: Read settings
-  Controller->>Adapter: Load and populate provider state
-  opt Nextcloud connection test
-    Adapter->>IPC: testNextcloudConnection(form credentials)
-    IPC->>Backend: general_testNextcloudConnection
-    Backend->>Remote: WebDAV authentication test
-    Remote-->>Adapter: Connection result via IPC
+  User->>UI: Open setup
+  UI->>Backend: Load settings via IPC
+  opt Connection test or repository validation
+    UI->>Backend: Test unsaved settings via IPC
+    Backend->>Cloud: Check connection or repository
+    Backend-->>UI: Validation result
   end
-  opt Custom repository enabled
-    Controller->>Repo: Validate before save
-    Repo->>IPC: validateCustomModuleRepo(path, unsaved overrides)
-    IPC->>Backend: nsi_validateCustomModuleRepo
-    Backend->>Remote: List repository and packages
-    Remote-->>Repo: Validation result via IPC
-  end
-  User->>Controller: Save
-  Controller->>Adapter: Validate form
-  Controller->>Controller: Build settings update
-  Controller->>IPC: Apply provider and shared settings
-  IPC->>Store: Set and remove keys
-  Controller->>Repo: Save repository settings
-  Controller->>Adapter: Save and sync after save
-  opt First sync needed and provider permits it
-    Adapter->>IPC: syncCloudStorage()
-    IPC->>Backend: db_syncCloudStorage
-    Backend->>Remote: Authenticate and synchronize database
-    Adapter->>Controller: Publish database refresh and show result
+  User->>UI: Save
+  UI->>Backend: Save validated settings via IPC
+  opt First sync needed
+    UI->>Backend: Request sync via IPC
+    Backend->>Cloud: Synchronize database
+    Backend-->>UI: Sync request completed
+    UI->>UI: Refresh and show result
   end
 ```
 
@@ -128,43 +109,24 @@ controller requires successful validation before saving an enabled repository.
 
 ```mermaid
 sequenceDiagram
-  participant Trigger as Startup, save, change, close or Wi-Fi
-  participant DB as Database IPC handler
-  participant Factory as Provider factory
-  participant Sync as Provider / RemoteFileSync
-  participant Remote as Cloud storage
-  participant Local as SQLite / database helper
-  participant UI as Frontend controller
+  participant UI as Frontend
+  participant DB as Database handler
+  participant Sync as Sync provider
+  participant Cloud
 
-  Trigger->>DB: Request sync
-  DB->>Factory: Create configured database sync provider
-  Factory-->>DB: Dropbox or Nextcloud provider
-  DB->>Local: Check notes and tags
-  DB->>Sync: Refresh Dropbox token if applicable and authenticate
-  Sync->>Remote: Provider authentication
-  DB->>Local: Hash local database
-  DB->>Sync: syncFileTwoWay(local, /ezra.sqlite, prioritizeRemote)
-  Sync->>Remote: Compare state and remote metadata
-  alt Remote selected
-    Sync->>Remote: Download file
-    Sync->>Local: Replace local file
-  else Local selected
-    Sync->>Local: Read local file
-    Sync->>Remote: Upload file
-  else Already in sync or an error
-    Sync-->>DB: No transfer or failure code
+  Note over UI,DB: Sync can also start in the backend
+  UI->>DB: Request sync via IPC
+  DB->>Sync: Create provider and authenticate
+  Sync->>Cloud: Compare remote and local state
+  alt Transfer needed
+    Sync->>Cloud: Transfer database file
+  else Already synced or failed
+    Sync-->>DB: No transfer or failure
   end
-  Sync-->>DB: Result code
-  DB->>Factory: Save provider-specific sync state
-  opt Download or recovery requiring reload
-    DB->>Local: Initialize database and models, recover if necessary
-    DB-->>UI: Schedule database-updated
-    UI->>UI: Publish on-db-refresh
-  end
-  DB->>DB: Save result and timestamp
-  opt Notification requested
-    DB-->>UI: cloud-storage-synced
-    UI->>UI: Read result and show status
+  Sync-->>DB: Sync result
+  DB->>DB: Record result and reload or recover if needed
+  opt Reload or status notification
+    DB-->>UI: Notify frontend
   end
 ```
 
@@ -209,34 +171,24 @@ syncs, whereas the first-sync path displays its result explicitly.
 ```mermaid
 sequenceDiagram
   actor User
-  participant UI as Repository or ZIP controller
-  participant IPC as NSI / general IPC
-  participant Helper as Cloud module helper
-  participant Factory as Provider factory
-  participant Remote as Cloud storage
-  participant Sword as node-sword-interface
+  participant UI as Frontend
+  participant Backend
+  participant Cloud
+  participant Sword as SWORD
 
   alt Validate custom repository
-    UI->>IPC: Validate path and provider overrides
-    IPC->>Helper: validateCustomModuleRepo
-    Helper->>Factory: Create cloud storage provider
-    Helper->>Remote: List repository and packages
-    Helper-->>UI: Validation result via IPC
+    UI->>Backend: Validate repository via IPC
+    Backend->>Cloud: Check index and packages
+    Backend-->>UI: Validation result
   else Install arbitrary ZIP
-    UI->>IPC: List cloud ZIPs
-    IPC->>Helper: listZipFiles
-    Helper->>Factory: Create cloud storage provider
-    Helper->>Remote: Recursively list folders
-    Helper-->>UI: ZIP list via IPC
-    User->>UI: Select and install ZIPs
-    UI->>IPC: Install selected ZIP
-    IPC->>Helper: installModuleFromZip
-    Helper->>Remote: Download ZIP for validation
-    Helper->>Sword: Extract and inspect module
-    Helper->>Remote: Download valid ZIP for installation
-    Helper->>Sword: Extract to SWORD path and refresh modules
-    Helper-->>UI: Installation result via IPC
-    UI->>UI: Publish module-added event for supported type
+    UI->>Backend: List ZIPs via IPC
+    Backend->>Cloud: Find ZIP files
+    Backend-->>UI: ZIP list
+    User->>UI: Select ZIPs
+    UI->>Backend: Install via IPC
+    Backend->>Cloud: Download selected ZIP
+    Backend->>Sword: Validate and install module
+    Backend-->>UI: Installation result
   end
 ```
 
