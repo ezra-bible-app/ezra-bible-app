@@ -223,7 +223,7 @@ See the [Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/
 - **[Build instructions](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions)**: Platform-specific build instructions
 - **[Design wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Design)**: Architecture and design documentation
 - **[Contributing wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Contributing)**: Full contribution guidelines
-- **API Documentation**: https://apidocs.ezrabibleapp.net (generated with JSDoc)
+- **API Documentation**: Generated with JSDoc using `npm run doc`
 
 ## Additional Notes
 
