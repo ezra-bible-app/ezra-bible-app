@@ -189,7 +189,7 @@ class AssistantStepsAddModules extends HTMLElement {
     // this.installStep = container.querySelector('step-install');
     this.installStep = document.createElement('step-install');
 
-    /** @type {import('./unlock_dialog')*/
+    /** @type {import('./unlock_dialog')} */
     this.unlockDialog = this.querySelector('unlock-dialog');
 
     this.modulesStep.unlockDialog = this.unlockDialog;
