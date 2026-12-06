@@ -51,13 +51,13 @@ design page is used as the generated documentation's landing page.
 
 Have a look at the build instructions [here][build].
 
-[build]: https://github.com/ezra-bible-app/ezra-bible-app/blob/master/BUILD.md
+[build]: https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions
 
 ### Contribution Guidelines
 
 Have a look at the contribution guidelines [here][contributing].
 
-[contributing]: https://github.com/ezra-bible-app/ezra-bible-app/blob/master/CONTRIBUTING.md
+[contributing]: https://github.com/ezra-bible-app/ezra-bible-app/wiki/Contributing
 
 ## Discussions
 
