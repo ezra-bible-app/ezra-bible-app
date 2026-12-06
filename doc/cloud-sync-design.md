@@ -10,11 +10,35 @@ Nextcloud, the local database, and SWORD. It covers both
 
 ```mermaid
 flowchart LR
-  UI[Cloud sync controller<br/>and provider adapters] --> IPC[IPC]
-  Zip[Cloud ZIP install<br/>controller] --> IPC
-  IPC --> DB[Database handler]
-  IPC --> Modules[General and NSI handlers<br/>and cloud module helper]
-  IPC --> Settings[Settings handler]
+  subgraph Frontend
+    UI[Cloud sync controller<br/>and provider adapters]
+    Zip[Cloud ZIP install<br/>controller]
+  end
+  subgraph Backend
+    DB[Database handler]
+    Modules[General and NSI handlers<br/>and cloud module helper]
+    Settings[Settings handler]
+    Providers[Dropbox and Nextcloud<br/>sync providers]
+  end
+  subgraph Storage[" "]
+    direction TB
+    subgraph LocalSystem[Local System]
+      Config[Local settings]
+      SQLite[Local SQLite database]
+      Sword[Local SWORD modules]
+    end
+    subgraph Cloud
+      Dropbox[Dropbox storage]
+      Nextcloud[Nextcloud storage]
+    end
+  end
+  style Storage fill:none,stroke:none
+
+  UI --> IPC[IPC]
+  Zip --> IPC
+  IPC --> DB
+  IPC --> Modules
+  IPC --> Settings
   Settings --> Config[Local settings]
   DB --> SQLite[Local SQLite database]
   DB --> Providers[Dropbox and Nextcloud<br/>sync providers]
@@ -25,7 +49,9 @@ flowchart LR
 ```
 
 The diagram groups related components and shows the main dependencies, not
-every call or event. The provider factory creates storage providers for database
+every call or event. IPC sits between the frontend and backend boundaries.
+Local settings, SQLite, and SWORD files are grouped as the local system accessed
+by the backend. The provider factory creates storage providers for database
 and module operations, while the general handler creates `NextcloudSync`
 directly for an unsaved connection test. Both providers extend `RemoteFileSync`.
 Dropbox and Nextcloud are alternative services. Dropbox authentication also
