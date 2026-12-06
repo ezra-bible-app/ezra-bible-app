@@ -20,10 +20,6 @@ Backend and frontend each run in separate processes:
 
 Communication between the processes happens via IPC. The code that encapsulates this communication can be found in `app/backend/ipc` and `app/frontend/ipc`.
 
-Shared cloud-sync settings use provider-neutral names. The default configuration retains corresponding legacy Dropbox-named keys so older app versions can still read and update them. On startup, legacy values (including deletions after the initial migration) take precedence; writes and deletes in the current version update both names. This compatibility does not synchronize simultaneous use by different app versions.
-
-For the integration steps and contracts for a new cloud-sync provider, see [Adding a cloud-sync provider](CLOUD_SYNC_PROVIDERS.md).
-
 ### Controllers
 
 Controllers are classes that manage one or several (graphical) components and usually also interact with the Ezra Bible App backend (which gives access to the database, settings, etc.), e.g. the `TagsController` and `NotesController`.
@@ -46,6 +42,12 @@ Sequelize (an object-oriented wrapper) is used to manage the interface to the (S
 ### node-sword-interface
 
 To access SWORD modules, Ezra Bible App uses the [node-sword-interface](https://github.com/ezra-bible-app/node-sword-interface) library. This library is implemented in C++ and offers a simple, flat, facade style interface that wraps calls to the SWORD library.
+
+### Cloud sync design
+
+Shared cloud-sync settings use provider-neutral names. The default configuration retains corresponding legacy Dropbox-named keys so older app versions can still read and update them. On startup, legacy values (including deletions after the initial migration) take precedence; writes and deletes in the current version update both names. This compatibility does not synchronize simultaneous use by different app versions.
+
+For the integration steps and contracts for a new cloud-sync provider, see [Adding a cloud-sync provider](CLOUD_SYNC_PROVIDERS.md).
 
 ### The big picture
 
