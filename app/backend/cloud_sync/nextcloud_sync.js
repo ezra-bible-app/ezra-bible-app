@@ -194,8 +194,14 @@ class NextcloudSync extends RemoteFileSync {
   }
 
   /**
+   * @typedef {object} ConnectionTestResult
+   * @property {boolean} success
+   * @property {string} [errorKey]
+   */
+
+  /**
    * Check whether the server is reachable with the configured credentials.
-   * @returns {Promise<{success: boolean, errorKey?: string}>}
+   * @returns {Promise<ConnectionTestResult>}
    */
   async testConnection() {
     try {
