@@ -115,26 +115,28 @@ class UnlockDialog extends HTMLElement {
       }
     };
 
-    unlockDialogOptions.buttons = {};    
-    unlockDialogOptions.buttons[i18n.t("general.cancel")] = () => {
-      $(unlockDialog).dialog("close");
-    };
+    unlockDialogOptions.buttons = uiHelper.getDialogButtons(
+      i18n.t("general.cancel"),
+      () => {
+        $(unlockDialog).dialog("close");
+      },
+      i18n.t("general.ok"),
+      () => {
+        const unlockKey = inputElement.value.trim();
 
-    unlockDialogOptions.buttons[i18n.t("general.ok")] = () => {
-      const unlockKey = inputElement.value.trim();
-
-      if (unlockKey.length > 0) {
-        assistantController.setUnlockKey(moduleId, unlockKey);
-        this._unlocked = true;
-        if (confirmationCallback != null) {
-          confirmationCallback();
+        if (unlockKey.length > 0) {
+          assistantController.setUnlockKey(moduleId, unlockKey);
+          this._unlocked = true;
+          if (confirmationCallback != null) {
+            confirmationCallback();
+          }
+        } else {
+          this._unlocked = false;
         }
-      } else {
-        this._unlocked = false;
-      }
 
-      $(unlockDialog).dialog("close");
-    };
+        $(unlockDialog).dialog("close");
+      }
+    );
     
     $(unlockDialog).dialog(unlockDialogOptions);
     uiHelper.fixDialogCloseIconOnCordova('unlock-dialog');

@@ -85,21 +85,22 @@ class TagDialogManager {
     new_standard_tag_dlg_options.dialogClass = 'ezra-dialog new-tag-dialog';
     new_standard_tag_dlg_options.title = i18n.t('tags.new-tag');
     new_standard_tag_dlg_options.autoOpen = false;
-    new_standard_tag_dlg_options.buttons = {};
-
-    new_standard_tag_dlg_options.buttons[i18n.t('general.cancel')] = function() {
-      setTimeout(() => {
-        $(this).dialog('close');
-      }, 100);
-    };
-
-    new_standard_tag_dlg_options.buttons[i18n.t('tags.create-tag')] = {
-      id: 'create-tag-button',
-      text: i18n.t('tags.create-tag'),
-      click: function() {
-        tag_assignment_panel.tag_dialog_manager.saveNewTag(this);
+    new_standard_tag_dlg_options.buttons = uiHelper.getDialogButtons(
+      i18n.t('general.cancel'),
+      function() {
+        setTimeout(() => {
+          $(this).dialog('close');
+        }, 100);
+      },
+      i18n.t('tags.create-tag'),
+      {
+        id: 'create-tag-button',
+        text: i18n.t('tags.create-tag'),
+        click: function() {
+          tag_assignment_panel.tag_dialog_manager.saveNewTag(this);
+        }
       }
-    };
+    );
 
     document.getElementById('create-note-file-checkbox').addEventListener('change', (event) => {
       this.createNoteFile = event.target.checked;
@@ -186,20 +187,23 @@ class TagDialogManager {
     addTagsToGroupDialogOptions.title = i18n.t('tags.add-tags-to-group');
     addTagsToGroupDialogOptions.autoOpen = false;
   
-    addTagsToGroupDialogOptions.buttons = {};
-    addTagsToGroupDialogOptions.buttons[i18n.t('general.cancel')] = function() {
-      $(this).dialog('close');
-    };
-    addTagsToGroupDialogOptions.buttons[i18n.t('tags.add-tags-to-group')] = {
-      id: 'add-tags-to-group-button',
-      text: i18n.t('tags.add-tags-to-group'),
-      click: function() {
+    addTagsToGroupDialogOptions.buttons = uiHelper.getDialogButtons(
+      i18n.t('general.cancel'),
+      function() {
         $(this).dialog('close');
+      },
+      i18n.t('tags.add-tags-to-group'),
+      {
+        id: 'add-tags-to-group-button',
+        text: i18n.t('tags.add-tags-to-group'),
+        click: function() {
+          $(this).dialog('close');
 
-        const addTagsToGroupTagList = document.getElementById('add-tags-to-group-tag-list');
-        tag_assignment_panel.addTagsToGroup(tag_assignment_panel.currentTagGroupId, addTagsToGroupTagList.addList);
+          const addTagsToGroupTagList = document.getElementById('add-tags-to-group-tag-list');
+          tag_assignment_panel.addTagsToGroup(tag_assignment_panel.currentTagGroupId, addTagsToGroupTagList.addList);
+        }
       }
-    };
+    );
 
     document.getElementById('add-tags-to-group-filter-input').addEventListener('keyup', () => {
       let currentFilterString = document.getElementById('add-tags-to-group-filter-input').value;
@@ -268,18 +272,20 @@ class TagDialogManager {
     edit_tag_dlg_options.title = i18n.t('tags.edit-tag');
     edit_tag_dlg_options.autoOpen = false;
 
-    edit_tag_dlg_options.buttons = {};
-    edit_tag_dlg_options.buttons[i18n.t('general.cancel')] = function() {
-      setTimeout(() => { $(this).dialog('close'); }, 100);
-    };
-
-    edit_tag_dlg_options.buttons[i18n.t('general.save')] = {
-      id: 'edit-tag-button',
-      text: i18n.t('general.save'),
-      click: () => {
-        this.closeDialogAndUpdateTag();
+    edit_tag_dlg_options.buttons = uiHelper.getDialogButtons(
+      i18n.t('general.cancel'),
+      function() {
+        setTimeout(() => { $(this).dialog('close'); }, 100);
+      },
+      i18n.t('general.save'),
+      {
+        id: 'edit-tag-button',
+        text: i18n.t('general.save'),
+        click: () => {
+          this.closeDialogAndUpdateTag();
+        }
       }
-    };
+    );
 
     $('#edit-tag-dialog').dialog(edit_tag_dlg_options);
     uiHelper.fixDialogCloseIconOnCordova('edit-tag-dialog');
@@ -320,13 +326,16 @@ class TagDialogManager {
     delete_tag_confirmation_dlg_options.title = i18n.t('tags.delete-tag');
     delete_tag_confirmation_dlg_options.autoOpen = false;
   
-    delete_tag_confirmation_dlg_options.buttons = {};
-    delete_tag_confirmation_dlg_options.buttons[i18n.t('general.cancel')] = function() {
-      setTimeout(() => { $(this).dialog('close'); }, 100);
-    };
-    delete_tag_confirmation_dlg_options.buttons[i18n.t('tags.delete-tag')] = () => {
-      this.deleteTagAfterConfirmation();
-    };
+    delete_tag_confirmation_dlg_options.buttons = uiHelper.getDialogButtons(
+      i18n.t('general.cancel'),
+      function() {
+        setTimeout(() => { $(this).dialog('close'); }, 100);
+      },
+      i18n.t('tags.delete-tag'),
+      () => {
+        this.deleteTagAfterConfirmation();
+      }
+    );
 
     document.getElementById('permanently-delete-tag').addEventListener('change', function() {
       let permanentlyDeleteTagWarning = document.getElementById('permanently-delete-tag-warning');
@@ -373,17 +382,19 @@ class TagDialogManager {
     remove_tag_assignment_confirmation_dlg_options.autoOpen = false;
     remove_tag_assignment_confirmation_dlg_options.title = i18n.t('tags.remove-tag-assignment');
   
-    remove_tag_assignment_confirmation_dlg_options.buttons = {};
-    remove_tag_assignment_confirmation_dlg_options.buttons[i18n.t('general.cancel')] = () => {
-      this.remove_tag_assignment_job.tag_button.addClass('active');
-      this.remove_tag_assignment_job = null;
-  
-      $('#remove-tag-assignment-confirmation-dialog').dialog('close');
-    };
+    remove_tag_assignment_confirmation_dlg_options.buttons = uiHelper.getDialogButtons(
+      i18n.t('general.cancel'),
+      () => {
+        this.remove_tag_assignment_job.tag_button.addClass('active');
+        this.remove_tag_assignment_job = null;
 
-    remove_tag_assignment_confirmation_dlg_options.buttons[i18n.t('tags.remove-tag-assignment')] = () => {
-      this.removeTagAssignmentAfterConfirmation();
-    };
+        $('#remove-tag-assignment-confirmation-dialog').dialog('close');
+      },
+      i18n.t('tags.remove-tag-assignment'),
+      () => {
+        this.removeTagAssignmentAfterConfirmation();
+      }
+    );
 
     $('#remove-tag-assignment-confirmation-dialog').dialog(remove_tag_assignment_confirmation_dlg_options);
     uiHelper.fixDialogCloseIconOnCordova('remove-tag-assignment-confirmation-dialog');
