@@ -17,11 +17,11 @@ flowchart LR
   IPC --> Settings[Settings handler]
   Settings --> Config[Local settings]
   DB --> SQLite[Local SQLite database]
-  Modules --> Sword[Local SWORD modules]
   DB --> Providers[Dropbox and Nextcloud<br/>sync providers]
   Modules --> Providers
   Providers --> Dropbox[Dropbox storage]
   Providers --> Nextcloud[Nextcloud storage]
+  Modules --> Sword[Local SWORD modules]
 ```
 
 The diagram groups related components and shows the main dependencies, not
