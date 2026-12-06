@@ -41,7 +41,11 @@ For more details regarding the used components have a look [here][tech].
 
 Ezra Bible App's architecture is designed in a modular way and should make it easy for new developers. There is a backend and a frontend. The backend deals with the SWORD API as well as database persistence and settings. The frontend is component-based and uses an event bus for establishing communication between the components in a loosely coupled fashion.
 
-Detailed design documentation is available here: https://apidocs.ezrabibleapp.net
+See the [design documentation](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Design) and [API documentation](https://apidocs.ezrabibleapp.net).
+
+To generate the API documentation locally, initialize its submodules with
+`git submodule update --init wiki docs`, then run `npm run doc`. The wiki
+design page is used as the generated documentation's landing page.
 
 ### Building Ezra Bible App
 

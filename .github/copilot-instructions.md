@@ -221,7 +221,7 @@ See the [Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/
 - **README.md**: General project overview and user information
 - **[Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Ezra-Bible-App-Technology)**: Complete technology stack details
 - **BUILD.md**: Platform-specific build instructions
-- **DESIGN.md**: Architecture and design documentation
+- **[Design wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Design)**: Architecture and design documentation
 - **CONTRIBUTING.md**: Contribution guidelines
 - **API Documentation**: https://apidocs.ezrabibleapp.net (generated with JSDoc)
 
