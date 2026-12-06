@@ -99,7 +99,7 @@ When working with translations or documentation, **do not translate**:
 
 ### Prerequisites
 - Node.js v18.x (compatibility with other versions not guaranteed)
-- Platform-specific build tools (see `BUILD.md` for details)
+- Platform-specific build tools (see the [build instructions](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions) for details)
 
 ### Testing Philosophy
 - **Prefer manual testing**: Changes should be verified manually by running the application
@@ -138,7 +138,7 @@ npm run full-test      # All Cucumber tests
 - Linux: `npm run build-linux`, `npm run package-linux`
 - macOS: `npm run build-mac-x64` / `npm run build-mac-arm64`
 
-See `BUILD.md` for detailed platform-specific build instructions.
+See the [build instructions](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions) for detailed platform-specific guidance.
 
 ## Key Technologies and Libraries
 
@@ -220,9 +220,9 @@ See the [Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/
 
 - **README.md**: General project overview and user information
 - **[Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Ezra-Bible-App-Technology)**: Complete technology stack details
-- **BUILD.md**: Platform-specific build instructions
+- **[Build instructions](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions)**: Platform-specific build instructions
 - **[Design wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Design)**: Architecture and design documentation
-- **CONTRIBUTING.md**: Contribution guidelines
+- **[Contributing wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Contributing)**: Full contribution guidelines
 - **API Documentation**: https://apidocs.ezrabibleapp.net (generated with JSDoc)
 
 ## Additional Notes
@@ -230,5 +230,5 @@ See the [Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/
 - The app supports multiple Bible translations via SWORD modules
 - Database file can be synced with Dropbox
 - The app is licensed under GPL-2.0+
-- See `CONTRIBUTING.md` for pull request guidelines
+- See the [Contributing wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Contributing) for pull request guidelines
 - Do not run the browserify command. It is only needed for the Cordova build process.
