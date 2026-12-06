@@ -93,11 +93,6 @@ class OptionsMenu {
       await bibleSyncController.showDialog();
     });
 
-    $('#setup-bible-sync-button').bind('click', async () => {
-      this.hideDisplayMenu();
-      await bibleSyncController.showDialog();
-    });
-
     $('#install-cloud-zip-button').bind('click', async () => {
       this.hideDisplayMenu();
       await cloudZipInstallController.showCloudZipInstallDialog();
