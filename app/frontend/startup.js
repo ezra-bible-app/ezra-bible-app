@@ -210,6 +210,8 @@ class Startup {
     window.ipcNsi = new IpcNsi();
     window.ipcDb = new IpcDb();
     window.ipcSettings = new IpcSettings();
+    const IpcBibleSync = require('./ipc/ipc_bible_sync.js');
+    window.ipcBibleSync = new IpcBibleSync();
   }
 
   async initControllers() {
@@ -547,6 +549,8 @@ class Startup {
     this.showDatabaseErrorsIfAny(initDbResult);
 
     await eventController.publishAsync('on-startup-completed');
+
+    await require('./controllers/bible_sync_controller.js').init();
 
     if (this._platformHelper.isElectron()) {
       const { ipcRenderer } = require('electron');

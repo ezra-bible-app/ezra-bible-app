@@ -1307,12 +1307,217 @@ main.content {
   height: 12em;
 }
 
+#bible-sync-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75em;
+  margin: 0.8em 0;
+}
+
+.iziToast.bible-sync-navigation-toast > .iziToast-body {
+  display: flex;
+  align-items: flex-end;
+}
+
+.iziToast.bible-sync-navigation-toast > .iziToast-body .iziToast-texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.iziToast.bible-sync-navigation-toast > .iziToast-body .iziToast-buttons {
+  flex: none;
+  margin: 0 -2px;
+  text-align: right;
+}
+
+.iziToast.bible-sync-navigation-toast > .iziToast-progressbar {
+  top: 0;
+  bottom: auto;
+  height: 3px;
+}
+
+.iziToast.bible-sync-navigation-toast > .iziToast-progressbar > div {
+  height: 3px;
+}
+
+@media screen and (max-width: 567px) {
+  .iziToast.bible-sync-navigation-toast > .iziToast-body .iziToast-message {
+    clear: left;
+    margin-top: 0.3em;
+  }
+}
+
+.bible-sync-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  padding: 0.25em 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bible-sync-toggle:focus-visible {
+  outline: 2px solid #1976d2;
+  outline-offset: 3px;
+  border-radius: 0.2em;
+}
+
+.bible-sync-toggle:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.bible-sync-toggle-track {
+  display: inline-flex;
+  align-items: center;
+  width: 2.8em;
+  height: 1.55em;
+  padding: 0.15em;
+  border-radius: 999px;
+  background-color: #78909c;
+  transition: background-color 160ms ease;
+}
+
+.bible-sync-toggle-track > span {
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 50%;
+  background-color: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  transition: transform 160ms ease;
+}
+
+.bible-sync-toggle[aria-checked='true'] .bible-sync-toggle-track {
+  background-color: #2e7d32;
+}
+
+.bible-sync-toggle[aria-checked='true'] .bible-sync-toggle-track > span {
+  transform: translateX(1.25em);
+}
+
+#bible-sync-status.bible-sync-status {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0 auto;
+  padding: 0.45em 0.75em;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.9em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+#bible-sync-status.bible-sync-status-running {
+  color: #155724;
+  background-color: #e8f5e9;
+  border-color: #a5d6a7;
+}
+
+#bible-sync-status.bible-sync-status-stopped {
+  color: #455a64;
+  background-color: #eceff1;
+  border-color: #b0bec5;
+}
+
+#bible-sync-status.bible-sync-status-error {
+  color: #8b1e1e;
+  background-color: #ffebee;
+  border-color: #ef9a9a;
+}
+
+.bible-sync-config-dialog-desktop:not([style*='display: none']) {
+  display: flex !important;
+  flex-direction: column;
+  max-height: calc(100vh - 30px);
+}
+
+.bible-sync-config-dialog-desktop > .ui-dialog-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto;
+}
+
+#bible-sync-speaker-section {
+  margin-top: 1em;
+  padding-top: 0.5em;
+  border-top: 1px solid #b0bec5;
+}
+
+#bible-sync-speaker-section h4 {
+  margin-top: 0;
+  padding-top: 0.5em;
+}
+
+#bible-sync-no-speakers {
+  color: #607d8b;
+  font-style: italic;
+}
+
+.bible-sync-speaker {
+  margin: 0.6em 0;
+  padding: 0.7em 0.8em;
+  border: 1px solid #cfd8dc;
+  border-radius: 0.45em;
+  background-color: #f7f9fa;
+}
+
+.bible-sync-speaker-follow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65em;
+  cursor: pointer;
+}
+
+.bible-sync-speaker-follow > input {
+  flex: 0 0 auto;
+  margin-top: 0.2em;
+}
+
+.bible-sync-speaker-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.35em;
+  min-width: 0;
+}
+
+.bible-sync-speaker-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bible-sync-speaker-metadata {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  color: #546e7a;
+  font-size: 0.9em;
+}
+
+.bible-sync-speaker-metadata-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  overflow-wrap: anywhere;
+}
+
+.bible-sync-speaker-metadata-label {
+  font-weight: 600;
+}
+
 #show-translation-settings-button,
 #show-dict-settings-button,
 #show-commentary-settings-button,
 #show-custom-repos-button,
 #show-typeface-settings-button,
 #setup-cloud-sync-button,
+#setup-bible-sync-button,
 #show-module-update-button,
 #install-cloud-zip-button {
   padding: 0.5em;

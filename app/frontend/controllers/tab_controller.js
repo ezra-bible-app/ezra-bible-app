@@ -49,6 +49,9 @@ class TabController {
     this.lastSelectedTabIndex = null;
     this.verseBoxHelper = new VerseBoxHelper();
     this.tabOperationsEnabled = true;
+    this.tabShowPromises = new WeakMap();
+    this.tabSelectionSequence = 0;
+    this.broadcastTabSelection = true;
     this._platformHelper = new PlatformHelper();
   }
 
@@ -524,6 +527,9 @@ class TabController {
       select: (event, ui) => {
         var index = this.getCorrectedIndex(ui);
         var metaTab = this.getTab(index);
+        const changed = this.getTab() !== metaTab;
+        const sequence = changed ? ++this.tabSelectionSequence : this.tabSelectionSequence;
+        const broadcast = changed && this.loadingCompleted && this.broadcastTabSelection;
         metaTab.selectCount += 1;
 
         if (metaTab.addedInteractively || metaTab.selectCount > 1) { // We only run the on-tab-selected callbacks
@@ -576,12 +582,20 @@ class TabController {
           
           eventController.publish('on-tab-selected', ui.index);
         }
+        if (broadcast && metaTab.getTextType() != null) {
+          Promise.resolve().then(async () => {
+            await this.waitForTabShow(metaTab);
+            await waitForRenderedFrame();
+            if (sequence !== this.tabSelectionSequence || this.getTab() !== metaTab) return;
+            await require('./bible_sync_controller.js').sendTabNavigation(metaTab);
+          }).catch((error) => console.error('Failed to send tab navigation:', error));
+        }
       },
       show: (event, ui) => {
         var index = this.getCorrectedIndex(ui);
         var metaTab = this.getTab(index);
 
-        (async () => { // We use an async IIFE, because JQuery UI cannot deal with an async function
+        const showPromise = (async () => { // We use an async IIFE, because JQuery UI cannot deal with an async function
 
           if (metaTab.addedInteractively || metaTab.selectCount > 1) { // see above
             if (metaTab.getTextType() != null) {
@@ -615,10 +629,14 @@ class TabController {
 
               verseListController.hideVerseListLoadingIndicator(index);
               uiHelper.hideTextLoadingIndicator(index);
-              this.restoreScrollPosition(index);
+              if (this.getTab() === metaTab && this.getTab(index) === metaTab) {
+                this.restoreScrollPosition(index);
+              }
             }
           }
         })();
+        this.tabShowPromises.set(metaTab, showPromise);
+        showPromise.catch((error) => console.error('Failed to show tab:', error));
       }
     });
 
@@ -638,6 +656,24 @@ class TabController {
     });
 
     uiHelper.configureButtonStyles('.ui-tabs-nav');
+  }
+
+  waitForTabShow(tab) {
+    return this.tabShowPromises.get(tab) || Promise.resolve();
+  }
+
+  cancelPendingTabNavigation() {
+    this.tabSelectionSequence++;
+  }
+
+  selectTab(index, broadcast = true) {
+    const previous = this.broadcastTabSelection;
+    this.broadcastTabSelection = broadcast;
+    try {
+      this.tabs.tabs('select', index);
+    } finally {
+      this.broadcastTabSelection = previous;
+    }
   }
 
   saveTabScrollPosition(tabIndex=undefined) {
