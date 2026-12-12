@@ -522,6 +522,14 @@ li.book-unavailable a:focus,
   }
 }
 
+@media screen and (max-width: 850px), (max-height: 450px) {
+  #book-selection-menu-chapter-list h2 {
+    /* Match the button's 1em offset at the heading's 1.2em font size. */
+    margin-left: 0.833333em;
+    text-align: left;
+  }
+}
+
 @media screen and (max-width: 450px) and (max-height: 950px) {
   .book-list-column li {
     line-height: 2.2em !important;
