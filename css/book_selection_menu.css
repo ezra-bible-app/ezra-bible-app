@@ -475,6 +475,13 @@ li.book-unavailable a:focus,
   }
 }
 
+@media screen and (max-width: 850px), (max-height: 450px) {
+  #book-selection-menu-book-list .mobileButtonNavigation {
+    justify-content: flex-start !important;
+    margin-left: 1em;
+  }
+}
+
 @media screen and (max-aspect-ratio: 13/10) and (max-width: 850px) {
   .ot-nt-divider {
     border-top: 1px solid lightgray;
