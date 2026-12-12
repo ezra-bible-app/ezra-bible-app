@@ -292,6 +292,27 @@ Librem 5/Pinephone etc.
   }
 }
 
+html.android-window-insets body.Android:not(.fullscreen):not(.keyboard-shown) #app-container {
+  padding-bottom: 1em !important;
+}
+
+html.android-window-insets body.Android.fullscreen #app-container,
+html.android-window-insets body.Android.keyboard-shown #app-container {
+  padding-bottom: 0.5em !important;
+}
+
+@media screen and (max-aspect-ratio: 13/10) and (max-width: 450px) {
+  html.android-window-insets body.Android.fullscreen:not(.keyboard-shown) #app-container {
+    padding-bottom: 1em !important;
+  }
+}
+
+@media screen and (max-aspect-ratio: 13/10) and (min-width: 451px) and (max-width: 600px) {
+  html.android-window-insets body.Android.fullscreen:not(.keyboard-shown) #app-container {
+    padding-bottom: 0.7em !important;
+  }
+}
+
 @media screen and (max-width: 450px), (max-height: 450px) {
   #app-container.fullscreen .verse-list {
     padding-top: 0.5em !important;
@@ -902,7 +923,6 @@ Librem 5/Pinephone etc.
   }
 
   html.android-window-insets body.Android:not(.fullscreen) #app-container {
-    padding-bottom: 0.5em !important;
     padding-right: 0.5em !important;
   }
 
