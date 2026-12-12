@@ -476,7 +476,8 @@ li.book-unavailable a:focus,
 }
 
 @media screen and (max-width: 850px), (max-height: 450px) {
-  #book-selection-menu-book-list .mobileButtonNavigation {
+  #book-selection-menu-book-list .mobileButtonNavigation,
+  #book-selection-menu-chapter-list .mobileButtonNavigation {
     justify-content: flex-start !important;
     margin-left: 1em;
   }
