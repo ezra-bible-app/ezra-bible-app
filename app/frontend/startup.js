@@ -386,6 +386,11 @@ class Startup {
     console.log("Initializing IPC clients ...");
     await this.initIpcClients();
 
+    if (this._platformHelper.isElectron() && window.process.platform === 'linux') {
+      const desktopEnvironment = await ipcGeneral.getDesktopEnvironment();
+      console.log('Desktop environment:', desktopEnvironment);
+    }
+
     console.log("Preloading settings ...");
     await ipcSettings.preloadAll();
     await ipcSettings.preloadAll('html-cache');
