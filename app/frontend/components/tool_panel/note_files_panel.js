@@ -149,19 +149,20 @@ class NoteFilesPanel {
         }
       };
 
-      dialogOptions.buttons = {};
-
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $dialogBox.dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('notes-panel.create-note-file')] = {
-        id: 'create-note-file-button',
-        text: i18n.t('notes-panel.create-note-file'),
-        click: () => {
-          createNoteFile();
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          $dialogBox.dialog('close');
+        },
+        i18n.t('notes-panel.create-note-file'),
+        {
+          id: 'create-note-file-button',
+          text: i18n.t('notes-panel.create-note-file'),
+          click: () => {
+            createNoteFile();
+          }
         }
-      };
+      );
       
       document.getElementById('note-file-title-value').addEventListener('keyup', (event) => {
         if (event.key == 'Enter') {
@@ -300,25 +301,26 @@ class NoteFilesPanel {
         resolve();
       };
 
-      dialogOptions.buttons = {};
-
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $dialogBox.dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('notes-panel.delete-note-file')] = () => {
-        (async () => {
-          await ipcDb.deleteNoteFile(noteFileId);
-          await eventController.publish('on-note-file-deleted', noteFileId);
-
-          if (noteFileId == this._activeNoteFileId) {
-            this.setActiveNoteFile(0);
-          }
-
-          await this.refreshNoteFiles();
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
           $dialogBox.dialog('close');
-        })();
-      };
+        },
+        i18n.t('notes-panel.delete-note-file'),
+        () => {
+          (async () => {
+            await ipcDb.deleteNoteFile(noteFileId);
+            await eventController.publish('on-note-file-deleted', noteFileId);
+
+            if (noteFileId == this._activeNoteFileId) {
+              this.setActiveNoteFile(0);
+            }
+
+            await this.refreshNoteFiles();
+            $dialogBox.dialog('close');
+          })();
+        }
+      );
 
       $dialogBox.dialog(dialogOptions);
       uiHelper.fixDialogCloseIconOnCordova('delete-note-file-dialog');
@@ -380,19 +382,20 @@ class NoteFilesPanel {
         }
       };
 
-      dialogOptions.buttons = {};
-
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $dialogBox.dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('notes-panel.update-note-file')] = {
-        id: 'update-note-file-button',
-        text: i18n.t('notes-panel.update-note-file'),
-        click: () => {
-          updateNoteFile();
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          $dialogBox.dialog('close');
+        },
+        i18n.t('notes-panel.update-note-file'),
+        {
+          id: 'update-note-file-button',
+          text: i18n.t('notes-panel.update-note-file'),
+          click: () => {
+            updateNoteFile();
+          }
         }
-      };
+      );
       
       document.getElementById('edit-note-file-title-value').addEventListener('keyup', (event) => {
         if (event.key == 'Enter') {

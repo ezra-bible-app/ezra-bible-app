@@ -93,24 +93,26 @@ class CommentaryPanel {
     dialogOptions.dialogClass = 'ezra-dialog commentary-settings-dialog';
     dialogOptions.title = i18n.t('commentary-panel.configure-commentaries');
 
-    dialogOptions.buttons = {
-      OK: {
-        text: i18n.t('general.ok'),
-        click: async () => {
-          await this.saveCommentarySettings();
-          $('#commentary-settings-dialog').dialog('close');
-          
-          let selectedVerseBoxes = app_controller.verse_selection.getSelectedElements();
-          this.performRefresh(selectedVerseBoxes);
-        }
-      },
-      Cancel: {
+    dialogOptions.buttons = uiHelper.getDialogButtons(
+      i18n.t('general.cancel'),
+      {
         text: i18n.t('general.cancel'),
         click: () => {
           $('#commentary-settings-dialog').dialog('close');
         }
+      },
+      i18n.t('general.ok'),
+      {
+        text: i18n.t('general.ok'),
+        click: async () => {
+          await this.saveCommentarySettings();
+          $('#commentary-settings-dialog').dialog('close');
+
+          let selectedVerseBoxes = app_controller.verse_selection.getSelectedElements();
+          this.performRefresh(selectedVerseBoxes);
+        }
       }
-    };
+    );
 
     $('#commentary-settings-dialog').dialog(dialogOptions);
 

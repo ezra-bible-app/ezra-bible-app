@@ -228,6 +228,34 @@ class UiHelper {
     return dialogOptions;
   }
 
+  /**
+   * Returns the given cancel and action dialog buttons in platform-specific order.
+   * On Windows the action button is expected on the left side of a dialogue,
+   * while on macOS and Linux it is expected on the right side.
+   * See https://github.com/ezra-bible-app/ezra-bible-app/issues/71
+   *
+   * @param {string} cancelButtonLabel The label of the button cancelling the dialogue
+   * @param {Function|Object} cancelButton The cancel button click handler or button definition
+   * @param {string} actionButtonLabel The label of the button triggering the dialogue action
+   * @param {Function|Object} actionButton The action button click handler or button definition
+   * @returns {Object} The buttons object in platform-specific order
+   */
+  getDialogButtons(cancelButtonLabel, cancelButton, actionButtonLabel, actionButton) {
+    // nodeIntegration is enabled in the Electron renderer, therefore process.platform is available there
+    const isWindows = platformHelper.isElectron() && process.platform === 'win32';
+    const buttons = {};
+
+    if (isWindows) {
+      buttons[actionButtonLabel] = actionButton;
+      buttons[cancelButtonLabel] = cancelButton;
+    } else {
+      buttons[cancelButtonLabel] = cancelButton;
+      buttons[actionButtonLabel] = actionButton;
+    }
+
+    return buttons;
+  }
+
   switchToDarkTheme(docObject, mainElementId) {
     this.switchToTheme(docObject, 'css/jquery-ui/dark-hive/jquery-ui.css');
     docObject.getElementById(mainElementId).classList.add('darkmode--activated');

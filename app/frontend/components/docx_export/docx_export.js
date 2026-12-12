@@ -199,14 +199,17 @@ async function agreeDisclaimerDialog(moduleId) {
     const height = 360;
     const offsetLeft = ($(window).width() - width)/2;
 
-    var buttons = {};
-    buttons[i18n.t('general.cancel')] = function() {
-      $(this).dialog('close');
-    };
-    buttons[i18n.t('general.export')] = function() {
-      agreed = true;
-      $(this).dialog('close');
-    };
+    var buttons = uiHelper.getDialogButtons(
+      i18n.t('general.cancel'),
+      function() {
+        $(this).dialog('close');
+      },
+      i18n.t('general.export'),
+      function() {
+        agreed = true;
+        $(this).dialog('close');
+      }
+    );
 
     const title = i18n.t('menu.export') + ' &mdash; ' + i18n.t('general.module-copyright');
 

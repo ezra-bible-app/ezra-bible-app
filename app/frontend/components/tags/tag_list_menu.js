@@ -332,19 +332,20 @@ class TagListMenu extends HTMLElement {
         $dialogBox.dialog('close');
       };
 
-      dialogOptions.buttons = {};
-
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $dialogBox.dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('tags.create-tag-group')] = {
-        id: 'create-tag-group-button',
-        text: i18n.t('tags.create-tag-group'),
-        click: () => {
-          createTagGroup();
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          $dialogBox.dialog('close');
+        },
+        i18n.t('tags.create-tag-group'),
+        {
+          id: 'create-tag-group-button',
+          text: i18n.t('tags.create-tag-group'),
+          click: () => {
+            createTagGroup();
+          }
         }
-      };
+      );
       
       document.getElementById('tag-group-title-value').addEventListener('keyup', async (event) => {
         await tagGroupValidator.validateNewTagGroupTitle('tag-group-title-value', 'create-tag-group-button');
