@@ -360,7 +360,11 @@ class TagAssignmentPanel {
         $('#tags-content-global').html(i18n.t("help.help-text-no-tags-no-book-opened"));
       }
     } else {
+      const disabledTagButtons = document.querySelectorAll('.tag-select-button.ui-state-disabled');
       $('.tag-select-button').removeClass('ui-state-disabled');
+      disabledTagButtons.forEach((button) => {
+        uiHelper.configureButtonStyles(button.closest('.verse-list-menu'));
+      });
       $('#new-standard-tag-button').removeClass('ui-state-disabled');
 
       if (textType == 'book') {

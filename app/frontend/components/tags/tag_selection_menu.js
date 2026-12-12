@@ -60,8 +60,8 @@ class TagSelectionMenu {
   }
 
   subscribeAppEvents() {
-    eventController.subscribe('on-tab-added', (tabIndex) => {
-      this.initForTab(tabIndex);
+    eventController.subscribe('on-tab-added', async (tabIndex) => {
+      await this.initForTab(tabIndex);
     });
 
     eventController.subscribeMultiple(['on-tag-created', 'on-tag-deleted'], async () => {
@@ -85,9 +85,17 @@ class TagSelectionMenu {
     });
   }
 
-  initForTab(tabIndex=undefined) {
+  async initForTab(tabIndex=undefined) {
     var currentVerseListMenu = app_controller.getCurrentVerseListMenu(tabIndex);
-    currentVerseListMenu.find('.tag-select-button').bind('click', (event) => { this.handleTagMenuClick(event); });
+    var tagSelectButton = currentVerseListMenu.find('.tag-select-button');
+    tagSelectButton.bind('click', (event) => { this.handleTagMenuClick(event); });
+
+    var tagCount = await ipcDb.getTagCount();
+    var translationCount = app_controller.translation_controller.getTranslationCount();
+    tagSelectButton.toggleClass('ui-state-disabled', tagCount == 0 || translationCount === 0);
+    if (!tagSelectButton.hasClass('ui-state-disabled')) {
+      uiHelper.configureButtonStyles(currentVerseListMenu[0]);
+    }
   }
 
   hideTagGroupList() {
