@@ -347,7 +347,7 @@ class CordovaPlatform {
 
       if (device.platform == "Android") {
         AndroidFullScreen.showSystemUI(() => {
-          // console.log("Left fullscreen mode");
+          theme_controller.syncAndroidStatusBar();
         }, () => {
           console.error("Could not leave immersive mode");
         });
