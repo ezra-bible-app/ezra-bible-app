@@ -37,3 +37,40 @@ describe('Cordova fullscreen', () => {
     expect(theme_controller.syncAndroidStatusBar).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Cordova startup', () => {
+  afterEach(() => {
+    delete window.platformHelper;
+    delete window.StatusBar;
+    delete window.uiHelper;
+    document.body.removeAttribute('style');
+    jest.restoreAllMocks();
+  });
+
+  it('updates the status bar on deviceready before waiting for startup', () => {
+    document.body.style.setProperty('--background-color', '#f2f5f7');
+    window.platformHelper = { isCordova: () => true, isAndroid: () => true };
+    window.StatusBar = {
+      backgroundColorByHexString: jest.fn(),
+      styleDefault: jest.fn(),
+      styleLightContent: jest.fn()
+    };
+    window.uiHelper = { showGlobalLoadingIndicator: jest.fn() };
+    const addListener = jest.spyOn(document, 'addEventListener');
+    const cordovaPlatform = new CordovaPlatform();
+    cordovaPlatform.isDebug = jest.fn(() => new Promise(() => {}));
+
+    cordovaPlatform.init();
+    const ready = addListener.mock.calls.find(([event]) => event === 'deviceready')[1];
+    expect(StatusBar.styleDefault).not.toHaveBeenCalled();
+
+    ready();
+
+    expect(StatusBar.backgroundColorByHexString).toHaveBeenCalledWith('#f2f5f7');
+    expect(StatusBar.styleDefault).toHaveBeenCalledTimes(1);
+    expect(StatusBar.styleLightContent).not.toHaveBeenCalled();
+    expect(cordovaPlatform.isDebug).toHaveBeenCalledTimes(1);
+    expect(StatusBar.styleDefault.mock.invocationCallOrder[0]).toBeLessThan(cordovaPlatform.isDebug.mock.invocationCallOrder[0]);
+    document.removeEventListener('deviceready', ready);
+  });
+});

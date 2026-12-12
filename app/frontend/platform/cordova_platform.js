@@ -23,6 +23,7 @@ const IpcI18n = require('../ipc/ipc_i18n.js');
 const i18nController = require('../controllers/i18n_controller.js');
 const eventController = require('../controllers/event_controller.js');
 const verseListController = require('../controllers/verse_list_controller.js');
+const syncAndroidStatusBar = require('../helpers/android_status_bar.js');
 
 /**
  * This class controls Cordova platform specific functionality and it also contains the entry point to startup on Cordova (init):
@@ -45,6 +46,8 @@ class CordovaPlatform {
     uiHelper.showGlobalLoadingIndicator();
 
     document.addEventListener('deviceready', async () => {
+      syncAndroidStatusBar();
+
       var isDebug = await this.isDebug();
       // Enable to test Sentry in debug version
       // isDebug = false;

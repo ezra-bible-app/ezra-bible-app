@@ -28,6 +28,7 @@ const cloudSyncController = require('./controllers/cloud_sync/cloud_sync_control
 const eventController = require('./controllers/event_controller.js');
 const cacheController = require('./controllers/cache_controller.js');
 const verseListController = require('./controllers/verse_list_controller.js');
+const syncAndroidStatusBar = require('./helpers/android_status_bar.js');
 const { showDialog } = require('./helpers/ezra_helper.js');
 
 // UI Helper
@@ -248,6 +249,8 @@ class Startup {
     if (useNightMode) {
       document.body.classList.add('darkmode--activated');
     }
+
+    syncAndroidStatusBar();
   }
 
   initExternalLinkHandling() {

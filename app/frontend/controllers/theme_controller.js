@@ -19,6 +19,7 @@
 const Darkmode = require('darkmode-js');
 const eventController = require('./event_controller.js');
 const UiHelper = require('../helpers/ui_helper.js');
+const syncAndroidStatusBar = require('../helpers/android_status_bar.js');
 
 /**
  * The ThemeController contains functions for switching between the standard (light theme)
@@ -118,27 +119,7 @@ class ThemeController {
    * Does nothing on other platforms.
    */
   syncAndroidStatusBar() {
-    if (!platformHelper.isCordova() || !platformHelper.isAndroid()) {
-      return;
-    }
-
-    if (!window.StatusBar) {
-      console.error('Cannot update Android status bar: StatusBar plugin is unavailable.');
-      return;
-    }
-
-    const backgroundColor = window.getComputedStyle(document.body).getPropertyValue('--background-color').trim();
-    if (backgroundColor) {
-      window.StatusBar.backgroundColorByHexString(backgroundColor);
-    } else {
-      console.error('Cannot update Android status bar background: app background color is unavailable.');
-    }
-
-    if (document.body.classList.contains('darkmode--activated')) {
-      window.StatusBar.styleLightContent();
-    } else {
-      window.StatusBar.styleDefault();
-    }
+    syncAndroidStatusBar();
   }
 
   async useNightModeBasedOnOption(force=false) {
