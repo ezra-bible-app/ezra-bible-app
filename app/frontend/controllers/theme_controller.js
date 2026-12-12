@@ -57,6 +57,8 @@ class ThemeController {
   }
 
   async initNightMode() {
+    this.syncAndroidStatusBar();
+
     const isMojaveOrLater = platformHelper.isMacOsMojaveOrLater();
     const useSystemTheme = await ipcSettings.get('useSystemTheme', false);
 
@@ -110,6 +112,35 @@ class ThemeController {
     eventController.publish('on-theme-changed', 'regular');
   }
 
+  /**
+   * Matches the Android status bar background and icon contrast to the active
+   * app theme. Requires cordova-plugin-statusbar and must run after deviceready.
+   * Does nothing on other platforms.
+   */
+  syncAndroidStatusBar() {
+    if (!platformHelper.isCordova() || !platformHelper.isAndroid()) {
+      return;
+    }
+
+    if (!window.StatusBar) {
+      console.error('Cannot update Android status bar: StatusBar plugin is unavailable.');
+      return;
+    }
+
+    const backgroundColor = window.getComputedStyle(document.body).getPropertyValue('--background-color').trim();
+    if (backgroundColor) {
+      window.StatusBar.backgroundColorByHexString(backgroundColor);
+    } else {
+      console.error('Cannot update Android status bar background: app background color is unavailable.');
+    }
+
+    if (document.body.classList.contains('darkmode--activated')) {
+      window.StatusBar.styleLightContent();
+    } else {
+      window.StatusBar.styleDefault();
+    }
+  }
+
   async useNightModeBasedOnOption(force=false) {
     if (force || app_controller.optionsMenu._nightModeOption.isChecked) {
       this.switchToDarkTheme();
@@ -123,10 +154,15 @@ class ThemeController {
 
     var nightModeOptionChecked = force ? true : app_controller.optionsMenu._nightModeOption.isChecked;
 
-    if (nightModeOptionChecked && !this.darkMode.isActivated() ||
-        !nightModeOptionChecked && this.darkMode.isActivated()) {
-          
+    const needsToggle = nightModeOptionChecked && !this.darkMode.isActivated() ||
+        !nightModeOptionChecked && this.darkMode.isActivated();
+
+    if (needsToggle) {
       this.darkMode.toggle();
+    }
+
+    this.syncAndroidStatusBar();
+    if (needsToggle) {
       // We need to repaint all charts, because the label color depends on the theme
       await app_controller.verse_statistics_chart.repaintAllCharts();
     }
