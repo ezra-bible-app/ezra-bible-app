@@ -729,18 +729,18 @@ html.android-window-insets body.Android.keyboard-shown #app-container {
 
   #display-options-menu {/*Scrollable settings if there is not enough space vertically */
     top: var(--safe-area-top) !important;
-    width: 100%;
-    height: 100vh;
+    right: var(--safe-area-right);
+    bottom: var(--safe-area-bottom);
+    left: var(--safe-area-left) !important;
+    width: auto;
+    height: auto;
+    box-sizing: border-box;
     max-height: unset !important;
     overflow-y: auto;
     border: unset !important;
     border-radius: unset !important;
     box-shadow: unset !important;
     font-size: 0.85em;
-  }
-
-  .Android #display-options-menu {
-    height: 92vh;
   }
 
   .bible-select-block {

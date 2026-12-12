@@ -10,3 +10,6 @@
 Feature: Android toolbar spacing
   Scenario: Insets-aware toolbar spacing adapts to fullscreen and the keyboard
     Then mobile toolbar spacing matches the window insets and display mode
+
+  Scenario: The mobile options menu covers the toolbar and fills the safe area
+    Then the mobile options menu fills the available screen
