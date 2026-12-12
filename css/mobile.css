@@ -549,7 +549,17 @@ html.android-window-insets body.Android.keyboard-shown #app-container {
   }
 
   #tag-selection-menu {
-    width: 94%;
+    box-sizing: border-box;
+    width: 100%;
+    /* Match the Bible menu's two 1em offsets at its larger font size. */
+    padding-left: 2.25em;
+    padding-right: 1.5em;
+  }
+
+  #tag-selection-menu > .mobileButtonNavigation {
+    /* Match the Bible menu's list and navigation top margins. */
+    margin-top: 1.6875em !important;
+    margin-bottom: 0.5em;
   }
 
   #tool-panel {
@@ -897,6 +907,12 @@ html.android-window-insets body.Android.keyboard-shown #app-container {
   /* The copy button does not fit on smaller screens */
   .verse-list-menu .copy-button {
     display: none !important;
+  }
+}
+
+@media screen and (min-width: 851px) and (max-height: 450px) {
+  #tag-selection-menu {
+    padding-left: 1.6875em;
   }
 }
 
