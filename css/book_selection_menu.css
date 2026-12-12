@@ -431,7 +431,7 @@ li.book-unavailable a:focus,
   }
 
   #book-selection-menu-book-list, #book-selection-menu-chapter-list {
-    margin-top: 3em !important;
+    margin-top: 0.5em !important;
     padding: 0;
     height: 92% !important;
     overflow-y: auto;
