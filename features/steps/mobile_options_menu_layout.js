@@ -18,18 +18,20 @@
 
 /* global browser */
 
-const { Then } = require('@wdio/cucumber-framework');
+const { Given, When, Then } = require('@wdio/cucumber-framework');
 const { assert } = require('chai');
 
-Then('the mobile options menu fills the available screen', async function() {
-  const cases = [
+Given('the options menu layout cases cover mobile viewports and safe areas', function() {
+  this.optionsMenuLayoutCases = [
     { width: 390, height: 800, classes: 'Android', top: 24, bottom: 12, left: 0, right: 0 },
     { width: 390, height: 800, classes: 'Android fullscreen', top: 24, bottom: 0, left: 0, right: 0 },
     { width: 800, height: 390, classes: 'Android', top: 0, bottom: 12, left: 30, right: 20 },
     { width: 390, height: 800, classes: 'iOS', top: 24, bottom: 34, left: 0, right: 0 }
   ];
+});
 
-  const results = await browser.execute(async testCases => {
+When('the options menu is opened and scrolled in each layout case', async function() {
+  this.optionsMenuLayoutResults = await browser.execute(async testCases => {
     const styles = ['css/main.css', 'css/tool_panel.css', 'css/mobile.css']
       .map(path => `<link rel="stylesheet" href="${new URL(path, document.baseURI).href}">`)
       .join('');
@@ -70,10 +72,12 @@ Then('the mobile options menu fills the available screen', async function() {
       }
     }
     return results;
-  }, cases);
+  }, this.optionsMenuLayoutCases);
+});
 
-  cases.forEach((testCase, index) => {
-    const result = results[index];
+Then('the options menu fills the available screen with extra bottom padding', function() {
+  this.optionsMenuLayoutCases.forEach((testCase, index) => {
+    const result = this.optionsMenuLayoutResults[index];
     const message = JSON.stringify(testCase);
     assert.closeTo(result.top, testCase.top, 0.1, message);
     assert.closeTo(result.bottom, testCase.height - testCase.bottom, 0.1, message);

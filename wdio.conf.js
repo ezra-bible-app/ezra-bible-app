@@ -71,7 +71,7 @@ exports.config = {
             './features/006_notes.feature',
             './features/007_tag_groups.feature',
             './features/008_locale_change.feature',
-            './features/009_android_toolbar_spacing.feature'
+            './features/009_mobile_layout.feature'
         ]
     ],
     // Patterns to exclude.

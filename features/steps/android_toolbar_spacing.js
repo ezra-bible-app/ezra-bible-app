@@ -18,17 +18,18 @@
 
 /* global browser */
 
-const { Then } = require('@wdio/cucumber-framework');
+const { Given, When, Then } = require('@wdio/cucumber-framework');
 const { assert } = require('chai');
 const fs = require('fs');
 const path = require('path');
 
-Then('mobile toolbar spacing matches the window insets and display mode', async function() {
+Given('the toolbar layout cases cover mobile window insets and display modes', function() {
   const componentSource = fs.readFileSync(path.join(__dirname, '../../app/frontend/components/tool_panel/panel_buttons.js'), 'utf8');
   const templateMatch = componentSource.match(/const template = html`([\s\S]*?)`;/);
   assert.isNotNull(templateMatch, 'Panel buttons template must be available');
 
-  const cases = [
+  this.toolbarLayoutTemplate = templateMatch[1];
+  this.toolbarLayoutCases = [
     { width: 390, height: 800, classes: 'Android', marker: true, padding: 1 },
     { width: 390, height: 800, classes: 'Android fullscreen', marker: true, padding: 1, equalGaps: true },
     { width: 390, height: 800, classes: 'Android fullscreen', marker: true, padding: 1, equalGaps: true, safeBottom: 0 },
@@ -50,8 +51,10 @@ Then('mobile toolbar spacing matches the window insets and display mode', async 
     { width: 390, height: 800, classes: 'Android fullscreen', marker: false, padding: 4 },
     { width: 390, height: 800, classes: 'iOS fullscreen', marker: false, padding: 4 }
   ];
+});
 
-  const results = await browser.execute(async (testCases, panelTemplate) => {
+When('the toolbar is rendered for each layout case', async function() {
+  this.toolbarLayoutResults = await browser.execute(async (testCases, panelTemplate) => {
     const styles = ['css/main.css', 'css/tool_panel.css', 'css/mobile.css']
       .map(path => `<link rel="stylesheet" href="${new URL(path, document.baseURI).href}">`)
       .join('');
@@ -94,14 +97,16 @@ Then('mobile toolbar spacing matches the window insets and display mode', async 
       }
     }
     return results;
-  }, cases, templateMatch[1]);
+  }, this.toolbarLayoutCases, this.toolbarLayoutTemplate);
+});
 
-  cases.forEach((testCase, index) => {
-    assert.closeTo(results[index].padding, testCase.padding, 0.01, JSON.stringify(testCase));
+Then('toolbar spacing matches the window insets and display mode', function() {
+  this.toolbarLayoutCases.forEach((testCase, index) => {
+    assert.closeTo(this.toolbarLayoutResults[index].padding, testCase.padding, 0.01, JSON.stringify(testCase));
     if (testCase.marker) {
-      assert.closeTo(results[index].bottomGap, testCase.safeBottom ?? 12, 0.1, JSON.stringify(testCase));
+      assert.closeTo(this.toolbarLayoutResults[index].bottomGap, testCase.safeBottom ?? 12, 0.1, JSON.stringify(testCase));
       if (testCase.equalGaps) {
-        assert.closeTo(results[index].toolbarGap, results[index].topGap, 1, JSON.stringify(testCase));
+        assert.closeTo(this.toolbarLayoutResults[index].toolbarGap, this.toolbarLayoutResults[index].topGap, 1, JSON.stringify(testCase));
       }
     }
   });
