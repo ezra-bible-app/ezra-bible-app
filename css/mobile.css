@@ -897,6 +897,15 @@ Librem 5/Pinephone etc.
     padding-right: 1em !important;
   }
 
+  html.android-window-insets body.Android #app-container {
+    height: calc(100vh - var(--safe-area-top) - var(--safe-area-bottom)) !important;
+  }
+
+  html.android-window-insets body.Android:not(.fullscreen) #app-container {
+    padding-bottom: 0.5em !important;
+    padding-right: 0.5em !important;
+  }
+
   #tag-selection-menu {
     height: 96% !important;
     width: 97% !important;
