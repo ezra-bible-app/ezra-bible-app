@@ -735,6 +735,7 @@ html.android-window-insets body.Android.keyboard-shown #app-container {
     width: auto;
     height: auto;
     box-sizing: border-box;
+    padding-bottom: 2em;
     max-height: unset !important;
     overflow-y: auto;
     border: unset !important;

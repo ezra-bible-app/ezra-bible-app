@@ -54,6 +54,7 @@ Then('the mobile options menu fills the available screen', async function() {
         const doc = frame.contentDocument;
         const menu = doc.getElementById('display-options-menu');
         const rect = menu.getBoundingClientRect();
+        const style = getComputedStyle(menu);
         const hit = doc.elementFromPoint(testCase.width / 2, testCase.height - testCase.bottom - 1);
         menu.scrollTop = menu.scrollHeight;
         const scrollable = menu.scrollTop > 0 &&
@@ -62,6 +63,7 @@ Then('the mobile options menu fills the available screen', async function() {
         menu.classList.remove('visible');
         const toolbarRestored = doc.elementFromPoint(testCase.width / 2, testCase.height - testCase.bottom - 1).tagName === 'PANEL-BUTTONS';
         results.push({ top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
+          fontSize: parseFloat(style.fontSize), paddingBottom: parseFloat(style.paddingBottom),
           coversToolbar: menu.contains(hit), scrollable, toolbarRestored });
       } finally {
         frame.remove();
@@ -77,6 +79,7 @@ Then('the mobile options menu fills the available screen', async function() {
     assert.closeTo(result.bottom, testCase.height - testCase.bottom, 0.1, message);
     assert.closeTo(result.left, testCase.left, 0.1, message);
     assert.closeTo(result.right, testCase.width - testCase.right, 0.1, message);
+    assert.closeTo(result.paddingBottom / result.fontSize, 2, 0.1, message);
     assert.isTrue(result.coversToolbar, message);
     assert.isTrue(result.scrollable, message);
     assert.isTrue(result.toolbarRestored, message);
