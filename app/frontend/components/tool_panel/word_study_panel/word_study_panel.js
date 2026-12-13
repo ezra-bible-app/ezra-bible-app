@@ -23,7 +23,7 @@ const PackardGreekMorphologyParser = require('./packard_greek_morphology_parser.
 const OpenScripturesHebrewMorphologyParser = require('./oshm_morphology_parser.js');
 const StrongsOccurrencesHelper = require('./strongs_occurrences_helper.js');
 const VinesHelper = require('./vines_helper.js');
-const { renderVerseContext } = require('../verse_context.js');
+const { renderVerseContext, updateVerseContextReference } = require('../verse_context.js');
 
 let jsStrongs = null;
 
@@ -61,9 +61,11 @@ class WordStudyPanel {
       this.handleCopyButtonClick();
     });
 
-    eventController.subscribe('on-locale-changed', () => {
+    eventController.subscribe('on-locale-changed', async () => {
       if (this.currentStrongsEntry == null) {
         this.clear();
+      } else if (this._contextBookCode) {
+        await this.updateVerseContextReference();
       }
     });
 
@@ -80,6 +82,8 @@ class WordStudyPanel {
 
   clear() {
     this._updateSequence = (this._updateSequence || 0) + 1;
+    this._contextReferenceSequence = (this._contextReferenceSequence || 0) + 1;
+    this._contextBookCode = null;
     this.currentStrongsEntry = null;
     this.wordStudyPanelCopyButton.hide();
 
@@ -139,11 +143,18 @@ class WordStudyPanel {
 
     const updateSequence = this._updateSequence = (this._updateSequence || 0) + 1;
 
+    let contextReferenceUpdate = null;
     if (firstUpdate) {
       this.wordStudyPanelStack = [ strongsEntry.rawKey ];
       this.currentMorphMap = morphMap;
       renderVerseContext(document.getElementById('word-study-panel-verse-context'),
-        wordElement && wordElement.closest('.verse-text'));
+        wordElement && wordElement.closest('.verse-text'), wordElement);
+      const verseBox = wordElement && wordElement.closest('.verse-box');
+      this._contextBookCode = verseBox && verseBox.getAttribute('verse-bible-book-short');
+      this._contextReferenceSequence = (this._contextReferenceSequence || 0) + 1;
+      if (this._contextBookCode) {
+        contextReferenceUpdate = this.updateVerseContextReference();
+      }
     }
 
     this.currentStrongsEntry = strongsEntry;
@@ -156,7 +167,10 @@ class WordStudyPanel {
     this.wordStudyPanelBreadcrumbs.html(this.getBreadcrumbs(additionalStrongsEntries));
 
     var morphCode = this.currentMorphMap[strongsEntry.rawKey] || null;
-    let extendedStrongsInfo = await this.getExtendedStrongsInfo(strongsEntry, this.currentLemma, morphCode);
+    let [extendedStrongsInfo] = await Promise.all([
+      this.getExtendedStrongsInfo(strongsEntry, this.currentLemma, morphCode),
+      contextReferenceUpdate
+    ]);
 
     if (updateSequence !== this._updateSequence) {
       return;
@@ -189,6 +203,12 @@ class WordStudyPanel {
 
     this._occurrencesHelper.attachOccurrencesEventHandlers();
     this._vinesHelper.attachVinesEventHandlers();
+  }
+
+  async updateVerseContextReference() {
+    const sequence = ++this._contextReferenceSequence;
+    await updateVerseContextReference(document.getElementById('word-study-panel-verse-context'),
+      this._contextBookCode, () => sequence === this._contextReferenceSequence);
   }
 
   handleCopyButtonClick() {

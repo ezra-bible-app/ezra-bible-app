@@ -158,6 +158,14 @@ body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
   margin-bottom: 1em;
 }
 
+#word-study-panel-verse-context .verse-context-strongs-hl {
+  background-color: var(--highlight-bg-color);
+}
+
+.darkmode--activated #word-study-panel-verse-context .verse-context-strongs-hl {
+  background-color: dimgray;
+}
+
 #tool-panel.hidden {
   display: none;
 }

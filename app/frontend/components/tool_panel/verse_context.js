@@ -7,7 +7,9 @@
    the Free Software Foundation, either version 2 of the License, or
    (at your option) any later version. */
 
-function renderVerseContext(container, verseText) {
+const i18nHelper = require('../../helpers/i18n_helper.js');
+
+function renderVerseContext(container, verseText, wordElement=null) {
   container.replaceChildren();
 
   if (!verseText) {
@@ -28,6 +30,13 @@ function renderVerseContext(container, verseText) {
 
   const text = verseText.cloneNode(true);
   text.classList.remove('second-bible-text', 'strongs-current-verse');
+  if (wordElement && verseText.contains(wordElement)) {
+    const sourceWords = Array.from(verseText.querySelectorAll('w'));
+    const wordIndex = sourceWords.indexOf(wordElement);
+    if (wordIndex !== -1) {
+      text.querySelectorAll('w')[wordIndex].classList.add('verse-context-strongs-hl');
+    }
+  }
   text.querySelectorAll('sup.strongs').forEach(element => element.remove());
   text.querySelectorAll('.strongs-hl').forEach(element => element.classList.remove('strongs-hl'));
   if (verseText.closest('.verse-list-rtl')) {
@@ -36,4 +45,20 @@ function renderVerseContext(container, verseText) {
   container.appendChild(text);
 }
 
-module.exports = { renderVerseContext };
+async function updateVerseContextReference(container, bookCode, isCurrent) {
+  const reference = container.querySelector(':scope > strong');
+  if (!reference || !bookCode) {
+    return;
+  }
+
+  const bookName = bookCode === 'Ps'
+    ? await i18nHelper.getPsalmTranslation()
+    : await ipcDb.getBookTitleTranslation(bookCode);
+  if (isCurrent() && container.contains(reference)) {
+    const verseReference = reference.getAttribute('data-verse-reference') || reference.textContent;
+    reference.setAttribute('data-verse-reference', verseReference);
+    reference.textContent = `${bookName} ${verseReference}`;
+  }
+}
+
+module.exports = { renderVerseContext, updateVerseContextReference };
