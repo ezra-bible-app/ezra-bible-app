@@ -41,16 +41,23 @@ module.exports.showCustomRepoDialog = async function() {
       <h3>${i18n.t('custom-repositories.add-repository')}</h3>
       <table style="border-collapse: separate; border-spacing: 0 0.5em;">
         <tr>
+          <td style="padding-right: 1em;"><label>${i18n.t('custom-repositories.name-optional')}</label></td>
+          <td><text-field id="custom-repo-name" style="width: 20em;"></text-field></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em;"><label>${i18n.t('custom-repositories.url')}</label></td>
+          <td>
+            <text-field id="custom-repo-url" style="width: 20em;"></text-field>
+            <div id="custom-repo-url-error" role="alert" style="display: none; color: #b00020;">${i18n.t('custom-repositories.error-invalid-url')}</div>
+          </td>
+        </tr>
+        <tr>
           <td style="padding-right: 1em;"><label>${i18n.t('custom-repositories.protocol')}</label></td>
           <td>
             <label style="margin-right: 1em;"><input type="radio" name="custom-repo-protocol" value="FTP" checked> FTP</label>
             <label style="margin-right: 1em;"><input type="radio" name="custom-repo-protocol" value="HTTP"> HTTP</label>
             <label><input type="radio" name="custom-repo-protocol" value="HTTPS"> HTTPS</label>
           </td>
-        </tr>
-        <tr>
-          <td style="padding-right: 1em;"><label>${i18n.t('custom-repositories.name')}</label></td>
-          <td><text-field id="custom-repo-name" style="width: 20em;"></text-field></td>
         </tr>
         <tr>
           <td style="padding-right: 1em;"><label>${i18n.t('custom-repositories.host')}</label></td>
@@ -76,7 +83,7 @@ module.exports.showCustomRepoDialog = async function() {
   const $dialogBox = $('#custom-repo-dialog');
 
   const width = 600;
-  const height = 480;
+  const height = 540;
 
   let dialogOptions = uiHelper.getDialogOptions(width, height, true);
   dialogOptions.title = i18n.t('custom-repositories.dialog-title');
@@ -95,11 +102,73 @@ module.exports.showCustomRepoDialog = async function() {
 
   await refreshRepoList();
 
+  const urlField = document.getElementById('custom-repo-url');
+  const hostField = document.getElementById('custom-repo-host');
+  const pathField = document.getElementById('custom-repo-path');
+  urlField.addEventListener('input', () => updateFieldsFromUrl());
+  urlField.addEventListener('keyup', () => {
+    if (!urlField.value.trim()) {
+      document.getElementById('custom-repo-url-error').style.display = 'none';
+    }
+  });
+
+  for (const field of [hostField, pathField]) {
+    field.addEventListener('input', updateUrlFromFields);
+    field.addEventListener('keyup', updateUrlFromFields);
+  }
+  document.querySelectorAll('input[name="custom-repo-protocol"]').forEach(radio => {
+    radio.addEventListener('change', updateUrlFromFields);
+  });
+
   document.getElementById('custom-repo-add-button').addEventListener('click', async () => {
     await addCustomRepo();
   });
 
   uiHelper.configureButtonStyles(document.getElementById('custom-repo-add-section'));
+
+  function updateUrlFromFields() {
+    const protocol = $('input[name="custom-repo-protocol"]:checked').val().toLowerCase();
+    const host = hostField.value.trim();
+    let repoPath = pathField.value.trim();
+    if (repoPath && !repoPath.startsWith('/')) {
+      repoPath = '/' + repoPath;
+    }
+
+    urlField.value = host ? `${protocol}://${host}${repoPath}` : '';
+    updateFieldsFromUrl(false);
+  }
+
+  function updateFieldsFromUrl(updateFields=true) {
+    const urlValue = urlField.value.trim();
+    const errorEl = document.getElementById('custom-repo-url-error');
+    if (!urlValue) {
+      errorEl.style.display = 'none';
+      return true;
+    }
+
+    let url;
+    try {
+      url = new URL(urlValue);
+    } catch {
+      errorEl.style.display = 'block';
+      return false;
+    }
+
+    const protocol = url.protocol.slice(0, -1).toUpperCase();
+    if (!['FTP', 'HTTP', 'HTTPS'].includes(protocol) || !url.hostname ||
+        url.username || url.password || url.search || url.hash) {
+      errorEl.style.display = 'block';
+      return false;
+    }
+
+    errorEl.style.display = 'none';
+    if (updateFields) {
+      $(`input[name="custom-repo-protocol"][value="${protocol}"]`).prop('checked', true);
+      hostField.value = url.host;
+      pathField.value = url.pathname;
+    }
+    return true;
+  }
 
   async function refreshRepoList() {
     const repos = await ipcNsi.getCustomRepositories();
@@ -139,16 +208,20 @@ module.exports.showCustomRepoDialog = async function() {
   }
 
   async function addCustomRepo() {
+    if (!updateFieldsFromUrl(false)) {
+      return;
+    }
+
     const protocol = $('input[name="custom-repo-protocol"]:checked').val();
-    const name = document.getElementById('custom-repo-name').value.trim();
     const host = document.getElementById('custom-repo-host').value.trim();
+    const name = document.getElementById('custom-repo-name').value.trim() || host;
     const repoPath = document.getElementById('custom-repo-path').value.trim();
 
-    if (!name || !host || !repoPath) {
+    if (!host || !repoPath) {
       // eslint-disable-next-line no-undef
       iziToast.error({
         title: i18n.t('custom-repositories.dialog-title'),
-        message: i18n.t('custom-repositories.error-empty-fields'),
+        message: i18n.t('custom-repositories.error-missing-host-path'),
         position: platformHelper.getIziPosition(),
         timeout: 5000
       });
@@ -198,6 +271,7 @@ module.exports.showCustomRepoDialog = async function() {
     }
 
     document.getElementById('custom-repo-name').value = '';
+    urlField.value = '';
     document.getElementById('custom-repo-host').value = '';
     document.getElementById('custom-repo-path').value = '';
     $('input[name="custom-repo-protocol"][value="FTP"]').prop('checked', true);
