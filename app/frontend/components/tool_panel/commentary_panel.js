@@ -640,6 +640,16 @@ class CommentaryPanel {
       return '';
     }
 
+    const sourceBook = sourceOsisRef.split('.')[0];
+    const mappedBook = mappedOsisRef.split('.')[0];
+    if (sourceBook.toLowerCase() != mappedBook.toLowerCase()) {
+      // Permit cross-book mappings only when they map back to the original book.
+      const reverseMapping = await ipcNsi.mapVerseReference(mappedOsisRef, commentaryId, sourceTranslationId, true);
+      if (!reverseMapping || reverseMapping.split('.')[0].toLowerCase() != sourceBook.toLowerCase()) {
+        return '';
+      }
+    }
+
     // Convert OSIS-style reference (Gen.1.1) to the format expected by getReferenceText (Gen 1:1)
     let reference = mappedOsisRef.replace('.', ' ').replace('.', ':');
     return await this.fetchCommentaryEntry(commentaryId, reference);
@@ -653,6 +663,12 @@ class CommentaryPanel {
    * @returns {Promise<string>} The commentary content HTML, or empty string if unavailable
    */
   async fetchCommentaryEntry(moduleName, reference) {
+    const referenceParts = /^(\d?[a-z][a-z0-9]*)\s+(\d+):(\d+)$/i.exec(reference);
+    if (referenceParts == null || Number(referenceParts[2]) < 1 || Number(referenceParts[3]) < 1) {
+      console.warn('Invalid commentary reference:', reference);
+      return '';
+    }
+
     const module = await ipcNsi.getLocalModule(moduleName);
     if (module == null) {
       return '';
@@ -666,6 +682,13 @@ class CommentaryPanel {
     }
 
     let commentaryEntry = await ipcNsi.getReferenceText(moduleName, reference);
+    // SWORD may normalize an unsupported reference to an unrelated existing verse.
+    if (commentaryEntry.bibleBookShortTitle.toLowerCase() != referenceParts[1].toLowerCase() ||
+        commentaryEntry.chapter != Number(referenceParts[2]) ||
+        commentaryEntry.verseNr != Number(referenceParts[3])) {
+      return '';
+    }
+
     let commentary = commentaryEntry.content || '';
 
     if (platformHelper.isElectron()) {
@@ -728,20 +751,26 @@ class CommentaryPanel {
     // Convert OSIS-style key (Gen.1.1) to the reference format expected by getReferenceText (Gen 1:1)
     let reference = key.replace('.', ' ').replace('.', ':');
 
-    let commentary = await this.fetchCommentaryEntry(moduleName, reference);
-    if (commentary == null || commentary.length == 0) {
-      return;
-    }
-
     let moduleInfo = await ipcNsi.getLocalModule(moduleName);
     if (moduleInfo == null) {
       return;
     }
 
+    let commentary = await this.fetchCommentaryEntry(moduleName, reference);
     let panelHeader = document.getElementById('commentary-panel-header');
-    panelHeader.innerHTML = '<b>' + moduleInfo.description + ' – ' + reference + '</b>';
+    let panelTitle = document.createElement('b');
+    panelTitle.textContent = moduleInfo.description + ' – ' + reference;
+    panelHeader.textContent = '';
+    panelHeader.appendChild(panelTitle);
 
     this.hideHelpBox();
+
+    if (commentary.length == 0) {
+      this.renderContentInPanel("<div style='margin-top: 0.5em;'>" +
+                                i18n.t('commentary-panel.no-commentaries-available-for-this-verse') +
+                                '</div>');
+      return;
+    }
 
     let commentaryHtml = `
       <div class='sword-module commentary module-code-${moduleName.toLowerCase()}' module-context='${moduleName}'>
