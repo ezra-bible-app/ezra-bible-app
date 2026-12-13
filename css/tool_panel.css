@@ -152,7 +152,7 @@ body.tool-panel-fullscreen .fullscreen-button {
 
 body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
   display: block;
-  border-bottom: 1px solid #888;
+  border-bottom: 1px solid var(--border-color);
   user-select: text;
   padding: 0.5em;
   margin-bottom: 1em;
@@ -294,8 +294,13 @@ body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
   user-select: none;
 }
 
+#word-study-panel-breadcrumbs {
+  padding: 0.5em;
+}
+
 #word-study-panel-content {
   user-select: text;
+  padding: 0.5em;
 }
 
 .panel-header-icon {
