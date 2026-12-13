@@ -264,7 +264,7 @@ class TranslationComparison {
       referenceBeforeText
     );
 
-    let verseTextHtml = await this.verseBoxHelper.getVerseTextFromVerseElements(verseContentTrList, verseReferenceTextList, true, separator);
+    let verseTextHtml = await this.verseBoxHelper.getVerseTextFromVerseElements(verseContentTrList, verseReferenceTextList, true, separator, referenceBeforeText);
 
     getPlatform().copyToClipboard(verseText, verseTextHtml);
 

@@ -245,6 +245,7 @@ class VerseBoxHelper {
       let book = bookList[i];
       let currentVerseElements = [];
       let currentReferences = [];
+      let bookText = '';
 
       for (let j = 0; j < verseElements.length; j++) {
         let currentReference = new VerseBox(verseElements[j]).getReference();
@@ -288,45 +289,53 @@ class VerseBoxHelper {
 
         if (selectionHasMultipleVerses && !verseListHasGaps) {
           if (html) {
-            selectedText += "<sup>" + currentVerseNr + "</sup> ";
+            bookText += "<sup>" + currentVerseNr + "</sup> ";
           } else {
-            selectedText += currentVerseNr + " ";
+            bookText += currentVerseNr + " ";
           }
         }
 
-        selectedText += currentText.html().replace(/&nbsp;/g, ' ') + " ";
-
         if (verseListHasGaps) {
           let verseReference = book + ' ' + verseReferenceContent;
-          selectedText += this.getLineBreak(html) + this.getLineBreak(html) + verseReference;
+          if (referenceBeforeText) {
+            bookText += verseReference + ' ' + this.getLineBreak(html) + this.getLineBreak(html);
+          }
+
+          bookText += currentText.html().replace(/&nbsp;/g, ' ') + ' ';
+
+          if (!referenceBeforeText) {
+            bookText += this.getLineBreak(html) + this.getLineBreak(html) + verseReference;
+          }
 
           if (j < currentVerseElements.length - 1) {
-            selectedText += this.getLineBreak(html) + this.getLineBreak(html);
+            bookText += this.getLineBreak(html) + this.getLineBreak(html);
           }
+        } else {
+          bookText += currentText.html().replace(/&nbsp;/g, ' ') + ' ';
         }
       }
 
       const parser = new DOMParser();
-      let htmlText = parser.parseFromString("<div>" + selectedText.trim() + "</div>", 'text/html');
+      let htmlText = parser.parseFromString("<div>" + bookText.trim() + "</div>", 'text/html');
 
-      selectedText = html ? htmlText.querySelector('div').innerHTML : htmlText.querySelector('div').innerText;
+      bookText = html ? htmlText.querySelector('div').innerHTML : htmlText.querySelector('div').innerText;
       if (!verseListHasGaps) {
         if (referenceBeforeText) {
-          // Replace the existing text with reference + text for this book
-          selectedText = verseReferenceTextList[i] + " " + this.getLineBreak(html) + this.getLineBreak(html) + selectedText;
+          bookText = verseReferenceTextList[i] + " " + this.getLineBreak(html) + this.getLineBreak(html) + bookText;
         } else {
-          // Keep the original behavior (text + reference)
-          selectedText += " " + this.getLineBreak(html) + this.getLineBreak(html) + verseReferenceTextList[i];
+          bookText += " " + this.getLineBreak(html) + this.getLineBreak(html) + verseReferenceTextList[i];
         }
       }
+
+      selectedText += bookText;
 
       if (i < bookList.length - 1) {
         selectedText += this.getLineBreak(html) + this.getLineBreak(html);
       }
+    }
 
-      if (html && platformHelper.isElectron()) {
-        selectedText = this.sanitizeHtmlCode(selectedText);
-      }
+    if (html && platformHelper.isElectron()) {
+      selectedText = this.sanitizeHtmlCode(selectedText);
     }
 
     return selectedText;
