@@ -154,7 +154,7 @@ body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
   display: block;
   border-bottom: 1px solid #888;
   user-select: text;
-  padding-bottom: 0.5em;
+  padding: 0.5em;
   margin-bottom: 1em;
 }
 
