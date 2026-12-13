@@ -23,6 +23,7 @@ const PackardGreekMorphologyParser = require('./packard_greek_morphology_parser.
 const OpenScripturesHebrewMorphologyParser = require('./oshm_morphology_parser.js');
 const StrongsOccurrencesHelper = require('./strongs_occurrences_helper.js');
 const VinesHelper = require('./vines_helper.js');
+const { renderVerseContext } = require('../verse_context.js');
 
 let jsStrongs = null;
 
@@ -78,6 +79,7 @@ class WordStudyPanel {
   }
 
   clear() {
+    this._updateSequence = (this._updateSequence || 0) + 1;
     this.currentStrongsEntry = null;
     this.wordStudyPanelCopyButton.hide();
 
@@ -125,7 +127,7 @@ class WordStudyPanel {
     this.wordStudyPanelHelp[0].style.display = 'block';
   }
 
-  async update(strongsEntry, additionalStrongsEntries=[], firstUpdate=false, morphMap={}) {
+  async update(strongsEntry, additionalStrongsEntries=[], firstUpdate=false, morphMap={}, wordElement=null) {
     if (strongsEntry == null) {
       return;
     }
@@ -135,9 +137,13 @@ class WordStudyPanel {
       return;
     }
 
+    const updateSequence = this._updateSequence = (this._updateSequence || 0) + 1;
+
     if (firstUpdate) {
       this.wordStudyPanelStack = [ strongsEntry.rawKey ];
       this.currentMorphMap = morphMap;
+      renderVerseContext(document.getElementById('word-study-panel-verse-context'),
+        wordElement && wordElement.closest('.verse-text'));
     }
 
     this.currentStrongsEntry = strongsEntry;
@@ -151,6 +157,10 @@ class WordStudyPanel {
 
     var morphCode = this.currentMorphMap[strongsEntry.rawKey] || null;
     let extendedStrongsInfo = await this.getExtendedStrongsInfo(strongsEntry, this.currentLemma, morphCode);
+
+    if (updateSequence !== this._updateSequence) {
+      return;
+    }
 
     this.wordStudyPanelContent.html(extendedStrongsInfo);
     document.getElementById('word-study-panel-wrapper').scrollTop = 0;

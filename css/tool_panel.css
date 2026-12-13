@@ -146,6 +146,18 @@ body.tool-panel-fullscreen .fullscreen-button {
   display: none;
 }
 
+.tool-panel-verse-context {
+  display: none;
+}
+
+body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
+  display: block;
+  border-bottom: 1px solid #888;
+  user-select: text;
+  padding-bottom: 0.5em;
+  margin-bottom: 1em;
+}
+
 #tool-panel.hidden {
   display: none;
 }
