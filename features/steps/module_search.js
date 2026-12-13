@@ -46,14 +46,23 @@ When('I perform the search', {timeout: 50 * 1000}, async function () {
 
   await startSearchButton.click();
   await client.waitUntil(async () => {
+    return client.execute(() => app_controller.module_search_controller.isSearchInProgress);
+  }, {
+    timeout: 10000,
+    interval: 25,
+    timeoutMsg: 'The module search did not start.'
+  });
+
+  await client.waitUntil(async () => {
     return client.execute(() => {
       const tab = app_controller.tab_controller.getTab();
-      const results = tab && tab.getSearchResults();
-      return Array.isArray(results) && results.length > 0;
+      return !app_controller.module_search_controller.isSearchInProgress &&
+        Array.isArray(tab && tab.getSearchResults());
     });
   }, {
     timeout: 50000,
-    timeoutMsg: 'The module search did not return any results before timing out.'
+    interval: 25,
+    timeoutMsg: 'The module search did not finish before timing out.'
   });
 });
 
