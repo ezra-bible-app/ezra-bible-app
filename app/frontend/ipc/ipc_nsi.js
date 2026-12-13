@@ -369,7 +369,7 @@ class IpcNsi {
   }
 
   async addCustomRepository(protocol, name, host, repoPath) {
-    var returnValue = this._ipcRenderer.call('nsi_addCustomRepository', protocol, name, host, repoPath);
+    var returnValue = this._ipcRenderer.callWithTimeout('nsi_addCustomRepository', 180000, protocol, name, host, repoPath);
     return returnValue;
   }
 

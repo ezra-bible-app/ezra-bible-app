@@ -167,6 +167,8 @@ module.exports.showCustomRepoDialog = async function() {
     let result = null;
     try {
       result = await ipcNsi.addCustomRepository(protocol, name, host, repoPath);
+    } catch (error) {
+      console.error('Failed to add custom repository:', error);
     } finally {
       clearTimeout(loadingDelay);
       if (loadingShown) {
@@ -181,6 +183,8 @@ module.exports.showCustomRepoDialog = async function() {
         errorKey = 'custom-repositories.error-duplicate-name';
       } else if (result && result.error === 'duplicate-url-path') {
         errorKey = 'custom-repositories.error-duplicate-url-path';
+      } else if (result && result.error === 'repository-refresh-failed') {
+        errorKey = 'module-assistant.update-data.update-repository-data-failed';
       }
 
       // eslint-disable-next-line no-undef
