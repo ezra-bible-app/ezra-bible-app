@@ -164,18 +164,18 @@ describe('fullscreen tool panel verse context', () => {
     expect(context.querySelector('.verse-context-strongs-hl')).toBeNull();
   });
 
-  it('uses the existing highlight colors in light and dark modes', () => {
+  it('uses distinct highlight colors in light and dark modes', () => {
     const style = document.createElement('style');
     style.textContent = fs.readFileSync(path.join(__dirname, '../../../../../css/tool_panel.css'), 'utf8');
     document.head.appendChild(style);
     const word = document.querySelector('.second-bible-text w');
     renderVerseContext(context, word.closest('.verse-text'), word);
     const highlightedWord = context.querySelector('.verse-context-strongs-hl');
-    const rules = Array.from(style.sheet.cssRules);
-    expect(rules.find(rule => rule.selectorText === '#word-study-panel-verse-context .verse-context-strongs-hl')
-      .style.getPropertyValue('background-color')).toBe('var(--highlight-bg-color)');
+    expect(getComputedStyle(highlightedWord).backgroundColor).toBe('rgb(196, 220, 255)');
     document.body.classList.add('darkmode--activated');
-    expect(getComputedStyle(highlightedWord).backgroundColor).toBe('dimgray');
+    const rules = Array.from(style.sheet.cssRules);
+    expect(rules.find(rule => rule.selectorText === '.darkmode--activated #word-study-panel-verse-context .verse-context-strongs-hl')
+      .style.getPropertyValue('background-color')).toBe('var(--highlight-object-color-dark)');
   });
 
   it('keeps the original verse while navigating Strong’s entries and clears it for a search', async () => {

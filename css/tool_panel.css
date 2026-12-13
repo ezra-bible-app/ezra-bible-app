@@ -159,11 +159,13 @@ body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
 }
 
 #word-study-panel-verse-context .verse-context-strongs-hl {
-  background-color: var(--highlight-bg-color);
+  background-color: #c4dcff;
+  box-shadow: 0 0 0 1px var(--highlight-border-color);
+  border-radius: 2px;
 }
 
 .darkmode--activated #word-study-panel-verse-context .verse-context-strongs-hl {
-  background-color: dimgray;
+  background-color: var(--highlight-object-color-dark);
 }
 
 #tool-panel.hidden {
