@@ -192,7 +192,7 @@ class NavigationPane {
     }
     
     var scrollToNavElement = allNavElements[scrollToNavElementIndex];
-    scrollToNavElement.scrollIntoView(false);
+    uiHelper.scrollElementToBottom(scrollToNavElement.parentElement.closest('.navigation-pane') || scrollToNavElement.parentElement, scrollToNavElement);
   }
   
   highlightLastNavElement() {
@@ -605,7 +605,7 @@ class NavigationPane {
     if (chapter > 1) {
       const cachedVerseListTabId = this.getCachedVerseListTabId(tabIndex);
       reference = '#' + cachedVerseListTabId + ' ' + chapter;
-      window.location = reference;
+      uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame(tabIndex)[0], reference.substring(1));
     } else {
       const currentVerseListFrame = verseListController.getCurrentVerseListFrame(tabIndex);
       currentVerseListFrame[0].scrollTop = 0;
@@ -633,15 +633,13 @@ class NavigationPane {
     this.highlightNavElement(undefined, chapter, scrollNavElementIntoView);
     this.highlightNavElement(undefined, sectionHeaderNumber, scrollNavElementIntoView, "HEADER");
 
-    var reference = '#' + sectionHeaderId;
-    window.location = reference;
+    uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame()[0], sectionHeaderId);
   }
 
   goToBook(book, bookNr) {
     this.highlightNavElement(undefined, bookNr, true, "OTHER");
     var cachedVerseListTabId = this.getCachedVerseListTabId();
-    var reference = '#' + cachedVerseListTabId + ' ' + book;
-    window.location = reference;
+    uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame()[0], cachedVerseListTabId + ' ' + book);
   }
 
   async updateNavigationFromVerseBox(focussedElement, verseBox=undefined) {

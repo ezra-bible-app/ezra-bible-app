@@ -667,10 +667,6 @@ class TabController {
 
   restoreScrollPosition(tabIndex=undefined) {
 
-    if (platformHelper.isAndroid()) {
-      return; // Functionality disabled for now on Android, because it is buggy on latest Android builds for Android 15/16
-    }
-
     var metaTab = this.getTab(tabIndex);
 
     if (metaTab != null) {
@@ -681,7 +677,9 @@ class TabController {
 
         if (savedScrollTop != null) {
           // console.log("Setting location to " + savedScrollTop);
-          window.location = "#" + savedScrollTop;
+          // Only scroll the verse list frame itself. Using window.location or scrollIntoView
+          // may scroll ancestor containers (the whole app UI) on Android.
+          uiHelper.scrollToAnchor(currentVerseListFrame[0], savedScrollTop);
         }
       }
     }
