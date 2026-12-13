@@ -7,12 +7,16 @@ const path = require('path');
 require('../../../../../lib/jquery/jquery.js');
 
 jest.mock('../../../helpers/sword_url_helper.js', () => ({ initSwordUrlLinks: jest.fn() }));
+jest.mock('dropbox', () => ({ DropboxAuth: jest.fn() }));
 
 const { renderVerseContext } = require('../verse_context.js');
 const WordStudyPanel = require('../word_study_panel/word_study_panel.js');
 const WordStudyController = require('../../../controllers/word_study_controller.js');
 const CommentaryPanel = require('../commentary_panel.js');
 const i18nHelper = require('../../../helpers/i18n_helper.js');
+const OptionsMenu = require('../../options_menu/options_menu.js');
+const referenceVerseController = require('../../../controllers/reference_verse_controller.js');
+const verseListController = require('../../../controllers/verse_list_controller.js');
 
 describe('fullscreen tool panel verse context', () => {
   let context;
@@ -70,6 +74,61 @@ describe('fullscreen tool panel verse context', () => {
 
     renderVerseContext(context, null);
     expect(context.childNodes).toHaveLength(0);
+  });
+
+  it('removes cross references and footnotes while preserving verse words in both panels', () => {
+    const source = document.querySelector('.first-bible-text');
+    source.innerHTML = `Before <note class="sword-note" type="crossReference" style="display:inline-block">
+      <div class="sword-xref-marker">x</div><reference>John 1:1</reference></note>
+      <div class="sword-xref-marker">x</div><q class="sword-quote-jesus"><w>Jesus</w> spoke</q>
+      <note class="sword-note" type="study"><div class="sword-note-marker">a</div>Footnote text</note>
+      <div class="sword-note-marker">b</div>`;
+    const word = source.querySelector('w');
+    const commentaryContext = document.getElementById('commentary-panel-verse-context');
+    renderVerseContext(context, source, word);
+    renderVerseContext(commentaryContext, source);
+
+    for (const panelContext of [context, commentaryContext]) {
+      expect(panelContext.querySelector('.sword-xref-marker')).toBeNull();
+      expect(panelContext.querySelector('[type="crossReference"]')).toBeNull();
+      expect(panelContext.textContent).not.toContain('John 1:1');
+      expect(panelContext.querySelector('.sword-quote-jesus').textContent).toBe('Jesus spoke');
+      expect(panelContext.querySelector('.sword-note')).toBeNull();
+      expect(panelContext.querySelector('.sword-note-marker')).toBeNull();
+      expect(panelContext.textContent).not.toContain('Footnote text');
+    }
+    expect(context.querySelector('.verse-context-strongs-hl').textContent).toBe('Jesus');
+    expect(source.querySelectorAll('.sword-xref-marker')).toHaveLength(2);
+    expect(source.querySelectorAll('.sword-note-marker')).toHaveLength(2);
+  });
+
+  it('updates red-letter styling for both contexts when the display option changes', () => {
+    const menu = Object.create(OptionsMenu.prototype);
+    menu._redLetterOption = { isChecked: true };
+    jest.spyOn(referenceVerseController, 'getCurrentReferenceVerse').mockReturnValue($());
+    jest.spyOn(verseListController, 'getCurrentVerseList').mockReturnValue($());
+    const commentaryContext = document.getElementById('commentary-panel-verse-context');
+    const source = document.querySelector('.first-bible-text');
+    source.innerHTML = '<q class="sword-quote-jesus">Jesus spoke</q>';
+    renderVerseContext(context, source);
+    renderVerseContext(commentaryContext, source);
+    const mainCss = fs.readFileSync(path.join(__dirname, '../../../../../css/main.css'), 'utf8');
+    const style = document.createElement('style');
+    style.textContent = mainCss;
+    document.head.appendChild(style);
+    const rules = Array.from(style.sheet.cssRules);
+    expect(rules.find(rule => rule.selectorText === '.verse-list-with-red-letters .sword-quote-jesus')
+      .style.getPropertyValue('color')).toBe('var(--text-color-red)');
+    expect(rules.find(rule => rule.selectorText === '.darkmode--activated .verse-list-with-red-letters .sword-quote-jesus')
+      .style.getPropertyValue('color')).toBe('var(--text-color-red-darkmode)');
+
+    menu.renderRedLettersBasedOnOption();
+    expect(context.classList.contains('verse-list-with-red-letters')).toBe(true);
+    expect(commentaryContext.classList.contains('verse-list-with-red-letters')).toBe(true);
+    menu._redLetterOption.isChecked = false;
+    menu.renderRedLettersBasedOnOption();
+    expect(context.classList.contains('verse-list-with-red-letters')).toBe(false);
+    expect(commentaryContext.classList.contains('verse-list-with-red-letters')).toBe(false);
   });
 
   it('only displays context in panel fullscreen mode', () => {

@@ -476,8 +476,11 @@ class OptionsMenu {
     var currentVerseList = verseListController.getCurrentVerseList(tabIndex);
     var tagBoxVerseList = $('#verse-list-popup-verse-list');
     var comparePanel = $('#compare-panel');
+    var wordStudyContext = $('#word-study-panel-verse-context');
+    var commentaryContext = $('#commentary-panel-verse-context');
 
-    this.toggleCssClassBasedOnOption([currentReferenceVerse[0], currentVerseList[0], tagBoxVerseList[0], comparePanel[0]],
+    this.toggleCssClassBasedOnOption([currentReferenceVerse[0], currentVerseList[0], tagBoxVerseList[0],
+                                      comparePanel[0], wordStudyContext[0], commentaryContext[0]],
                                      this._redLetterOption,
                                      'verse-list-with-red-letters',
                                      true);

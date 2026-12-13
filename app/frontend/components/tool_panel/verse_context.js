@@ -38,6 +38,8 @@ function renderVerseContext(container, verseText, wordElement=null) {
     }
   }
   text.querySelectorAll('sup.strongs').forEach(element => element.remove());
+  text.querySelectorAll('.sword-note, .sword-xref-marker, .sword-note-marker')
+    .forEach(element => element.remove());
   text.querySelectorAll('.strongs-hl').forEach(element => element.classList.remove('strongs-hl'));
   if (verseText.closest('.verse-list-rtl')) {
     text.dir = 'rtl';
