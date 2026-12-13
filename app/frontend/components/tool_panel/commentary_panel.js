@@ -25,7 +25,7 @@ const Mousetrap = require('mousetrap');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
-const { renderVerseContext } = require('./verse_context.js');
+const { renderVerseContext, updateVerseContextReference } = require('./verse_context.js');
 
 /**
  * The CommentaryPanel component implements a tool panel that shows Bible commentaries for selected verses
@@ -230,8 +230,15 @@ class CommentaryPanel {
     }
 
     const firstVerseBox = selectedVerseBoxes && selectedVerseBoxes[0];
-    renderVerseContext(document.getElementById('commentary-panel-verse-context'),
+    const verseContext = document.getElementById('commentary-panel-verse-context');
+    renderVerseContext(verseContext,
       firstVerseBox && firstVerseBox.querySelector('.first-bible-text'));
+    await updateVerseContextReference(verseContext,
+      firstVerseBox && firstVerseBox.getAttribute('verse-bible-book-short'),
+      () => refreshSequence === this._refreshSequence);
+    if (refreshSequence !== this._refreshSequence) {
+      return;
+    }
 
     let helpMessageNoCommentariesInstalled = document.getElementById('commentary-panel-help-no-commentaries');
     let installPreconditionsFulfilled = true;
