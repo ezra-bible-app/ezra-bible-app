@@ -24,7 +24,7 @@ const nsiHelper = require('../helpers/nsi_helper.js');
 
 Given('I enter the term {string}', async function (searchTerm) {
   var moduleSearchMenu = await appHelper.getWebClient().$('#module-search-menu');
-  var moduleSearchInput = await moduleSearchMenu.$('#module-search-input');
+  var moduleSearchInput = await moduleSearchMenu.$('#module-search-input').shadow$('#input');
 
   await moduleSearchInput.setValue(searchTerm);
 });
