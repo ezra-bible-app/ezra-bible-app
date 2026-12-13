@@ -100,6 +100,10 @@ class WordStudyController {
       this.hideStrongsBox();
     });
 
+    eventController.subscribe('on-word-study-panel-fullscreen-entered', () => {
+      this.hideStrongsBox();
+    });
+
     eventController.subscribe('on-tab-search-results-available', async () => {
       // We need to re-initialize the Strong's event handlers, because the search function rewrote the verse html elements
       await this.initMouseMoveOnWElements();
@@ -414,7 +418,7 @@ class WordStudyController {
         }
       });
 
-      if (showStrongsBox) {
+      if (showStrongsBox && !document.body.classList.contains('tool-panel-fullscreen')) {
         this.strongsBox.show().position({
           my: "bottom",
           at: "center top",
