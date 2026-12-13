@@ -17,7 +17,7 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 #book-selection-menu {
-  width: 55em;
+  width: 68em;
   margin-right: 2em;
   font-size: 0.9em;
 }
@@ -196,7 +196,7 @@
 
 .apocryphal-books {
   grid-template-columns: repeat(1, 1fr);
-  grid-template-rows: repeat(14, 1fr);
+  grid-template-rows: repeat(var(--apocryphal-book-rows, 14), 1fr);
   border-left: 1px solid lightgray;
   border-top: none;
   padding-top: unset;
@@ -461,7 +461,7 @@ li.book-unavailable a:focus,
 
   .apocryphal-books {
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(7, 1fr);
+    grid-template-rows: repeat(var(--apocryphal-book-rows-mobile, 7), 1fr);
     border-left: none;
     border-bottom: none;
     border-top: 1px solid lightgray;
