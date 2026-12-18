@@ -509,6 +509,17 @@
     "copy-button": "Copiar Comentario",
     "footnotes": "Notas al pie de página"
   },
+  "notes-panel": {
+    "default-header": "<b>Archivos de notas</b>",
+    "show-note-files": "Mostrar archivos de notas",
+    "add-note-file": "Añadir archivo de notas",
+    "create-note-file": "Crear archivo de notas",
+    "edit-note-file": "Editar archivo de notas",
+    "delete-note-file": "Eliminar archivo de notas",
+    "do-you-really-want-to-delete": "¿Realmente desea eliminar el archivo de notas <br/><i>{{noteFileTitle}}</i>?",
+    "update-note-file": "Actualizar archivo de notas",
+    "standard-note-file": "Archivo de notas estándar"
+  },
   "emoji": {
     "search": "Buscar emojis...",
     "notFound": "No se encontraron emojis",
@@ -574,6 +585,31 @@
     "access-method-message-part7": "Actualice Ezra Bible App en todos sus dispositivos a la última versión para asegurarse que el método de sincronización usado con Dropbox es el mismo en todos sus dispositivos."
   },
   "cloud-sync": {
+    "setup-cloud-sync": "Configurar sincronización en la nube",
+    "cloud-sync-explanation": "Su base de datos de Ezra&nbsp;Bible&nbsp;App (etiquetas y notas) puede sincronizarse entre dispositivos mediante Dropbox o un servidor Nextcloud. Solo puede haber un proveedor activo a la vez.",
+    "provider": "Proveedor de sincronización en la nube",
+    "provider-dropbox": "Dropbox",
+    "provider-nextcloud": "Nextcloud",
+    "nextcloud-explanation": "Introduzca la dirección de su servidor Nextcloud y su usuario. Recomendamos crear una contraseña de aplicación en los ajustes de seguridad de Nextcloud en lugar de usar su contraseña principal. La base de datos se guardará en la carpeta \"EzraBibleApp\".",
+    "nextcloud-url": "URL del servidor",
+    "nextcloud-username": "Nombre de usuario",
+    "nextcloud-password": "Contraseña / contraseña de aplicación",
+    "nextcloud-test-connection": "Probar conexión",
+    "nextcloud-testing-connection": "Probando conexión …",
+    "nextcloud-connection-success": "Conexión exitosa",
+    "nextcloud-url-required": "Por favor introduzca la URL del servidor.",
+    "nextcloud-url-invalid": "Por favor introduzca una URL válida que empiece con https:// (o http://).",
+    "nextcloud-username-required": "Por favor introduzca su nombre de usuario.",
+    "nextcloud-password-required": "Por favor introduzca su contraseña o contraseña de aplicación.",
+    "nextcloud-insecure-http": "Advertencia: esta conexión no está cifrada (http). Sus credenciales y datos se enviarán en texto plano.",
+    "nextcloud-auth-failed": "Error al iniciar sesión. Por favor compruebe su nombre de usuario y contraseña.",
+    "nextcloud-not-found": "No se encontró ningún punto de acceso WebDAV en esta dirección. Por favor compruebe la URL del servidor.",
+    "nextcloud-connection-failed": "No se pudo conectar con el servidor. Por favor compruebe la URL y su conexión a internet.",
+    "sync-options": "Opciones de sincronización",
+    "cloud-sync-info": "Información de sincronización en la nube",
+    "sync-msg-title": "Sincronización con {{provider}}",
+    "sync-success-msg": "Sincronización exitosa de la base de datos con {{provider}} ({{date}}).",
+    "sync-failed-msg": "Falló la sincronización de la base de datos con {{provider}} ({{date}}: {{syncResult}}).",
     "use-custom-module-repo": "Usar repositorio de módulos personalizado",
     "custom-module-repo-folder": "Carpeta de Repositorio de Módulos Personalizado",
     "validate-repo": "Validar",
@@ -603,6 +639,16 @@
     "row-installed": "✓ Instalado",
     "row-failed": "✗ Falló: {{error}}",
     "unknown-error": "Error desconocido",
-    "installation-failed": "La instalación falló"
+    "installation-failed": "La instalación falló",
+    "custom-module-repo": "Repositorio de módulos personalizado",
+    "custom-module-repo-explanation": "Un repositorio de módulos personalizado es una carpeta en su almacenamiento en la nube que contiene el índice de módulos (mods.d.tar.gz) y una carpeta packages con los archivos zip de los módulos. La ruta de la carpeta es relativa a la carpeta de Ezra Bible App (Dropbox: /Apps/Ezra Bible App, Nextcloud: /EzraBibleApp).",
+    "repo-validation-error-not-configured": "{{provider}} no está configurado",
+    "install-from-zip": "Instalar módulos desde el almacenamiento en la nube",
+    "install-from-zip-provider": "Instalar módulos desde {{provider}}",
+    "install-from-zip-explanation": "Seleccione uno o más archivos zip de módulos de {{provider}} para instalar:",
+    "loading-zip-files": "Cargando archivos zip desde {{provider}}...",
+    "error-loading-files": "Error al cargar archivos desde {{provider}}",
+    "no-zip-files-found": "No se encontraron archivos zip en {{provider}}",
+    "cloud-storage-not-configured": "La sincronización en la nube no está configurada. Por favor configure primero Dropbox o Nextcloud."
   }
 }
