@@ -73,6 +73,16 @@ module.exports.waitForRenderedFrame = async function () {
   });
 };
 
+module.exports.scrollElementInContainer = function(container, element, alignBottom = false) {
+  const containerRect = container.getBoundingClientRect();
+  const elementRect = element.getBoundingClientRect();
+  const containerTop = containerRect.top + container.clientTop;
+  const offset = alignBottom ?
+    elementRect.bottom - (containerTop + container.clientHeight) :
+    elementRect.top - containerTop;
+  container.scrollTop += offset;
+};
+
 module.exports.getPlatform = function() {
   var platform = null;
 

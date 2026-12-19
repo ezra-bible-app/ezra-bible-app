@@ -40,6 +40,7 @@ class WordStudyController {
     this._isDictionaryOpen = false;
     this._currentStrongsIds = null;
     this._currentWordElement = null;
+    this._wordInfoRequestId = 0;
     /**@type {HTMLElement} */
     this._currentVerseText = null;
     this.strongsBox = $('#strongs-box');
@@ -96,6 +97,10 @@ class WordStudyController {
     });
 
     eventController.subscribe('on-tab-selected', () => {
+      this.hideStrongsBox();
+    });
+
+    eventController.subscribe('on-word-study-panel-fullscreen-entered', () => {
       this.hideStrongsBox();
     });
 
@@ -337,7 +342,8 @@ class WordStudyController {
     return strongsKey in this.getJsStrongs();
   }
 
-  async showWordInfo(strongsIds, showStrongsBox=true, morphEntries=[]) {
+  async showWordInfo(strongsIds, showStrongsBox=true, morphEntries=[], wordElement=null) {
+    const requestId = ++this._wordInfoRequestId;
     var normalizedStrongsIds = [];
 
     for (var i = 0; i < strongsIds.length; i++) {
@@ -371,6 +377,10 @@ class WordStudyController {
         shortInfos.push(currentShortInfo);
       }
 
+      if (requestId !== this._wordInfoRequestId) {
+        return;
+      }
+
       if (shortInfos.length > 1) {
         strongsShortInfo = "<table>";
 
@@ -396,7 +406,7 @@ class WordStudyController {
         }
       }
 
-      this._wordStudyPanel.update(firstStrongsEntry, additionalStrongsEntries, true, morphMap);
+      this._wordStudyPanel.update(firstStrongsEntry, additionalStrongsEntries, true, morphMap, wordElement);
     } catch (e) {
       console.log(e);
     }
@@ -408,7 +418,7 @@ class WordStudyController {
         }
       });
 
-      if (showStrongsBox) {
+      if (showStrongsBox && !document.body.classList.contains('tool-panel-fullscreen')) {
         this.strongsBox.show().position({
           my: "bottom",
           at: "center top",
@@ -468,7 +478,7 @@ class WordStudyController {
           'fontSize': this._currentWordElement.css('fontSize')
         });
 
-        await this.showWordInfo(strongsIds, true, morphEntries);
+        await this.showWordInfo(strongsIds, true, morphEntries, wordElement);
       }
     }
   }

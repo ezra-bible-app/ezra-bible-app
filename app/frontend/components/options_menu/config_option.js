@@ -79,7 +79,9 @@ class ConfigOption extends HTMLElement {
 
     $(this.querySelector('.switch-box')).bind('change', async () => {
       await waitUntilIdle();
-      await ipcSettings.set(this._settingsKey, await this._isChecked());
+      if (this._settingsKey) {
+        await ipcSettings.set(this._settingsKey, await this._isChecked());
+      }
       this.dispatchEvent(this.changeEvent);
     });
 
@@ -142,13 +144,13 @@ class ConfigOption extends HTMLElement {
   }
 
   _setOptionCheckedInternal() {
-    $(this.querySelector('.toggle-config-option-switch')).attr('checked', 'checked');
+    $(this.querySelector('.toggle-config-option-switch')).attr('checked', 'checked').prop('checked', true);
     $(this.querySelector('.toggle-config-option-switch')).removeAttr('disabled');
     $(this.querySelector('.switch-box')).addClass('ui-state-active');
   }
 
   _setOptionUncheckedInternal() {
-    $(this.querySelector('.toggle-config-option-switch')).removeAttr('checked');
+    $(this.querySelector('.toggle-config-option-switch')).removeAttr('checked').prop('checked', false);
     $(this.querySelector('.switch-box')).removeClass('ui-state-active');
   }
 
