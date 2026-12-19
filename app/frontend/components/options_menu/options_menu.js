@@ -27,6 +27,7 @@ const cloudZipInstallController = require('../../controllers/cloud_sync/cloud_zi
 const moduleUpdateController = require('../../controllers/module_update_controller.js');
 const customRepoController = require('../../controllers/custom_repo_controller.js');
 const typeFaceSettings = require('../type_face_settings.js');
+const bibleSyncController = require('../../controllers/bible_sync_controller.js');
 
 /**
  * The OptionsMenu component handles all event handling related to the options menu.
@@ -87,6 +88,11 @@ class OptionsMenu {
       await cloudSyncController.showCloudSyncConfigDialog();
     });
 
+    $('#setup-bible-sync-button').bind('click', async () => {
+      this.hideDisplayMenu();
+      await bibleSyncController.showDialog();
+    });
+
     $('#install-cloud-zip-button').bind('click', async () => {
       this.hideDisplayMenu();
       await cloudZipInstallController.showCloudZipInstallDialog();
@@ -141,6 +147,9 @@ class OptionsMenu {
     this._checkNewReleasesOption = this.initConfigOption('checkNewReleasesOption', async() => {});
     this._sendCrashReportsOption = this.initConfigOption('sendCrashReportsOption', async() => { this.toggleCrashReportsBasedOnOption(); });
     this._copyVerseReferenceBeforeTextOption = this.initConfigOption('copyVerseReferenceBeforeTextOption', () => {});
+    this._bibleSyncEnabledOption = this.initConfigOption('bibleSyncEnabledOption', async () => {
+      await bibleSyncController.setEnabled(this._bibleSyncEnabledOption.isChecked);
+    });
     this._limitTextWidthOption = this.initConfigOption('limitTextWidthOption', () => { this.toggleTextWidthBasedOnOption(); }, true);
     this._notesColumnOption = this.initConfigOption('useNotesColumnOption', () => { this.changeNotesLayoutBasedOnOption(); }, true);
     this._hideEmptyNotesOption = this.initConfigOption('hideEmptyNotesOption', () => { this.hideEmptyNotesBasedOnOption(); });
@@ -476,8 +485,11 @@ class OptionsMenu {
     var currentVerseList = verseListController.getCurrentVerseList(tabIndex);
     var tagBoxVerseList = $('#verse-list-popup-verse-list');
     var comparePanel = $('#compare-panel');
+    var wordStudyContext = $('#word-study-panel-verse-context');
+    var commentaryContext = $('#commentary-panel-verse-context');
 
-    this.toggleCssClassBasedOnOption([currentReferenceVerse[0], currentVerseList[0], tagBoxVerseList[0], comparePanel[0]],
+    this.toggleCssClassBasedOnOption([currentReferenceVerse[0], currentVerseList[0], tagBoxVerseList[0],
+                                      comparePanel[0], wordStudyContext[0], commentaryContext[0]],
                                      this._redLetterOption,
                                      'verse-list-with-red-letters',
                                      true);

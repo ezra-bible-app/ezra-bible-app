@@ -25,6 +25,7 @@ const Mousetrap = require('mousetrap');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
+const { renderVerseContext, updateVerseContextReference } = require('./verse_context.js');
 
 /**
  * The CommentaryPanel component implements a tool panel that shows Bible commentaries for selected verses
@@ -34,6 +35,7 @@ const i18nHelper = require('../../helpers/i18n_helper.js');
 class CommentaryPanel {
   constructor() {
     this.refreshBlocked = false;
+    this._refreshSequence = 0;
 
     eventController.subscribe('on-verses-selected', async (verseSelectionDetails) => {
       if (!this.refreshBlocked) {
@@ -222,7 +224,19 @@ class CommentaryPanel {
   }
 
   async performRefresh(selectedVerseBoxes) {
+    const refreshSequence = ++this._refreshSequence;
     if (!this.isPanelActive()) {
+      return;
+    }
+
+    const firstVerseBox = selectedVerseBoxes && selectedVerseBoxes[0];
+    const verseContext = document.getElementById('commentary-panel-verse-context');
+    renderVerseContext(verseContext,
+      firstVerseBox && firstVerseBox.querySelector('.first-bible-text'));
+    await updateVerseContextReference(verseContext,
+      firstVerseBox && firstVerseBox.getAttribute('verse-bible-book-short'),
+      () => refreshSequence === this._refreshSequence);
+    if (refreshSequence !== this._refreshSequence) {
       return;
     }
 
@@ -230,6 +244,10 @@ class CommentaryPanel {
     let installPreconditionsFulfilled = true;
 
     let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
+    if (refreshSequence !== this._refreshSequence) {
+      return;
+    }
+
     if (allCommentaries.length == 0) {
       helpMessageNoCommentariesInstalled.style.display = '';
       installPreconditionsFulfilled = false;
@@ -254,6 +272,10 @@ class CommentaryPanel {
       panelTitle = i18n.t("commentary-panel.commentaries-for") + " " + 
         await app_controller.verse_selection.getSelectedVerseLabelText();
 
+      if (refreshSequence !== this._refreshSequence) {
+        return;
+      }
+
       if (commentaryPreconditionsFulfilled) {
         this.hideHelpBox();
       } else {
@@ -265,6 +287,9 @@ class CommentaryPanel {
 
       this.getBoxContent().innerHTML = '';
       this.getReferenceBox().innerHTML = '';
+      if (platformHelper.isCordova()) {
+        this.hideLoadingIndicator();
+      }
       this.showHelpBox();
       panelHeader.innerHTML = '<b>' + panelTitle + '</b>';
       return;
@@ -276,16 +301,20 @@ class CommentaryPanel {
 
       this.getBoxContent().innerHTML = '';
       this.showLoadingIndicator();
-      this.performDelayedContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled);
+      this.performDelayedContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled, refreshSequence);
 
     } else {
 
-      await this.performContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled);
+      await this.performContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled, refreshSequence);
     }
   }
 
-  async performContentRefresh(selectedVerseBoxes=undefined, commentaryPreconditionsFulfilled=true) {
+  async performContentRefresh(selectedVerseBoxes=undefined, commentaryPreconditionsFulfilled=true, refreshSequence=this._refreshSequence) {
     const commentaryContent = await this.getCommentaryContent(selectedVerseBoxes, commentaryPreconditionsFulfilled);
+
+    if (refreshSequence !== this._refreshSequence) {
+      return;
+    }
 
     if (platformHelper.isCordova()) {
       this.hideLoadingIndicator();
@@ -419,9 +448,11 @@ class CommentaryPanel {
     return processedHtml;
   }
 
-  performDelayedContentRefresh(selectedVerseBoxes=undefined, commentaryPreconditionsFulfilled=true) {
+  performDelayedContentRefresh(selectedVerseBoxes=undefined, commentaryPreconditionsFulfilled=true, refreshSequence=this._refreshSequence) {
     setTimeout(async () => {
-      await this.performContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled);
+      if (refreshSequence === this._refreshSequence) {
+        await this.performContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled, refreshSequence);
+      }
     }, 50);
   }
 
