@@ -72,13 +72,13 @@
     "whole-bible": "Toda la Biblia",
     "ot": "Antiguo Testamento",
     "nt": "Nuevo Testamento",
-    "current-book": "Current book",
-    "current-book-name": "Book",
+    "current-book": "Libro actual",
+    "current-book-name": "Libro",
     "word-boundaries": "Usar límites de palabras",
     "extended-verse-boundaries": "Extenderse fuera del límite del verso (dos versos)",
-    "open-in-popup": "Open in popup",
-    "open-in-current-tab": "Open in current tab",
-    "open-in-new-tab": "Open in new tab"
+    "open-in-popup": "Abrir en ventana emergente",
+    "open-in-current-tab": "Abrir en la pestaña actual",
+    "open-in-new-tab": "Abrir en una pestaña nueva"
   },
   "module-assistant": {
     "module-type-bible": "traducciones de La Biblia",
@@ -288,10 +288,10 @@
     "list-headline": "Lista de repositorios personalizados",
     "add-repository": "Añadir repositorio personalizado",
     "no-custom-repos": "Aún no se han configurado repositorios personalizados.",
-    "url": "Repository URL (optional)",
-    "name-optional": "Name (optional)",
-    "error-missing-host-path": "Please fill in the host and directory path.",
-    "error-invalid-url": "Enter a valid FTP, HTTP or HTTPS repository URL without credentials, a query or a fragment.",
+    "url": "URL del repositorio (opcional)",
+    "name-optional": "Nombre (opcional)",
+    "error-missing-host-path": "Indique el servidor y la ruta del directorio.",
+    "error-invalid-url": "Introduzca una URL válida de repositorio FTP, HTTP o HTTPS, sin credenciales, parámetros de consulta ni fragmento.",
     "protocol": "Protocolo",
     "name": "Nombre",
     "host": "Servidor",
@@ -316,7 +316,7 @@
   "help": {
     "help-text-no-tags-book-opened": "Para comenzar a trabajar con las etiquetas, debe crear la primera pulsando en el botón <i>Nueva&nbsp;etiqueta</i>.<br/><br/>Después usted podrá seleccionar los textos de La Biblia que desee, para ello pulse sobre un verso o arrastre para seleccionar varios versos y agréguelos a la etiqueta que acaba de crear.",
     "help-text-no-tags-no-book-opened": "Para comenzar a trabajar con etiquetas, seleccione primero un libro de La Biblia que desea estudiar.",
-    "help-text-translation-available": "To start, select a book, a tag or perform a search.",
+    "help-text-translation-available": "Para empezar, seleccione un libro, una etiqueta o realice una búsqueda.",
     "help-text-no-translations": "Primero instale al menos una traducción de La Biblia. <br/><br/>Usted puede abrir el asistente de instalación pulsando en el ícono de configuración y después <i>Configurar traducciones</i>."
   },
   "shortcuts": {
@@ -448,7 +448,7 @@
     "show-book-chapter-navigation": "Mostrar la navegación por Libro/Capítulo",
     "show-header-navigation": "Mostrar navegación por encabezado",
     "show-tab-search": "Mostrar búsqueda en pestaña actual",
-    "show-book-menu-in-empty-tabs": "Show book menu in empty tabs",
+    "show-book-menu-in-empty-tabs": "Mostrar el menú de libros en pestañas vacías",
     "open-verse-lists-in-new-tab": "Abrir la lista de versículos en una nueva pestaña",
     "open-in-new-tab": "Abrir en una nueva pestaña",
     "show-notes-tags-indicators": "Mostrar indicadores de notas/etiquetas",

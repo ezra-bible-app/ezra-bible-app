@@ -72,13 +72,13 @@
     "whole-bible": "Toute la Bible",
     "ot": "Ancien Testament",
     "nt": "Nouveau Testament",
-    "current-book": "Current book",
-    "current-book-name": "Book",
+    "current-book": "Livre actuel",
+    "current-book-name": "Livre",
     "word-boundaries": "Utiliser des limites de mots",
     "extended-verse-boundaries": "Limites étendues des versets (deux versets)",
-    "open-in-popup": "Open in popup",
-    "open-in-current-tab": "Open in current tab",
-    "open-in-new-tab": "Open in new tab"
+    "open-in-popup": "Ouvrir dans une fenêtre contextuelle",
+    "open-in-current-tab": "Ouvrir dans l’onglet actuel",
+    "open-in-new-tab": "Ouvrir dans un nouvel onglet"
   },
   "module-assistant": {
     "module-type-bible": "traductions de la Bible",
@@ -298,10 +298,10 @@
     "list-headline": "Liste des dépôts personnalisés",
     "add-repository": "Ajouter un dépôt personnalisé",
     "no-custom-repos": "Aucun dépôt personnalisé n'est configuré pour le moment.",
-    "url": "Repository URL (optional)",
-    "name-optional": "Name (optional)",
-    "error-missing-host-path": "Please fill in the host and directory path.",
-    "error-invalid-url": "Enter a valid FTP, HTTP or HTTPS repository URL without credentials, a query or a fragment.",
+    "url": "URL du dépôt (facultatif)",
+    "name-optional": "Nom (facultatif)",
+    "error-missing-host-path": "Veuillez renseigner l’hôte et le chemin du dossier.",
+    "error-invalid-url": "Saisissez une URL de dépôt FTP, HTTP ou HTTPS valide, sans identifiants, requête ni fragment.",
     "protocol": "Protocole",
     "name": "Nom",
     "host": "Hôte",
@@ -326,7 +326,7 @@
   "help": {
     "help-text-no-tags-book-opened": "Pour commencer à utiliser les étiquettes, créez votre première étiquette en cliquant sur le bouton <i>Nouvelle étiquette</i>.<br/><br/>Ensuite, vous pouvez parcourir le texte biblique, cliquer ou faire glisser les versets, puis attribuer l’étiquette que vous venez de créer.",
     "help-text-no-tags-no-book-opened": "Pour commencer à travailler avec des étiquettes, sélectionnez d’abord un livre biblique à étudier.",
-    "help-text-translation-available": "To start, select a book, a tag or perform a search.",
+    "help-text-translation-available": "Pour commencer, sélectionnez un livre ou une étiquette, ou lancez une recherche.",
     "help-text-no-translations": "Pour commencer, installez d’abord au moins une traduction de la Bible.<br/><br/>Vous pouvez ouvrir l’assistant d’installation en cliquant sur l’icône des paramètres, puis sur <i>Configurer les traductions</i>."
   },
   "shortcuts": {
@@ -458,7 +458,7 @@
     "show-book-chapter-navigation": "Afficher la navigation dans les livres / chapitres",
     "show-header-navigation": "Afficher la navigation des titres",
     "show-tab-search": "Montrer l’onglet de recherche courant",
-    "show-book-menu-in-empty-tabs": "Show book menu in empty tabs",
+    "show-book-menu-in-empty-tabs": "Afficher le menu des livres dans les onglets vides",
     "open-verse-lists-in-new-tab": "Ouvrir les listes des versets dans un nouvel onglet",
     "open-in-new-tab": "Ouvrir dans un nouvel onglet",
     "show-notes-tags-indicators": "Afficher les indicateurs de notes / étiquettes",
