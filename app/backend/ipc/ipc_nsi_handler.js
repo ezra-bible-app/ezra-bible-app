@@ -168,6 +168,40 @@ class IpcNsiHandler {
     return localeCode.replace('-', '_');
   }
 
+  async ensureRepositoryData() {
+    const config = global.ipc.ipcSettingsHandler.getConfig();
+    const masterRepoListPath = path.join(this._nsi.getSwordPath(), 'InstallMgr', 'masterRepoList.conf');
+    const lastUpdate = Date.parse(config.get('lastSwordRepoUpdate', null));
+
+    if (lastUpdate && this._nsi.repositoryConfigExisting() && fs.existsSync(masterRepoListPath)) {
+      return true;
+    }
+
+    try {
+      const status = await this._nsi.updateRepositoryConfig();
+      const results = Object.entries(status).filter(([name]) => name !== 'result');
+      const failed = results.filter(([, success]) => !success);
+      const successful = results.filter(([, success]) => success);
+
+      if (failed.length > 0) {
+        console.warn('Repository initialization failed for:', failed.map(([name]) => name).join(', '));
+      }
+
+      if (successful.length === 0 || failed.length > 3 ||
+          !this._nsi.repositoryConfigExisting() || !fs.existsSync(masterRepoListPath)) {
+        console.error('Unable to initialize SWORD repository data.');
+        return false;
+      }
+
+      await this._cloudModuleHelper.updateCloudModulesCache();
+      config.set('lastSwordRepoUpdate', new Date());
+      return true;
+    } catch (error) {
+      console.error('Unable to initialize SWORD repository data:', error);
+      return false;
+    }
+  }
+
   initIpcInterface() {
     this._ipcMain.add('nsi_repositoryConfigExisting', () => {
       return this._nsi.repositoryConfigExisting();
@@ -542,6 +576,9 @@ class IpcNsiHandler {
     });
 
     this._ipcMain.add('nsi_addCustomRepository', async (protocol, name, host, repoPath) => {
+      if (!await this.ensureRepositoryData()) {
+        return { success: false, error: 'repository-refresh-failed' };
+      }
       return await this._customRepositoryHelper.addCustomRepository(protocol, name, host, repoPath);
     });
 

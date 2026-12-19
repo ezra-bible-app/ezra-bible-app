@@ -17,7 +17,7 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 #book-selection-menu {
-  width: 55em;
+  width: 68em;
   margin-right: 2em;
   font-size: 0.9em;
 }
@@ -196,7 +196,7 @@
 
 .apocryphal-books {
   grid-template-columns: repeat(1, 1fr);
-  grid-template-rows: repeat(14, 1fr);
+  grid-template-rows: repeat(var(--apocryphal-book-rows, 14), 1fr);
   border-left: 1px solid lightgray;
   border-top: none;
   padding-top: unset;
@@ -431,7 +431,7 @@ li.book-unavailable a:focus,
   }
 
   #book-selection-menu-book-list, #book-selection-menu-chapter-list {
-    margin-top: 3em !important;
+    margin-top: 0.5em !important;
     padding: 0;
     height: 92% !important;
     overflow-y: auto;
@@ -461,7 +461,7 @@ li.book-unavailable a:focus,
 
   .apocryphal-books {
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(7, 1fr);
+    grid-template-rows: repeat(var(--apocryphal-book-rows-mobile, 7), 1fr);
     border-left: none;
     border-bottom: none;
     border-top: 1px solid lightgray;
@@ -472,6 +472,14 @@ li.book-unavailable a:focus,
   .book-list-column li {
     padding: 0;
     margin: 0;
+  }
+}
+
+@media screen and (max-width: 850px), (max-height: 450px) {
+  #book-selection-menu-book-list .mobileButtonNavigation,
+  #book-selection-menu-chapter-list .mobileButtonNavigation {
+    justify-content: flex-start !important;
+    margin-left: 1em;
   }
 }
 
@@ -511,6 +519,14 @@ li.book-unavailable a:focus,
 
   .book-list-column li {
     text-align: center;
+  }
+}
+
+@media screen and (max-width: 850px), (max-height: 450px) {
+  #book-selection-menu-chapter-list h2 {
+    /* Match the button's 1em offset at the heading's 1.2em font size. */
+    margin-left: 0.833333em;
+    text-align: left;
   }
 }
 

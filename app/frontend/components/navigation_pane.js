@@ -193,7 +193,7 @@ class NavigationPane {
     }
     
     var scrollToNavElement = allNavElements[scrollToNavElementIndex];
-    scrollElementInContainer(scrollToNavElement.closest('.navigation-pane'), scrollToNavElement, true);
+    uiHelper.scrollElementToBottom(scrollToNavElement.parentElement.closest('.navigation-pane') || scrollToNavElement.parentElement, scrollToNavElement);
   }
   
   highlightLastNavElement() {
@@ -609,14 +609,8 @@ class NavigationPane {
     const currentVerseListFrame = verseListController.getCurrentVerseListFrame(tabIndex)[0];
     if (chapter > 1) {
       const cachedVerseListTabId = this.getCachedVerseListTabId(tabIndex);
-      const anchorName = cachedVerseListTabId + ' ' + chapter;
-      const anchor = Array.from(currentVerseListFrame.querySelectorAll('a.nav'))
-        .find((element) => element.name === anchorName);
-      if (anchor) {
-        scrollElementInContainer(currentVerseListFrame, anchor);
-      } else {
-        console.warn('NavigationPane: Chapter anchor not found:', anchorName);
-      }
+      reference = '#' + cachedVerseListTabId + ' ' + chapter;
+      uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame(tabIndex)[0], reference.substring(1));
     } else {
       currentVerseListFrame.scrollTop = 0;
     }
@@ -643,15 +637,13 @@ class NavigationPane {
     this.highlightNavElement(undefined, chapter, scrollNavElementIntoView);
     this.highlightNavElement(undefined, sectionHeaderNumber, scrollNavElementIntoView, "HEADER");
 
-    var reference = '#' + sectionHeaderId;
-    window.location = reference;
+    uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame()[0], sectionHeaderId);
   }
 
   goToBook(book, bookNr) {
     this.highlightNavElement(undefined, bookNr, true, "OTHER");
     var cachedVerseListTabId = this.getCachedVerseListTabId();
-    var reference = '#' + cachedVerseListTabId + ' ' + book;
-    window.location = reference;
+    uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame()[0], cachedVerseListTabId + ' ' + book);
   }
 
   async updateNavigationFromVerseBox(focussedElement, verseBox=undefined) {

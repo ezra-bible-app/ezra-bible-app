@@ -927,6 +927,12 @@ a.chapter-nav:hover {
   padding-bottom: 0.5em;
 }
 
+html.android-window-insets body.Android #app-container {
+  width: calc(100vw - var(--safe-area-left) - var(--safe-area-right));
+  height: calc(100vh - var(--safe-area-top) - var(--safe-area-bottom));
+  padding-bottom: 0.5em;
+}
+
 .webview-older #app-container {
   grid-template-rows: minmax(55vh, 100vh) minmax(0, 23vh);
 }

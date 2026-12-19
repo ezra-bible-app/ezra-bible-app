@@ -19,6 +19,7 @@
 const Darkmode = require('darkmode-js');
 const eventController = require('./event_controller.js');
 const UiHelper = require('../helpers/ui_helper.js');
+const syncAndroidStatusBar = require('../helpers/android_status_bar.js');
 
 /**
  * The ThemeController contains functions for switching between the standard (light theme)
@@ -57,6 +58,8 @@ class ThemeController {
   }
 
   async initNightMode() {
+    this.syncAndroidStatusBar();
+
     const isMojaveOrLater = platformHelper.isMacOsMojaveOrLater();
     const useSystemTheme = await ipcSettings.get('useSystemTheme', false);
 
@@ -110,6 +113,15 @@ class ThemeController {
     eventController.publish('on-theme-changed', 'regular');
   }
 
+  /**
+   * Matches the Android status bar background and icon contrast to the active
+   * app theme. Requires cordova-plugin-statusbar and must run after deviceready.
+   * Does nothing on other platforms.
+   */
+  syncAndroidStatusBar() {
+    syncAndroidStatusBar();
+  }
+
   async useNightModeBasedOnOption(force=false) {
     if (force || app_controller.optionsMenu._nightModeOption.isChecked) {
       this.switchToDarkTheme();
@@ -123,10 +135,15 @@ class ThemeController {
 
     var nightModeOptionChecked = force ? true : app_controller.optionsMenu._nightModeOption.isChecked;
 
-    if (nightModeOptionChecked && !this.darkMode.isActivated() ||
-        !nightModeOptionChecked && this.darkMode.isActivated()) {
-          
+    const needsToggle = nightModeOptionChecked && !this.darkMode.isActivated() ||
+        !nightModeOptionChecked && this.darkMode.isActivated();
+
+    if (needsToggle) {
       this.darkMode.toggle();
+    }
+
+    this.syncAndroidStatusBar();
+    if (needsToggle) {
       // We need to repaint all charts, because the label color depends on the theme
       await app_controller.verse_statistics_chart.repaintAllCharts();
     }

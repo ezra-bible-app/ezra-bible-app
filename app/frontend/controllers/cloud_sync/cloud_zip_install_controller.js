@@ -101,106 +101,101 @@ module.exports.showCloudZipInstallDialog = async function() {
   async function loadCloudZipFiles() {
     try {
       const response = await ipcGeneral.cloudListZipFiles();
-
       const zipFileList = document.getElementById('zip-file-list');
       zipFileList.innerHTML = '';
 
-      // Check if response indicates an error
       if (!response.success) {
-        zipFileList.innerHTML = `
-          <div style="padding: 2em; text-align: center;">
-            <p style="color: #d00; margin-bottom: 1em;">${i18n.t('cloud-sync.error-loading-files', { provider })}</p>
-            <p style="color: #666; font-size: 0.9em; margin-bottom: 1.5em;">${response.error}</p>
-            <button id="retry-load-files">
-              ${i18n.t('general.retry')}
-            </button>
-          </div>
-        `;
-
-        $('#install-zip-modules-button').button('disable');
-        
-        $('#retry-load-files').button().click(async () => {
-          const zipFileList = document.getElementById('zip-file-list');
-          zipFileList.innerHTML = `
-            <div style="display: flex; align-items: center; justify-content: center; padding: 2em;">
-              <p style="margin: 0 1em 0 0;">${i18n.t('cloud-sync.loading-zip-files', { provider })}</p>
-              <loading-indicator></loading-indicator>
-            </div>
-          `;
-          await loadCloudZipFiles();
-        });
+        showLoadError(response.error, false);
         return;
       }
 
       const zipFiles = response.files;
       if (!zipFiles || !Array.isArray(zipFiles) || zipFiles.length === 0) {
-        zipFileList.innerHTML = `<p style="text-align: center; color: #888;">${i18n.t('cloud-sync.no-zip-files-found', { provider })}</p>`;
-        $('#install-zip-modules-button').button('disable');
+        showEmptyFileList(zipFileList);
         return;
       }
 
-
-      // Render file list
-      zipFiles.forEach((file) => {
-        const fileItem = document.createElement('div');
-        fileItem.className = 'zip-file-item';
-        fileItem.style.padding = '0.5em';
-        fileItem.style.borderBottom = '1px solid #ccc';
-        let displayPath = file.path;
-        if (displayPath.startsWith('/')) {
-          displayPath = displayPath.substring(1);
-        }
-        fileItem.innerHTML = `
-          <label style="cursor: pointer; display: flex; align-items: center;">
-            <input type="checkbox" class="zip-file-checkbox" data-filepath="${file.path}" style="margin-right: 0.5em;">
-            <span style="flex: 1;">${displayPath}</span>
-            <span class="validation-status" style="margin-left: auto; font-size: 0.9em;"></span>
-          </label>
-        `;
-        zipFileList.appendChild(fileItem);
-      });
-
-      // Enable/disable install button based on selection
-      function updateInstallButtonState() {
-        const checked = document.querySelectorAll('.zip-file-checkbox:checked').length > 0;
-        if (checked) {
-          $('#install-zip-modules-button').button('enable');
-        } else {
-          $('#install-zip-modules-button').button('disable');
-        }
-      }
-      // Attach event listeners
-      zipFileList.querySelectorAll('.zip-file-checkbox').forEach(cb => {
-        cb.addEventListener('change', updateInstallButtonState);
-      });
-      // Initial state
-      updateInstallButtonState();
-
+      renderZipFileList(zipFileList, zipFiles);
+      bindFileSelection(zipFileList);
     } catch (error) {
       console.error(`Error loading ${provider} zip files:`, error);
-      const zipFileList = document.getElementById('zip-file-list');
-      zipFileList.innerHTML = `
-        <div style="padding: 2em; text-align: center;">
-          <p style="color: #d00; margin-bottom: 1em;">${i18n.t('cloud-sync.error-loading-files', { provider })}</p>
-          <p style="color: #666; font-size: 0.9em; margin-bottom: 1.5em;">${error.message}</p>
-          <button id="retry-load-files" class="ui-button ui-widget ui-corner-all" style="padding: 0.5em 1em;">
-            ${i18n.t('general.retry')}
-          </button>
-        </div>
+      showLoadError(error.message, true);
+    }
+  }
+
+  function showLoadError(message, unexpectedError) {
+    const zipFileList = document.getElementById('zip-file-list');
+    const buttonAttributes = unexpectedError
+      ? ' class="ui-button ui-widget ui-corner-all" style="padding: 0.5em 1em;"'
+      : '';
+    zipFileList.innerHTML = `
+      <div style="padding: 2em; text-align: center;">
+        <p style="color: #d00; margin-bottom: 1em;">${i18n.t('cloud-sync.error-loading-files', { provider })}</p>
+        <p style="color: #666; font-size: 0.9em; margin-bottom: 1.5em;">${message}</p>
+        <button id="retry-load-files"${buttonAttributes}>
+          ${i18n.t('general.retry')}
+        </button>
+      </div>
+    `;
+    $('#install-zip-modules-button').button('disable');
+
+    if (unexpectedError) {
+      document.getElementById('retry-load-files').addEventListener('click', retryLoadCloudZipFiles);
+    } else {
+      $('#retry-load-files').button().click(retryLoadCloudZipFiles);
+    }
+  }
+
+  async function retryLoadCloudZipFiles() {
+    const zipFileList = document.getElementById('zip-file-list');
+    zipFileList.innerHTML = `
+      <div style="display: flex; align-items: center; justify-content: center; padding: 2em;">
+        <p style="margin: 0 1em 0 0;">${i18n.t('cloud-sync.loading-zip-files', { provider })}</p>
+        <loading-indicator></loading-indicator>
+      </div>
+    `;
+    await loadCloudZipFiles();
+  }
+
+  function showEmptyFileList(zipFileList) {
+    zipFileList.innerHTML = `<p style="text-align: center; color: #888;">${i18n.t('cloud-sync.no-zip-files-found', { provider })}</p>`;
+    $('#install-zip-modules-button').button('disable');
+  }
+
+  function renderZipFileList(zipFileList, zipFiles) {
+    zipFiles.forEach((file) => {
+      const fileItem = document.createElement('div');
+      fileItem.className = 'zip-file-item';
+      fileItem.style.padding = '0.5em';
+      fileItem.style.borderBottom = '1px solid #ccc';
+      let displayPath = file.path;
+      if (displayPath.startsWith('/')) {
+        displayPath = displayPath.substring(1);
+      }
+      fileItem.innerHTML = `
+        <label style="cursor: pointer; display: flex; align-items: center;">
+          <input type="checkbox" class="zip-file-checkbox" data-filepath="${file.path}" style="margin-right: 0.5em;">
+          <span style="flex: 1;">${displayPath}</span>
+          <span class="validation-status" style="margin-left: auto; font-size: 0.9em;"></span>
+        </label>
       `;
+      zipFileList.appendChild(fileItem);
+    });
+  }
+
+  function bindFileSelection(zipFileList) {
+    zipFileList.querySelectorAll('.zip-file-checkbox').forEach(cb => {
+      cb.addEventListener('change', updateInstallButtonState);
+    });
+    updateInstallButtonState();
+  }
+
+  function updateInstallButtonState() {
+    const checked = document.querySelectorAll('.zip-file-checkbox:checked').length > 0;
+    if (checked) {
+      $('#install-zip-modules-button').button('enable');
+    } else {
       $('#install-zip-modules-button').button('disable');
-      
-      // Add click handler for retry button
-      document.getElementById('retry-load-files').addEventListener('click', async () => {
-        const zipFileList = document.getElementById('zip-file-list');
-        zipFileList.innerHTML = `
-          <div style="display: flex; align-items: center; justify-content: center; padding: 2em;">
-            <p style="margin: 0 1em 0 0;">${i18n.t('cloud-sync.loading-zip-files', { provider })}</p>
-            <loading-indicator></loading-indicator>
-          </div>
-        `;
-        await loadCloudZipFiles();
-      });
     }
   }
 
@@ -211,8 +206,26 @@ module.exports.showCloudZipInstallDialog = async function() {
     }
 
     const selectedFiles = Array.from(checkboxes).map(cb => cb.dataset.filepath);
+    prepareInstallationDialog();
 
-    // Always disable install button during installation
+    const zipFileList = document.getElementById('zip-file-list');
+    const originalContent = zipFileList.innerHTML;
+    showInstallationProgress(zipFileList);
+
+    try {
+      const statusTable = document.getElementById('installation-status-table');
+      const counts = await installZipFiles(selectedFiles, statusTable);
+      showInstallationSummary(statusTable, counts);
+
+      if (counts.success > 0) {
+        await app_controller.translation_controller.initTranslationsMenu();
+      }
+    } catch (error) {
+      handleInstallationError(error, zipFileList, originalContent);
+    }
+  }
+
+  function prepareInstallationDialog() {
     $('#install-zip-modules-button').button('disable');
     $dialogBox.dialog('option', 'buttons', [
       {
@@ -222,10 +235,9 @@ module.exports.showCloudZipInstallDialog = async function() {
         }
       }
     ]);
+  }
 
-    // Show installation progress table
-    const zipFileList = document.getElementById('zip-file-list');
-    const originalContent = zipFileList.innerHTML;
+  function showInstallationProgress(zipFileList) {
     zipFileList.innerHTML = `
       <div style="padding: 1em;">
         <p style="margin-bottom: 1em;">${i18n.t('cloud-sync.installing-modules')}</p>
@@ -241,108 +253,106 @@ module.exports.showCloudZipInstallDialog = async function() {
         </table>
       </div>
     `;
+  }
 
-    let successCount = 0;
-    let skippedCount = 0;
-    let failedCount = 0;
+  async function installZipFiles(selectedFiles, statusTable) {
+    const counts = { success: 0, skipped: 0, failed: 0 };
 
-    try {
-      const statusTable = document.getElementById('installation-status-table');
-
-      // Process each file
-      for (const filepath of selectedFiles) {
-        const displayPath = filepath.replace('/Apps/Ezra Bible App/', '').replace(/^\//, '');
-        const moduleId = `module-${selectedFiles.indexOf(filepath)}`;
-        
-        // Add row to table with pending status
-        const row = document.createElement('tr');
-        row.id = moduleId;
-        row.style.borderBottom = '1px solid #eee';
-        row.innerHTML = `
-          <td style="padding: 0.5em; max-width: 200px; word-break: break-word; overflow-wrap: break-word;">${displayPath}</td>
-          <td style="padding: 0.5em;">
-            <span style="display: flex; align-items: center;">
-              <loading-indicator style="width: 16px; height: 16px;"></loading-indicator>
-              <span style="margin-left: 0.5em;">${i18n.t('cloud-sync.processing')}</span>
-            </span>
-          </td>
-        `;
-        statusTable.appendChild(row);
-
-        // Install the module
-        const result = await ipcGeneral.cloudInstallZipModule(filepath);
-
-        // Log the full result for debugging
-        console.log(`[CloudZipInstall] Installation result for ${displayPath}:`, JSON.stringify(result, null, 2));
-
-        // Update row with result
-        const statusCell = row.querySelector('td:last-child');
-        if (result.success) {
-          successCount++;
-          statusCell.innerHTML = `<span style="color: green;">${i18n.t('cloud-sync.row-installed')}</span>`;
-          
-          // Raise appropriate event based on module type
-          if (swordModuleHelper.isBibleModule(result.moduleType)) {
-            await eventController.publishAsync('on-translation-added', result.moduleId);
-          } else if (swordModuleHelper.isDictionaryModule(result.moduleType)) {
-            await eventController.publishAsync('on-dictionary-added', result.moduleId);
-          } else if (swordModuleHelper.isCommentaryModule(result.moduleType)) {
-            await eventController.publishAsync('on-commentary-added', result.moduleId);
-          }
-        } else if (result.alreadyInstalled) {
-          skippedCount++;
-          statusCell.innerHTML = `<span style="color: #888;">⊘ ${i18n.t('cloud-sync.module-already-installed')}</span>`;
-        } else {
-          failedCount++;
-          const errorMsg = result.errorCode === 'not-configured'
-            ? i18n.t('cloud-sync.repo-validation-error-not-configured', { provider })
-            : (result.error || i18n.t('cloud-sync.unknown-error'));
-          const errorDetails = result.errorCode === 'not-configured'
-            ? i18n.t('cloud-sync.cloud-storage-not-configured')
-            : (result.errorDetails || '');
-          const fullError = errorDetails ? `${errorMsg}: ${errorDetails}` : errorMsg;
-          console.error(`[CloudZipInstall] Failed to install ${displayPath}: ${fullError}`);
-          statusCell.innerHTML = `<span style="color: red;" title="${fullError}">${i18n.t('cloud-sync.row-failed', {error: errorMsg})}</span>`;
-        }
-      }
-
-      // Add summary row
-      const summaryRow = document.createElement('tr');
-      summaryRow.style.borderTop = '2px solid #ccc';
-      summaryRow.style.fontWeight = 'bold';
-      summaryRow.innerHTML = `
-        <td style="padding: 1em 0.5em;">${i18n.t('cloud-sync.install-summary')}</td>
-        <td style="padding: 1em 0.5em;">
-          <div style="font-size: 0.9em;">
-            ${successCount > 0 ? `<div style="color: green;">${i18n.t('cloud-sync.modules-installed', {count: successCount})}</div>` : ''}
-            ${skippedCount > 0 ? `<div style="color: #888;">${i18n.t('cloud-sync.modules-skipped', {count: skippedCount})}</div>` : ''}
-            ${failedCount > 0 ? `<div style="color: red;">${i18n.t('cloud-sync.modules-failed', {count: failedCount})}</div>` : ''}
-          </div>
-        </td>
-      `;
-      statusTable.appendChild(summaryRow);
-
-      // Refresh module list if any modules were installed
-      if (successCount > 0) {
-        await app_controller.translation_controller.initTranslationsMenu();
-      }
-
-    } catch (error) {
-      console.error('Error installing zip modules:', error);
-      
-      zipFileList.innerHTML = originalContent;
-      
-      // eslint-disable-next-line no-undef
-      iziToast.error({
-        title: i18n.t('cloud-sync.install-from-zip-provider', { provider }),
-        message: error.message || i18n.t('cloud-sync.installation-failed'),
-        position: platformHelper.getIziPosition(),
-        timeout: 7000
-      });
-
-      // Re-enable buttons
-      $('#install-zip-modules-button').button('enable');
-      $('.ui-dialog-buttonpane button:contains("Cancel")').button('enable');
+    for (const filepath of selectedFiles) {
+      const displayPath = filepath.replace('/Apps/Ezra Bible App/', '').replace(/^\//, '');
+      const row = addInstallationRow(statusTable, displayPath, `module-${selectedFiles.indexOf(filepath)}`);
+      const result = await ipcGeneral.cloudInstallZipModule(filepath);
+      console.log(`[CloudZipInstall] Installation result for ${displayPath}:`, JSON.stringify(result, null, 2));
+      await updateInstallationResult(row, result, displayPath, counts);
     }
+
+    return counts;
+  }
+
+  function addInstallationRow(statusTable, displayPath, moduleId) {
+    const row = document.createElement('tr');
+    row.id = moduleId;
+    row.style.borderBottom = '1px solid #eee';
+    row.innerHTML = `
+      <td style="padding: 0.5em; max-width: 200px; word-break: break-word; overflow-wrap: break-word;">${displayPath}</td>
+      <td style="padding: 0.5em;">
+        <span style="display: flex; align-items: center;">
+          <loading-indicator style="width: 16px; height: 16px;"></loading-indicator>
+          <span style="margin-left: 0.5em;">${i18n.t('cloud-sync.processing')}</span>
+        </span>
+      </td>
+    `;
+    statusTable.appendChild(row);
+    return row;
+  }
+
+  async function updateInstallationResult(row, result, displayPath, counts) {
+    const statusCell = row.querySelector('td:last-child');
+    if (result.success) {
+      counts.success++;
+      statusCell.innerHTML = `<span style="color: green;">${i18n.t('cloud-sync.row-installed')}</span>`;
+      await publishModuleAdded(result);
+    } else if (result.alreadyInstalled) {
+      counts.skipped++;
+      statusCell.innerHTML = `<span style="color: #888;">⊘ ${i18n.t('cloud-sync.module-already-installed')}</span>`;
+    } else {
+      counts.failed++;
+      showInstallationFailure(statusCell, result, displayPath);
+    }
+  }
+
+  async function publishModuleAdded(result) {
+    if (swordModuleHelper.isBibleModule(result.moduleType)) {
+      await eventController.publishAsync('on-translation-added', result.moduleId);
+    } else if (swordModuleHelper.isDictionaryModule(result.moduleType)) {
+      await eventController.publishAsync('on-dictionary-added', result.moduleId);
+    } else if (swordModuleHelper.isCommentaryModule(result.moduleType)) {
+      await eventController.publishAsync('on-commentary-added', result.moduleId);
+    }
+  }
+
+  function showInstallationFailure(statusCell, result, displayPath) {
+    const errorMsg = result.errorCode === 'not-configured'
+      ? i18n.t('cloud-sync.repo-validation-error-not-configured', { provider })
+      : (result.error || i18n.t('cloud-sync.unknown-error'));
+    const errorDetails = result.errorCode === 'not-configured'
+      ? i18n.t('cloud-sync.cloud-storage-not-configured')
+      : (result.errorDetails || '');
+    const fullError = errorDetails ? `${errorMsg}: ${errorDetails}` : errorMsg;
+    console.error(`[CloudZipInstall] Failed to install ${displayPath}: ${fullError}`);
+    statusCell.innerHTML = `<span style="color: red;" title="${fullError}">${i18n.t('cloud-sync.row-failed', {error: errorMsg})}</span>`;
+  }
+
+  function showInstallationSummary(statusTable, counts) {
+    const summaryRow = document.createElement('tr');
+    summaryRow.style.borderTop = '2px solid #ccc';
+    summaryRow.style.fontWeight = 'bold';
+    summaryRow.innerHTML = `
+      <td style="padding: 1em 0.5em;">${i18n.t('cloud-sync.install-summary')}</td>
+      <td style="padding: 1em 0.5em;">
+        <div style="font-size: 0.9em;">
+          ${counts.success > 0 ? `<div style="color: green;">${i18n.t('cloud-sync.modules-installed', {count: counts.success})}</div>` : ''}
+          ${counts.skipped > 0 ? `<div style="color: #888;">${i18n.t('cloud-sync.modules-skipped', {count: counts.skipped})}</div>` : ''}
+          ${counts.failed > 0 ? `<div style="color: red;">${i18n.t('cloud-sync.modules-failed', {count: counts.failed})}</div>` : ''}
+        </div>
+      </td>
+    `;
+    statusTable.appendChild(summaryRow);
+  }
+
+  function handleInstallationError(error, zipFileList, originalContent) {
+    console.error('Error installing zip modules:', error);
+    zipFileList.innerHTML = originalContent;
+
+    // eslint-disable-next-line no-undef
+    iziToast.error({
+      title: i18n.t('cloud-sync.install-from-zip-provider', { provider }),
+      message: error.message || i18n.t('cloud-sync.installation-failed'),
+      position: platformHelper.getIziPosition(),
+      timeout: 7000
+    });
+
+    $('#install-zip-modules-button').button('enable');
+    $('.ui-dialog-buttonpane button:contains("Cancel")').button('enable');
   }
 };

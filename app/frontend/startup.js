@@ -28,6 +28,7 @@ const cloudSyncController = require('./controllers/cloud_sync/cloud_sync_control
 const eventController = require('./controllers/event_controller.js');
 const cacheController = require('./controllers/cache_controller.js');
 const verseListController = require('./controllers/verse_list_controller.js');
+const syncAndroidStatusBar = require('./helpers/android_status_bar.js');
 const { showDialog } = require('./helpers/ezra_helper.js');
 
 // UI Helper
@@ -250,6 +251,8 @@ class Startup {
     if (useNightMode) {
       document.body.classList.add('darkmode--activated');
     }
+
+    syncAndroidStatusBar();
   }
 
   initExternalLinkHandling() {
@@ -388,6 +391,11 @@ class Startup {
     console.log("Initializing IPC clients ...");
     await this.initIpcClients();
 
+    if (this._platformHelper.isElectron() && window.process.platform === 'linux') {
+      const desktopEnvironment = await ipcGeneral.getDesktopEnvironment();
+      console.log('Desktop environment:', desktopEnvironment);
+    }
+
     console.log("Preloading settings ...");
     await ipcSettings.preloadAll();
     await ipcSettings.preloadAll('html-cache');
@@ -480,11 +488,9 @@ class Startup {
       await app_controller.loadSettings();
     }
 
-    /*
     // Restore the scroll position of the first tab.
     app_controller.tab_controller.restoreScrollPosition(0);
     // FIXME: Also highlight the last navigation element in the navigation pane and scroll to it
-    */
 
     cloudSyncController.init();
 

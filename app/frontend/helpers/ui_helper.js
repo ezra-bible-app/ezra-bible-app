@@ -299,6 +299,38 @@ class UiHelper {
     });
   }
 
+  /**
+   * Scrolls the container so that the element with the given anchor name (or id) is at its top.
+   * Only the container is scrolled (never its ancestors), unlike window.location = '#anchor' or scrollIntoView().
+   */
+  scrollToAnchor(container, anchorName) {
+    if (container == null || anchorName == null) {
+      return false;
+    }
+
+    const escaped = CSS.escape(anchorName);
+    const target = container.querySelector(`[name="${escaped}"], [id="${escaped}"]`);
+
+    if (target == null) {
+      return false;
+    }
+
+    this.scrollElementToTop(container, target);
+    return true;
+  }
+
+  scrollElementToTop(container, element) {
+    const containerRect = container.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
+    container.scrollTop += elementRect.top - containerRect.top;
+  }
+
+  scrollElementToBottom(container, element) {
+    const containerRect = container.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
+    container.scrollTop += elementRect.bottom - containerRect.bottom;
+  }
+
   openLinkInBrowser(link) {
     if (platformHelper.isElectron()) {
 

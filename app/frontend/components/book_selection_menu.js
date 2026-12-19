@@ -69,6 +69,8 @@ class BookSelectionMenu {
 
     if (apocryphalBookList != null) {
       apocryphalBookList.style.display = '';
+      apocryphalBookList.style.removeProperty('--apocryphal-book-rows');
+      apocryphalBookList.style.removeProperty('--apocryphal-book-rows-mobile');
     }
   }
 
@@ -105,9 +107,19 @@ class BookSelectionMenu {
     var cachedHtml = await cacheController.getCachedItem('bookSelectionMenuCache');
 
     if (cachedHtml) {
-      menuBookList.innerHTML = cachedHtml;
-      this.sanitizeBookSelectionMenuState(menuBookList);
-    } else {
+      const cachedMenu = document.createElement('div');
+      cachedMenu.innerHTML = cachedHtml;
+      const bookLinks = menuBookList.querySelectorAll('.book-list-column a[href]');
+      const cachedBooks = new Set(Array.from(cachedMenu.querySelectorAll('.book-list-column a[href]'), link => link.getAttribute('href')));
+      if (Array.from(bookLinks).every(link => cachedBooks.has(link.getAttribute('href')))) {
+        menuBookList.innerHTML = cachedHtml;
+        this.sanitizeBookSelectionMenuState(menuBookList);
+      } else {
+        cachedHtml = null;
+      }
+    }
+
+    if (!cachedHtml) {
       console.log("Localizing book selection menu ...");
       await this.localizeBookSelectionMenu();
     }
@@ -339,6 +351,9 @@ class BookSelectionMenu {
 
     if (apocryphalBookList != null) {
       if (moduleHasApocryphalBooks) {
+        const availableBooks = apocryphalBookList.querySelectorAll('li.book-available').length;
+        apocryphalBookList.style.setProperty('--apocryphal-book-rows', Math.max(14, availableBooks));
+        apocryphalBookList.style.setProperty('--apocryphal-book-rows-mobile', Math.max(7, Math.ceil(availableBooks / 2)));
         apocryphalBookList.style.display = '';
       } else {
         apocryphalBookList.style.display = 'none';

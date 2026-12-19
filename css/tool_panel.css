@@ -74,6 +74,11 @@
     height: calc(100vh - 10.5em) !important;
   }
 
+  html.android-window-insets body.tool-panel-fullscreen.Android #tool-panel,
+  html.android-window-insets body.tool-panel-fullscreen.fullscreen.Android #app-container #tool-panel {
+    height: calc(100vh - var(--safe-area-top) - var(--safe-area-bottom) - 5.5em) !important;
+  }
+
   body.tool-panel-fullscreen main.content,
   body.tool-panel-fullscreen detail-panel {
     overflow: hidden;
@@ -139,6 +144,28 @@
 /* Hide the fullscreen button when the tool panel is already in fullscreen mode */
 body.tool-panel-fullscreen .fullscreen-button {
   display: none;
+}
+
+.tool-panel-verse-context {
+  display: none;
+}
+
+body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
+  display: block;
+  border-bottom: 2px solid var(--border-color);
+  user-select: text;
+  padding: 0.5em;
+  margin-bottom: 1em;
+}
+
+#word-study-panel-verse-context .verse-context-strongs-hl {
+  background-color: #c4dcff;
+  box-shadow: 0 0 0 1px var(--highlight-border-color);
+  border-radius: 2px;
+}
+
+.darkmode--activated #word-study-panel-verse-context .verse-context-strongs-hl {
+  background-color: var(--highlight-object-color-dark);
 }
 
 #tool-panel.hidden {
@@ -267,8 +294,13 @@ body.tool-panel-fullscreen .fullscreen-button {
   user-select: none;
 }
 
+#word-study-panel-breadcrumbs {
+  padding: 0.5em;
+}
+
 #word-study-panel-content {
   user-select: text;
+  padding: 0.5em;
 }
 
 .panel-header-icon {

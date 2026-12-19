@@ -37,6 +37,29 @@ class IpcGeneralHandler {
     this._ipcMain.setMainWindow(mainWindow);
   }
 
+  getDesktopEnvironment() {
+    if (!this._platformHelper.isElectron() || process.platform !== 'linux') {
+      return 'unknown';
+    }
+
+    const identifiers = [
+      process.env.XDG_CURRENT_DESKTOP,
+      process.env.XDG_SESSION_DESKTOP,
+      process.env.DESKTOP_SESSION
+    ].filter(value => value != null).join(':').toLowerCase().split(/[:\s]+/);
+
+    const isKde = identifiers.includes('kde') || identifiers.includes('plasma');
+    const isGnome = identifiers.includes('gnome');
+
+    if (isKde && !isGnome) {
+      return 'kde';
+    } else if (isGnome && !isKde) {
+      return 'gnome';
+    }
+
+    return 'unknown';
+  }
+
   initIpcInterface() {
     if (this._platformHelper.isCordova()) {
       this._ipcMain.add('general_initPersistentIpc', async(androidVersion=undefined) => {
@@ -58,6 +81,10 @@ class IpcGeneralHandler {
       var splittedVersion = releaseVersion.split('.');
       var majorDigit = parseInt(splittedVersion[0]);
       return majorDigit;
+    });
+
+    this._ipcMain.add('general_getDesktopEnvironment', async () => {
+      return this.getDesktopEnvironment();
     });
 
     this._ipcMain.add('general_getAppVersion', async () => {

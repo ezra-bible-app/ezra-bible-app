@@ -82,6 +82,7 @@
 
 #commentary-panel-content {
   padding: 0.5em;
+  padding-top: 0;
   user-select: text; /* Enable text selection */
 }
 

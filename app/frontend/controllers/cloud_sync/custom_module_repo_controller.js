@@ -21,7 +21,24 @@
  * It debounces path validation and caches results for the selected provider
  * and configuration.
  */
+
+/**
+ * @typedef {Object} CustomModuleRepoProviderAdapter
+ * @property {function(): Object} getSettingsOverride
+ */
+
+/**
+ * Context dependencies supplied by the cloud-sync controller.
+ * @typedef {Object} CustomModuleRepoControllerContext
+ * @property {function(): string} getSelectedProvider Returns the currently selected cloud-sync provider ID.
+ * @property {function(string): (CustomModuleRepoProviderAdapter|null)} getProviderAdapter Returns the selected provider's adapter, or null when none is registered.
+ * @property {function(): boolean} isSelectedStorageAvailable Whether the selected provider's storage is configured and available.
+ * @property {function(boolean): void} setSaveButtonEnabled Enables or disables the cloud-sync settings save button.
+ */
 class CustomModuleRepoController {
+  /**
+   * @param {CustomModuleRepoControllerContext} context Dependencies for selected-provider state and save-button control.
+   */
   constructor(context) {
     this.context = context;
     this.debounceTimer = null;

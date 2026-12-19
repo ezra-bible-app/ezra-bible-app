@@ -25,6 +25,7 @@ const Mousetrap = require('mousetrap');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
+const { renderVerseContext, updateVerseContextReference } = require('./verse_context.js');
 
 /**
  * The CommentaryPanel component implements a tool panel that shows Bible commentaries for selected verses
@@ -34,6 +35,7 @@ const i18nHelper = require('../../helpers/i18n_helper.js');
 class CommentaryPanel {
   constructor() {
     this.refreshBlocked = false;
+    this._refreshSequence = 0;
 
     eventController.subscribe('on-verses-selected', async (verseSelectionDetails) => {
       if (!this.refreshBlocked) {
@@ -222,7 +224,19 @@ class CommentaryPanel {
   }
 
   async performRefresh(selectedVerseBoxes) {
+    const refreshSequence = ++this._refreshSequence;
     if (!this.isPanelActive()) {
+      return;
+    }
+
+    const firstVerseBox = selectedVerseBoxes && selectedVerseBoxes[0];
+    const verseContext = document.getElementById('commentary-panel-verse-context');
+    renderVerseContext(verseContext,
+      firstVerseBox && firstVerseBox.querySelector('.first-bible-text'));
+    await updateVerseContextReference(verseContext,
+      firstVerseBox && firstVerseBox.getAttribute('verse-bible-book-short'),
+      () => refreshSequence === this._refreshSequence);
+    if (refreshSequence !== this._refreshSequence) {
       return;
     }
 
@@ -230,6 +244,10 @@ class CommentaryPanel {
     let installPreconditionsFulfilled = true;
 
     let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
+    if (refreshSequence !== this._refreshSequence) {
+      return;
+    }
+
     if (allCommentaries.length == 0) {
       helpMessageNoCommentariesInstalled.style.display = '';
       installPreconditionsFulfilled = false;
@@ -254,6 +272,10 @@ class CommentaryPanel {
       panelTitle = i18n.t("commentary-panel.commentaries-for") + " " + 
         await app_controller.verse_selection.getSelectedVerseLabelText();
 
+      if (refreshSequence !== this._refreshSequence) {
+        return;
+      }
+
       if (commentaryPreconditionsFulfilled) {
         this.hideHelpBox();
       } else {
@@ -265,6 +287,9 @@ class CommentaryPanel {
 
       this.getBoxContent().innerHTML = '';
       this.getReferenceBox().innerHTML = '';
+      if (platformHelper.isCordova()) {
+        this.hideLoadingIndicator();
+      }
       this.showHelpBox();
       panelHeader.innerHTML = '<b>' + panelTitle + '</b>';
       return;
@@ -276,16 +301,20 @@ class CommentaryPanel {
 
       this.getBoxContent().innerHTML = '';
       this.showLoadingIndicator();
-      this.performDelayedContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled);
+      this.performDelayedContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled, refreshSequence);
 
     } else {
 
-      await this.performContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled);
+      await this.performContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled, refreshSequence);
     }
   }
 
-  async performContentRefresh(selectedVerseBoxes=undefined, commentaryPreconditionsFulfilled=true) {
+  async performContentRefresh(selectedVerseBoxes=undefined, commentaryPreconditionsFulfilled=true, refreshSequence=this._refreshSequence) {
     const commentaryContent = await this.getCommentaryContent(selectedVerseBoxes, commentaryPreconditionsFulfilled);
+
+    if (refreshSequence !== this._refreshSequence) {
+      return;
+    }
 
     if (platformHelper.isCordova()) {
       this.hideLoadingIndicator();
@@ -419,9 +448,11 @@ class CommentaryPanel {
     return processedHtml;
   }
 
-  performDelayedContentRefresh(selectedVerseBoxes=undefined, commentaryPreconditionsFulfilled=true) {
+  performDelayedContentRefresh(selectedVerseBoxes=undefined, commentaryPreconditionsFulfilled=true, refreshSequence=this._refreshSequence) {
     setTimeout(async () => {
-      await this.performContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled);
+      if (refreshSequence === this._refreshSequence) {
+        await this.performContentRefresh(selectedVerseBoxes, commentaryPreconditionsFulfilled, refreshSequence);
+      }
     }, 50);
   }
 
@@ -640,6 +671,16 @@ class CommentaryPanel {
       return '';
     }
 
+    const sourceBook = sourceOsisRef.split('.')[0];
+    const mappedBook = mappedOsisRef.split('.')[0];
+    if (sourceBook.toLowerCase() != mappedBook.toLowerCase()) {
+      // Permit cross-book mappings only when they map back to the original book.
+      const reverseMapping = await ipcNsi.mapVerseReference(mappedOsisRef, commentaryId, sourceTranslationId, true);
+      if (!reverseMapping || reverseMapping.split('.')[0].toLowerCase() != sourceBook.toLowerCase()) {
+        return '';
+      }
+    }
+
     // Convert OSIS-style reference (Gen.1.1) to the format expected by getReferenceText (Gen 1:1)
     let reference = mappedOsisRef.replace('.', ' ').replace('.', ':');
     return await this.fetchCommentaryEntry(commentaryId, reference);
@@ -653,6 +694,12 @@ class CommentaryPanel {
    * @returns {Promise<string>} The commentary content HTML, or empty string if unavailable
    */
   async fetchCommentaryEntry(moduleName, reference) {
+    const referenceParts = /^(\d?[a-z][a-z0-9]*)\s+(\d+):(\d+)$/i.exec(reference);
+    if (referenceParts == null || Number(referenceParts[2]) < 1 || Number(referenceParts[3]) < 1) {
+      console.warn('Invalid commentary reference:', reference);
+      return '';
+    }
+
     const module = await ipcNsi.getLocalModule(moduleName);
     if (module == null) {
       return '';
@@ -666,6 +713,13 @@ class CommentaryPanel {
     }
 
     let commentaryEntry = await ipcNsi.getReferenceText(moduleName, reference);
+    // SWORD may normalize an unsupported reference to an unrelated existing verse.
+    if (commentaryEntry.bibleBookShortTitle.toLowerCase() != referenceParts[1].toLowerCase() ||
+        commentaryEntry.chapter != Number(referenceParts[2]) ||
+        commentaryEntry.verseNr != Number(referenceParts[3])) {
+      return '';
+    }
+
     let commentary = commentaryEntry.content || '';
 
     if (platformHelper.isElectron()) {
@@ -728,20 +782,26 @@ class CommentaryPanel {
     // Convert OSIS-style key (Gen.1.1) to the reference format expected by getReferenceText (Gen 1:1)
     let reference = key.replace('.', ' ').replace('.', ':');
 
-    let commentary = await this.fetchCommentaryEntry(moduleName, reference);
-    if (commentary == null || commentary.length == 0) {
-      return;
-    }
-
     let moduleInfo = await ipcNsi.getLocalModule(moduleName);
     if (moduleInfo == null) {
       return;
     }
 
+    let commentary = await this.fetchCommentaryEntry(moduleName, reference);
     let panelHeader = document.getElementById('commentary-panel-header');
-    panelHeader.innerHTML = '<b>' + moduleInfo.description + ' – ' + reference + '</b>';
+    let panelTitle = document.createElement('b');
+    panelTitle.textContent = moduleInfo.description + ' – ' + reference;
+    panelHeader.textContent = '';
+    panelHeader.appendChild(panelTitle);
 
     this.hideHelpBox();
+
+    if (commentary.length == 0) {
+      this.renderContentInPanel("<div style='margin-top: 0.5em;'>" +
+                                i18n.t('commentary-panel.no-commentaries-available-for-this-verse') +
+                                '</div>');
+      return;
+    }
 
     let commentaryHtml = `
       <div class='sword-module commentary module-code-${moduleName.toLowerCase()}' module-context='${moduleName}'>

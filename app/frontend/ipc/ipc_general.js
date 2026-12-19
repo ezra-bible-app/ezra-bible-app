@@ -50,6 +50,15 @@ class IpcGeneral {
     return await this._ipcRenderer.call('general_getMajorOsVersion');
   }
 
+  /**
+   * Detects KDE or GNOME from Linux desktop-session environment variables.
+   * Returns 'unknown' for conflicting or unrecognized values and on other platforms.
+   * @returns {Promise<string>} 'kde', 'gnome', or 'unknown'
+   */
+  async getDesktopEnvironment() {
+    return await this._ipcRenderer.call('general_getDesktopEnvironment');
+  }
+
   async getAppVersion() {
     if (this._cachedAppVersion == null) {
       this._cachedAppVersion = await this._ipcRenderer.call('general_getAppVersion');

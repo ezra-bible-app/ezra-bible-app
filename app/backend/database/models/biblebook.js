@@ -98,7 +98,12 @@ global.bookMap = {
   "2Esd"   : 79,
   "PrMan"  : 80,
   "AddPs"  : 81,
-  "EpLao"  : 82
+  "EpLao"  : 82,
+  "3Macc"  : 83,
+  "4Macc"  : 84,
+  "EpJer"  : 85,
+  "PssSol" : 86,
+  "Odes"   : 87
 };
 
 global.bible_books = [
@@ -269,7 +274,17 @@ global.bible_books = [
   { long_title : 'Additional Psalm',
     short_title : 'AddPs' },
   { long_title : 'Laodiceans',
-    short_title : 'EpLao' }
+    short_title : 'EpLao' },
+  { long_title : 'III Maccabees',
+    short_title : '3Macc' },
+  { long_title : 'IV Maccabees',
+    short_title : '4Macc' },
+  { long_title : 'Epistle of Jeremiah',
+    short_title : 'EpJer' },
+  { long_title : 'Psalms of Solomon',
+    short_title : 'PssSol' },
+  { long_title : 'Odes',
+    short_title : 'Odes' }
 ];
 
 const otBooks = [ "Gen", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Ruth", "1Sam", "2Sam", "1Kgs", "2Kgs",
@@ -282,7 +297,8 @@ const ntBooks = [ "Matt", "Mark", "Luke", "John", "Acts", "Rom", "1Cor", "2Cor",
                   "1John", "2John", "3John", "Jude", "Rev" ];
 
 const apocryphalBooks = [ "Tob", "Wis", "Jdt", "Sir", "Bar", "1Macc", "2Macc", "AddEsth",
-                          "PrAzar", "Sus", "Bel", "1Esd", "2Esd", "PrMan", "AddPs", "EpLao" ];
+                          "PrAzar", "Sus", "Bel", "1Esd", "2Esd", "PrMan", "AddPs", "EpLao",
+                          "3Macc", "4Macc", "EpJer", "PssSol", "Odes" ];
 
 'use strict';
 
