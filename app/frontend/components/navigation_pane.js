@@ -23,7 +23,6 @@ const eventController = require('../controllers/event_controller.js');
 const VerseReferenceHelper = require('../helpers/verse_reference_helper.js');
 const verseListController = require('../controllers/verse_list_controller.js');
 const swordModuleHelper = require('../helpers/sword_module_helper.js');
-const { scrollElementInContainer } = require('../helpers/ezra_helper.js');
 
 /**
  * The NavigationPane class implements the update and event handling of the
