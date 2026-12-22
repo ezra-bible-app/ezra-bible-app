@@ -123,7 +123,6 @@ class Startup {
       require('@ungap/custom-elements');
     }
 
-    require('./components/tool_panel/panel_buttons.js');
     require('./components/tags/tag_list_menu.js');
     require('./components/tags/tag_group_list.js');
     require('./components/tags/tag_group_assignment_list.js');
@@ -146,8 +145,6 @@ class Startup {
 
     var bookSelectionMenu = null;
     var tagSelectionMenu = null;
-    var toolPanel = null;
-    var tagPanel = null;
     var moduleSearchMenu = null;
     var displayOptionsMenu = null;
     var verseListTabs = null;
@@ -162,8 +159,6 @@ class Startup {
 
       bookSelectionMenu = loadFile('html/book_selection_menu.html');
       tagSelectionMenu = loadFile('html/tag_selection_menu.html');
-      toolPanel = loadFile('html/tool_panel.html');
-      tagPanel = loadFile('html/tag_panel.html');
       moduleSearchMenu = loadFile('html/module_search_menu.html');
       displayOptionsMenu = loadFile('html/display_options_menu.html');
       verseListTabs = loadFile('html/verse_list_tabs.html');
@@ -181,8 +176,6 @@ class Startup {
 
       bookSelectionMenu = fs.readFileSync('html/book_selection_menu.html');
       tagSelectionMenu = fs.readFileSync('html/tag_selection_menu.html');
-      toolPanel = fs.readFileSync('html/tool_panel.html');
-      tagPanel = fs.readFileSync('html/tag_panel.html');
       moduleSearchMenu = fs.readFileSync('html/module_search_menu.html');
       displayOptionsMenu = fs.readFileSync('html/display_options_menu.html');
       verseListTabs = fs.readFileSync('html/verse_list_tabs.html');
@@ -191,12 +184,14 @@ class Startup {
   
     document.getElementById('book-selection-menu-book-list').innerHTML = bookSelectionMenu;
     document.getElementById('tag-selection-menu').innerHTML = tagSelectionMenu;
-    document.getElementById('tool-panel').innerHTML = toolPanel;
-    document.getElementById('tag-panel').innerHTML = tagPanel;
     document.getElementById('module-search-menu').innerHTML = moduleSearchMenu;
     document.getElementById('display-options-menu').innerHTML = displayOptionsMenu;
     document.getElementById('verse-list-tabs').innerHTML = verseListTabs;
     document.getElementById('boxes').innerHTML = boxes;
+
+    const toolPanels = require('./components/tool_panel/tool_panels.js');
+    toolPanels.render(document.getElementById('panel-buttons'), document.getElementById('tool-panel'));
+    require('./components/tool_panel/panel_buttons.js');
   }
 
   async initIpcClients() {
@@ -217,12 +212,10 @@ class Startup {
 
   async initControllers() {
     const AppController = require('./controllers/app_controller.js');
-    const TagAssignmentPanel = require('./components/tool_panel/tag_assignment_panel/tag_assignment_panel.js');
-
     window.app_controller = new AppController();
     await app_controller.init();
 
-    window.tag_assignment_panel = new TagAssignmentPanel();
+    await require('./components/tool_panel/tool_panels.js').initializePanel('tag-panel', app_controller);
 
     const ThemeController = require('./controllers/theme_controller.js');
     window.theme_controller = new ThemeController();
@@ -421,6 +414,7 @@ class Startup {
     }
 
     console.log("Loading HTML fragments");
+    await require('./components/tool_panel/tool_panels.js').loadConfiguration();
     this.loadHTML();
 
     if (this._platformHelper.isCordova()) {
@@ -456,6 +450,7 @@ class Startup {
 
     console.log("Initializing controllers ...");
     await this.initControllers();
+    await require('./components/tool_panel/tool_panels.js').initialize(app_controller);
 
     console.log("Initializing user interface ...");
     this.initUi();

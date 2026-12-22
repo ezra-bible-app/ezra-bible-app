@@ -1,0 +1,24 @@
+# This file is part of Ezra Bible App.
+#
+# Copyright (C) 2019 - 2026 Ezra Bible App Development Team
+#
+# Ezra Bible App is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 2 of the License, or
+# (at your option) any later version.
+
+Feature: Tool panel registration
+  Scenario: Panels are registered without editing HTML
+    Then the existing tool panel buttons and panels are registered in order
+    And a programmatically registered panel can be rendered and initialized
+    And the panel registry rejects invalid registrations and retries failed initialization
+
+  Scenario: Panel availability is configurable without teardown
+    Then disabling panels preserves controllers and chooses an available panel
+    And registry settings preserve unknown panels and serialize changes
+    And registry availability persists through the settings backend
+    And failed panel settings are reported without changing availability
+    And panel selection failures roll back configuration changes
+    And disabled panel links show a notification without opening the panel
+    And startup ignores unavailable saved panel selections
+    And contextual availability respects disabled panels

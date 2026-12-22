@@ -148,6 +148,7 @@ module.exports.handleSwordUrl = async function(href, referenceBoxHelper, sourceE
  * @param {string} key - The raw key from the URL
  */
 async function handleStrongsReference(moduleName, key, sourceElement=null) {
+  if (!panelAvailable('word-study-panel')) return;
   let strongsNumber = key.replace(/^0+/, ''); // Remove leading zeros
   let isGreek = moduleName.indexOf('Greek') != -1;
   let prefix = isGreek ? 'G' : 'H';
@@ -172,7 +173,7 @@ async function handleStrongsReference(moduleName, key, sourceElement=null) {
     await wordStudyPanel.updateWithKey(strongsKey, true);
   }
 
-  switchToPanel('word-study-panel');
+  await switchToPanel('word-study-panel');
 }
 
 /**
@@ -183,10 +184,11 @@ async function handleStrongsReference(moduleName, key, sourceElement=null) {
  * @param {string} key - The entry key to open
  */
 async function handleDictionaryReference(moduleName, key) {
+  if (!panelAvailable('dictionary-panel')) return;
   let dictionaryPanel = app_controller.dictionaryPanel;
   await dictionaryPanel.openModuleEntry(moduleName, key);
 
-  switchToPanel('dictionary-panel');
+  await switchToPanel('dictionary-panel');
 }
 
 /**
@@ -197,10 +199,11 @@ async function handleDictionaryReference(moduleName, key) {
  * @param {string} key - The entry key to open
  */
 async function handleCommentaryReference(moduleName, key) {
+  if (!panelAvailable('commentary-panel')) return;
   let commentaryPanel = app_controller.commentaryPanel;
   await commentaryPanel.openModuleEntry(moduleName, key);
 
-  switchToPanel('commentary-panel');
+  await switchToPanel('commentary-panel');
 }
 
 /**
@@ -240,10 +243,19 @@ function showModuleNotInstalledMessage(moduleName) {
  * Switch the tool panel to the specified panel ID.
  * @param {string} panelId - The panel ID to switch to (e.g., 'dictionary-panel', 'word-study-panel')
  */
-function switchToPanel(panelId) {
+function panelAvailable(panelId) {
+  const registry = require('../components/tool_panel/tool_panels.js');
+  if (!registry.isEnabled(panelId)) {
+    registry.notifyDisabled(panelId);
+    return false;
+  }
+  return true;
+}
+
+async function switchToPanel(panelId) {
   let panelButtons = document.querySelector('panel-buttons');
   if (panelButtons) {
-    panelButtons._updatePanels(panelId, false);
+    await panelButtons._updatePanels(panelId, false);
   }
 }
 

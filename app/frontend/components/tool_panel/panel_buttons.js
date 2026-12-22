@@ -41,7 +41,7 @@ const template = html`
      margin-left: 0.2em;
    }
    
-   ::slotted(button:not(.hidden)) {
+   ::slotted(button:not(.hidden):not(.registry-disabled)) {
      font-size: var(--icon-size) !important; /* There is an issue with ::slotted specificity: https://github.com/w3c/csswg-drafts/issues/6466 */
      display: block !important;  /* The unslotted buttons were hidden by default, because they already existed in the DOM before the Android permissions dialogue is shown. */
 
@@ -90,6 +90,10 @@ const template = html`
      background-color: transparent;
      opacity: 0.8;
    }
+
+   ::slotted(button.registry-disabled) {
+     display: none !important;
+   }
   </style>
     
    <nav id="panel-switches">
@@ -112,18 +116,28 @@ class PanelButtons extends HTMLElement {
     this._platformHelper = new PlatformHelper();
   }
 
-  async connectedCallback() {
+  connectedCallback() {
+    this._ready = this._connect();
+  }
+
+  async _connect() {
     this.toolPanelElement = document.querySelector('#tool-panel');
     let activePanelSetting = await ipcSettings.get(SETTINGS_KEY, null);
 
     if (typeof(activePanelSetting) == 'string') {
-      this._activePanel = await ipcSettings.get(SETTINGS_KEY, null);
+      this._activePanel = activePanelSetting;
     }
 
     const slottedElements = this.shadowRoot.querySelector('slot').assignedElements();
     slottedElements.forEach(el => {
       this._initButton(el);
     });
+
+    if (this._activePanel && !this._isAvailable(this._getButtonForPanel(this._activePanel))) {
+      const fallback = this._firstAvailable();
+      this._activePanel = fallback ? fallback.getAttribute('rel') : '';
+      await ipcSettings.set(SETTINGS_KEY, this._activePanel);
+    }
 
     if (!this._activePanel || this._platformHelper.isMobile()) {
       this._activePanel = '';
@@ -146,6 +160,7 @@ class PanelButtons extends HTMLElement {
       console.error('Attribute "rel" is required for panel buttons!');
       return;
     }
+
     const targetPanel = buttonElement.getAttribute('rel');
 
     if (!buttonElement.hasAttribute('event')) {
@@ -159,28 +174,77 @@ class PanelButtons extends HTMLElement {
       this._activePanel = targetPanel;
     }
 
-    buttonElement.addEventListener('click', async (e) => {
+    const listener = async (e) => {
       eventController.publish('on-button-clicked');
       e.preventDefault();
       await this._updatePanels(targetPanel);
-    });
+    };
+    buttonElement.addEventListener('click', listener);
+  }
+
+  _isAvailable(button) {
+    return button && !button.disabled && !button.classList.contains('hidden') &&
+      !button.classList.contains('registry-disabled');
+  }
+
+  _firstAvailable() {
+    return Array.from(this.querySelectorAll('button')).find(button => this._isAvailable(button));
+  }
+
+  async setPanelEnabled(panelId, enabled) {
+    await this._ready;
+    const button = this._getButtonForPanel(panelId);
+    if (!button || !this.panelEvents[panelId]) {
+      throw new Error(`Tool panel button "${panelId}" is not available`);
+    }
+    button.classList.toggle('registry-disabled', !enabled);
+    if (!enabled && this._activePanel === panelId) {
+      try {
+        this._activePanel = '';
+        await this._togglePanel(panelId, false);
+        const next = this._firstAvailable();
+        if (next) {
+          this._activePanel = next.getAttribute('rel');
+          this.toolPanelElement.classList.remove('hidden');
+          await this._togglePanel(this._activePanel, true);
+        } else {
+          this.toolPanelElement.classList.add('hidden');
+        }
+        await ipcSettings.set(SETTINGS_KEY, this._activePanel);
+      } catch (error) {
+        button.classList.remove('registry-disabled');
+        const selected = this._activePanel;
+        this._activePanel = panelId;
+        this.toolPanelElement.classList.remove('hidden');
+        if (selected) await this._togglePanel(selected, false);
+        await this._togglePanel(panelId, true);
+        throw error;
+      }
+    }
   }
   
   async _updatePanels(targetPanel, hideIfActive=true) {
-    if (!targetPanel || this._disabledPanels.has(targetPanel)) return;
+    if (!targetPanel) return;
+    const button = this._getButtonForPanel(targetPanel);
+    if (button && button.classList.contains('registry-disabled')) {
+      require('./tool_panels.js').notifyDisabled(targetPanel);
+      return;
+    }
+    if (this._disabledPanels.has(targetPanel)) return;
+    if (!this._isAvailable(button)) return;
 
     // if active panel - hide the whole tool panel
     if (this._activePanel === targetPanel) {
       if (hideIfActive) {
         this._activePanel = '';
         this.toolPanelElement.classList.add('hidden');
-        this._togglePanel(targetPanel, false);
+        await this._togglePanel(targetPanel, false);
       }
     } else {
-      this._togglePanel(this._activePanel, false);
+      await this._togglePanel(this._activePanel, false);
 
       this._activePanel = targetPanel;
-      this._togglePanel(targetPanel, true);
+      await this._togglePanel(targetPanel, true);
       this.toolPanelElement.classList.remove('hidden');
     }
 
@@ -243,14 +307,21 @@ class PanelButtons extends HTMLElement {
     const button = this._getButtonForPanel(panelId);
     if (!button) return;
 
-    if (panelId === this._activePanel) {
-      const toSwitchButton = button.previousElementSibling || button.nextElementSibling;
-      const toSwitchPanel = toSwitchButton ? toSwitchButton.getAttribute('rel') : panelId;
-      this._updatePanels(toSwitchPanel);
-    }
-
     button.disabled = true;
     this._disabledPanels.add(panelId);
+    if (panelId === this._activePanel) {
+      const next = this._firstAvailable();
+      const change = next ? this._updatePanels(next.getAttribute('rel'), false) : this._closeActivePanel();
+      change.catch(error => console.error('Could not switch from unavailable tool panel:', error));
+    }
+  }
+
+  async _closeActivePanel() {
+    const active = this._activePanel;
+    this._activePanel = '';
+    this.toolPanelElement.classList.add('hidden');
+    await this._togglePanel(active, false);
+    await ipcSettings.set(SETTINGS_KEY, '');
   }
 
   enable(panelId) {
@@ -298,4 +369,3 @@ class PanelButtons extends HTMLElement {
 
 customElements.define('panel-buttons', PanelButtons);
 module.exports = PanelButtons;
-
