@@ -10,6 +10,7 @@
 Feature: Tool panel registration
   Scenario: Panels are registered without editing HTML
     Then the existing tool panel buttons and panels are registered in order
+    And panel definitions are registered from their initialized components
     And a programmatically registered panel can be rendered and initialized
     And the panel registry rejects invalid registrations and retries failed initialization
 

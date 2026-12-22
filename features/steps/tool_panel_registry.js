@@ -33,6 +33,30 @@ Then('the existing tool panel buttons and panels are registered in order', async
   expect(result.panels).to.deep.equal(expected);
 });
 
+Then('panel definitions are registered from their initialized components', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const components = [
+      [require('./app/frontend/components/tool_panel/tag_assignment_panel/tag_assignment_panel.js'), window.tag_assignment_panel],
+      [require('./app/frontend/components/tool_panel/tag_statistics.js'), app_controller.tag_statistics],
+      [require('./app/frontend/components/tool_panel/note_files_panel.js'), app_controller.noteFilesPanel],
+      [require('./app/frontend/components/tool_panel/commentary_panel.js'), app_controller.commentaryPanel],
+      [require('./app/frontend/components/tool_panel/word_study_panel/word_study_panel.js'), app_controller.word_study_controller._wordStudyPanel],
+      [require('./app/frontend/components/tool_panel/dictionary_panel.js'), app_controller.dictionaryPanel],
+      [require('./app/frontend/components/tool_panel/translation_comparison.js'), app_controller.translationComparison]
+    ];
+    return components.map(([Component, instance], index) => ({
+      id: Component.panelDefinition.id,
+      registered: registry.panels[index] === Component.panelDefinition,
+      initialized: instance instanceof Component
+    }));
+  });
+  for (const component of result) {
+    expect(component.registered, component.id).to.equal(true);
+    expect(component.initialized, component.id).to.equal(true);
+  }
+});
+
 Then('a programmatically registered panel can be rendered and initialized', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const Registry = require('./app/frontend/components/tool_panel/tool_panel_registry.js');

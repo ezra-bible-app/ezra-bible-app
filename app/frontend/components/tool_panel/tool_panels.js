@@ -20,13 +20,13 @@ const ToolPanelRegistry = require('./tool_panel_registry.js');
 
 const registry = new ToolPanelRegistry();
 [
-  require('./definitions/tag_panel.js'),
-  require('./definitions/tag_statistics_panel.js'),
-  require('./definitions/note_files_panel.js'),
-  require('./definitions/commentary_panel.js'),
-  require('./definitions/word_study_panel.js'),
-  require('./definitions/dictionary_panel.js'),
-  require('./definitions/compare_panel.js')
+  require('./tag_assignment_panel/tag_assignment_panel.js').panelDefinition,
+  require('./tag_statistics.js').panelDefinition,
+  require('./note_files_panel.js').panelDefinition,
+  require('./commentary_panel.js').panelDefinition,
+  require('./word_study_panel/word_study_panel.js').panelDefinition,
+  require('./dictionary_panel.js').panelDefinition,
+  require('./translation_comparison.js').panelDefinition
 ].forEach(panel => registry.register(panel));
 
 module.exports = registry;

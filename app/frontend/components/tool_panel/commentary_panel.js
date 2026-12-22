@@ -18,7 +18,7 @@
 
 const eventController = require('../../controllers/event_controller.js');
 const VerseBox = require("../../ui_models/verse_box.js");
-const { getPlatform } = require('../../helpers/ezra_helper.js');
+const { html, getPlatform } = require('../../helpers/ezra_helper.js');
 const VerseBoxHelper = require('../../helpers/verse_box_helper.js');
 const ReferenceBoxHelper = require('./reference_box_helper.js');
 const Mousetrap = require('mousetrap');
@@ -26,6 +26,51 @@ const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const { renderVerseContext, updateVerseContextReference } = require('./verse_context.js');
+
+const template = html`
+<section id="commentary-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
+  <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
+    <a href="#" id="commentary-panel-header" i18n="[html]commentary-panel.default-header"></a>
+    <div id="commentary-panel-fullscreen-button" class="panel-header-icon panel-fullscreen-button fg-button ui-corner-all ui-state-default" i18n="[title]menu.fullscreen">
+      <i class="fas fa-expand"></i>
+    </div>
+    <div id="commentary-panel-settings-button" class="panel-header-icon fg-button ui-corner-all ui-state-default" i18n="[title]commentary-panel.configure-commentaries">
+      <i class="fas fa-cog"></i>
+    </div>
+  </h3>
+
+  <div id="commentary-panel-wrapper">
+    <div id="commentary-panel-main-content" class="scrollable
+                                                   panel-wrapper
+                                                   ui-accordion-content
+                                                   ui-helper-reset
+                                                   ui-widget-content
+                                                   ui-accordion-content-active">
+      <div id="commentary-panel-verse-context" class="tool-panel-verse-context"></div>
+      <div id="commentary-panel-loading-indicator">
+        <div style="float: left;" i18n="bible-browser.loading-commentaries"></div>
+
+        <div class="loader">
+          <div class="bounce1"></div>
+          <div class="bounce2"></div>
+          <div class="bounce3"></div>
+        </div>
+      </div>
+
+      <div id="commentary-panel-help" style="padding-left: 0.5em;">
+        <p i18n="[html]commentary-panel.help-instruction"></p>
+        <p id="commentary-panel-help-no-commentaries" class="warning-text"
+            i18n="[html]commentary-panel.help-instruction-no-commentaries"
+            style="display: none;"></p>
+      </div>
+
+      <div id="commentary-panel-content" class="panel-content"></div>
+    </div>
+
+    <div id="commentary-panel-reference-box" class="tool-panel-reference-box reference-box scrollable ui-corner-bottom ui-widget-content"></div>
+  </div>
+</section>
+`;
 
 /**
  * The CommentaryPanel component implements a tool panel that shows Bible commentaries for selected verses
@@ -818,5 +863,16 @@ class CommentaryPanel {
     this.attachContentEventListeners();
   }
 }
+
+CommentaryPanel.panelDefinition = {
+  id: 'commentary-panel',
+  initialize(appController) {
+    appController.commentaryPanel = new CommentaryPanel();
+  },
+  event: 'on-commentary-panel-switched',
+  title: 'commentary-panel.show-commentaries',
+  icon: 'fas fa-comment-alt',
+  markup: template.innerHTML
+};
 
 module.exports = CommentaryPanel;
