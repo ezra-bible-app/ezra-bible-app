@@ -417,6 +417,7 @@ class Startup {
 
     console.log("Loading HTML fragments");
     await require('./components/tool_panel/tool_panels.js').loadConfiguration();
+    await require('./components/tool_panel/tool_panels.js').loadStylesheets(document.getElementById('tool-panel-styles-anchor'));
     this.loadHTML();
 
     if (this._platformHelper.isCordova()) {

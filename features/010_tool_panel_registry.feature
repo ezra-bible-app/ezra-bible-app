@@ -19,6 +19,11 @@ Feature: Tool panel registration
   Scenario: Panel buttons retain their visual states
     Then panel buttons show hover, active, suppressed hover and disabled styles
 
+  Scenario: Panel stylesheets are managed by the registry
+    Then existing panel stylesheets are loaded in the correct cascade position
+    And panel stylesheet loading validates definitions and handles shared and missing files
+    And panel styles match the original cascade in desktop and mobile layouts
+
   Scenario: Panel availability is configurable without teardown
     Then disabling panels preserves controllers and chooses an available panel
     And registry settings preserve unknown panels and serialize changes

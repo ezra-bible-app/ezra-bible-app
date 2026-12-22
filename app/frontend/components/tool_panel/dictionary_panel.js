@@ -738,6 +738,7 @@ DictionaryPanel.panelDefinition = {
   event: 'on-dictionary-panel-switched',
   title: 'bible-browser.show-dictionary',
   icon: 'fa fa-book',
+  stylesheet: 'css/dictionary_panel.css',
   markup: template.innerHTML
 };
 

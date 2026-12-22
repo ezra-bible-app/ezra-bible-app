@@ -440,6 +440,8 @@ NoteFilesPanel.panelDefinition = {
   icon: 'fa-solid fa-file-lines',
   buttonId: 'note-files-panel-button',
   hidden: true,
+  stylesheet: 'css/note_files_panel.css',
+  stylesheetMedia: 'all',
   markup: template.innerHTML
 };
 

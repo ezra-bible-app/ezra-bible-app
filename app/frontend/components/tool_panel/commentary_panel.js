@@ -872,6 +872,7 @@ CommentaryPanel.panelDefinition = {
   event: 'on-commentary-panel-switched',
   title: 'commentary-panel.show-commentaries',
   icon: 'fas fa-comment-alt',
+  stylesheet: 'css/commentary_panel.css',
   markup: template.innerHTML
 };
 

@@ -33,6 +33,192 @@ Then('the existing tool panel buttons and panels are registered in order', async
   expect(result.panels).to.deep.equal(expected);
 });
 
+Then('existing panel stylesheets are loaded in the correct cascade position', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const anchor = document.getElementById('tool-panel-styles-anchor');
+    const links = Array.from(document.head.querySelectorAll('link[rel="stylesheet"]'));
+    const paths = ['css/note_files_panel.css', 'css/commentary_panel.css', 'css/dictionary_panel.css'];
+    const styles = paths.map(path => {
+      const matches = links.filter(link => link.getAttribute('href') === path);
+      return {
+        count: matches.length,
+        media: matches[0] && matches[0].media,
+        loaded: Boolean(matches[0] && matches[0].sheet),
+        beforeAnchor: Boolean(matches[0] && (matches[0].compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING))
+      };
+    });
+    const position = path => links.findIndex(link => link.getAttribute('href') === path);
+    return {
+      styles,
+      ordered: position(paths[0]) < position(paths[1]) && position(paths[1]) < position(paths[2]),
+      beforeOverrides: position(paths[2]) < position('css/verse_notes.css') &&
+        position(paths[2]) < position('css/mobile.css'),
+      definitions: registry.panels.filter(panel => panel.stylesheet).map(panel => panel.stylesheet)
+    };
+  });
+  expect(result.styles).to.deep.equal([
+    { count: 1, media: 'all', loaded: true, beforeAnchor: true },
+    { count: 1, media: 'screen', loaded: true, beforeAnchor: true },
+    { count: 1, media: 'screen', loaded: true, beforeAnchor: true }
+  ]);
+  expect(result.ordered).to.equal(true);
+  expect(result.beforeOverrides).to.equal(true);
+  expect(result.definitions).to.deep.equal([
+    'css/note_files_panel.css', 'css/commentary_panel.css', 'css/dictionary_panel.css'
+  ]);
+});
+
+Then('panel stylesheet loading validates definitions and handles shared and missing files', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const Registry = require('./app/frontend/components/tool_panel/tool_panel_registry.js');
+    const registry = new Registry({ get: async () => ['disabled'], set: async () => {} });
+    const definition = (id, stylesheet, stylesheetMedia) => ({
+      id, title: 'general.loading', event: id, icon: 'fa',
+      markup: `<section id="${id}"></section>`, stylesheet, stylesheetMedia,
+      init: () => ({ id })
+    });
+    const invalid = [
+      definition('empty', '  '),
+      definition('wrong-type', 42),
+      definition('no-path', undefined, 'screen'),
+      definition('bad-media', 'css/tool_panel.css', '')
+    ].map(panel => {
+      try { registry.register(panel); return null; } catch (error) { return error.message; }
+    });
+    registry.register(definition('disabled', 'css/tool_panel.css'));
+    registry.register(definition('shared', './css/tool_panel.css'));
+    registry.register(definition('other-media', 'css/tool_panel.css', 'all'));
+    registry.register(definition('missing', 'css/no-such-tool-panel-stylesheet.css'));
+    registry.register(definition('missing-shared', './css/no-such-tool-panel-stylesheet.css'));
+    registry.register(definition('unstyled'));
+    await registry.loadConfiguration();
+
+    const anchor = document.createElement('meta');
+    document.head.appendChild(anchor);
+    const previousError = console.error;
+    const errors = [];
+    console.error = message => errors.push(message);
+    let links = [];
+    try {
+      const loading = registry.loadStylesheets(anchor);
+      const samePromise = loading === registry.loadStylesheets(anchor);
+      links = Array.from(document.head.children).slice(-4, -1);
+      let lateRegistrationError;
+      try { registry.register(definition('late')); } catch (error) { lateRegistrationError = error.message; }
+      await loading;
+      const buttons = document.createElement('div');
+      buttons.setPanelEnabled = async () => {};
+      registry.render(buttons, document.createElement('div'));
+      await registry.initialize({});
+      const disabledHidden = buttons.querySelector('[rel="disabled"]').classList.contains('registry-disabled');
+      await registry.setEnabled('disabled', true);
+      await registry.setEnabled('disabled', false);
+      return {
+        invalid, samePromise, lateRegistrationError, errors,
+        links: links.map(link => ({ path: link.getAttribute('href'), media: link.media })),
+        loaded: links.slice(0, 2).every(link => Boolean(link.sheet)),
+        disabledHidden,
+        disabledInitialized: registry.getInstance('disabled').id === 'disabled',
+        retained: links.every(link => link.parentNode === document.head),
+        continuedAfterFailure: registry.getInstance('unstyled').id === 'unstyled'
+      };
+    } finally {
+      console.error = previousError;
+      links.forEach(link => link.remove());
+      anchor.remove();
+    }
+  });
+  expect(result.invalid).to.deep.equal(Array(4).fill('Invalid tool panel definition'));
+  expect(result.samePromise).to.equal(true);
+  expect(result.lateRegistrationError).to.include('before rendering or loading stylesheets');
+  expect(result.links).to.deep.equal([
+    { path: 'css/tool_panel.css', media: 'screen' },
+    { path: 'css/tool_panel.css', media: 'all' },
+    { path: 'css/no-such-tool-panel-stylesheet.css', media: 'screen' }
+  ]);
+  expect(result.loaded).to.equal(true);
+  expect(result.errors).to.have.lengthOf(1);
+  expect(result.errors[0]).to.include('css/no-such-tool-panel-stylesheet.css');
+  expect(result.errors[0]).to.include('missing, missing-shared');
+  expect(result.disabledHidden).to.equal(true);
+  expect(result.disabledInitialized).to.equal(true);
+  expect(result.retained).to.equal(true);
+  expect(result.continuedAfterFailure).to.equal(true);
+});
+
+Then('panel styles match the original cascade in desktop and mobile layouts', async function () {
+  const results = await appHelper.getWebClient().execute(async () => {
+    const paths = [
+      'css/main.css', 'css/tool_panel.css', 'css/navigation_pane.css',
+      'css/note_files_panel.css', 'css/commentary_panel.css', 'css/dictionary_panel.css',
+      'css/verse_notes.css', 'css/mobile.css'
+    ];
+    const sourceLinks = paths.map(path => document.head.querySelector(`link[href="${path}"]`));
+    const results = [];
+    for (const [width, height] of [[900, 550], [500, 900]]) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = `position: fixed; left: -2000px; width: ${width}px; height: ${height}px; border: 0`;
+      document.body.appendChild(frame);
+      try {
+        const doc = frame.contentDocument;
+        const loaded = sourceLinks.map(source => {
+          const link = doc.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = source.href;
+          link.media = source.media;
+          const promise = new Promise((resolve, reject) => {
+            link.onload = resolve;
+            link.onerror = () => reject(new Error(`Could not load ${source.href} in cascade test`));
+          });
+          doc.head.appendChild(link);
+          return promise;
+        });
+        await Promise.all(loaded);
+        doc.body.innerHTML = `
+          <section id="notes-panel"><div id="notes-panel-menu"></div><div id="notes-panel-content">
+            <table class="note-files-table"><tr><td>Note</td></tr></table></div></section>
+          <section id="commentary-panel"><div id="commentary-panel-main-content" class="with-reference-box">
+            <span class="commentary-name">Commentary</span><p class="warning-text">Warning</p>
+            <div id="commentary-panel-content"><div class="sword-paragraph">Text</div></div></div>
+            <div class="tool-panel-reference-box"></div></section>
+          <section id="dictionary-panel" class="dict-entry-shown with-reference-box">
+            <div id="dictionary-panel-wrapper"></div><div id="dictionary-panel-keys"></div>
+            <div id="dictionary-panel-content"><a>Entry</a></div>
+            <div id="dictionary-panel-reference-box" class="tool-panel-reference-box"></div></section>
+        `;
+        const snapshot = () => Array.from(doc.body.querySelectorAll('*'), element => {
+          const style = frame.contentWindow.getComputedStyle(element);
+          return Array.from(style, property => [property, style.getPropertyValue(property)]);
+        });
+        for (const classes of ['', 'Cordova darkmode--activated']) {
+          doc.body.className = classes;
+          const note = doc.head.querySelector('link[href$="css/note_files_panel.css"]');
+          const commentary = doc.head.querySelector('link[href$="css/commentary_panel.css"]');
+          const afterPanels = doc.head.querySelector('link[href$="css/verse_notes.css"]');
+          doc.head.insertBefore(note, commentary);
+          const current = snapshot();
+          doc.head.insertBefore(note, afterPanels);
+          const original = snapshot();
+          results.push({
+            width, height, classes,
+            portrait: frame.contentWindow.matchMedia('(max-aspect-ratio: 13/10)').matches,
+            equal: JSON.stringify(current) === JSON.stringify(original)
+          });
+        }
+      } finally {
+        frame.remove();
+      }
+    }
+    return results;
+  });
+  expect(results).to.have.lengthOf(4);
+  for (const result of results) {
+    expect(result.portrait, `${result.width}x${result.height}`).to.equal(result.width < result.height);
+    expect(result.equal, `${result.width}x${result.height} ${result.classes}`).to.equal(true);
+  }
+});
+
 Then('panel definitions are registered from their initialized components', async function () {
   const result = await appHelper.getWebClient().execute(() => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');

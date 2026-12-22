@@ -30,6 +30,7 @@ class ToolPanelRegistry {
   constructor(settings=null) {
     this.panels = [];
     this.rendered = false;
+    this.stylesheetsPromise = null;
     this.initialized = false;
     this.initializing = false;
     this.instances = new Map();
@@ -49,21 +50,25 @@ class ToolPanelRegistry {
    * @param {string} panel.title - Localization key for the button tooltip
    * @param {string} panel.icon - Button icon classes
    * @param {string} panel.markup - HTML containing one root element with the panel ID
+   * @param {string} [panel.stylesheet] - Stylesheet URL relative to the document
+   * @param {string} [panel.stylesheetMedia=screen] - CSS media for the stylesheet
    * @param {string} [panel.buttonId] - Unique button element ID
    * @param {boolean} [panel.defaultOpen] - Whether the panel is selected by default
    * @param {boolean} [panel.hidden] - Whether the button is initially feature-hidden
    * @param {Function} panel.init - Sync or async initializer returning an instance, called with the app controller
-   * @throws {Error} If already rendered or the definition conflicts with another panel or is invalid
+   * @throws {Error} If already rendered or stylesheet loading started, or the definition conflicts with another panel or is invalid
    */
   register(panel) {
-    if (this.rendered) {
-      throw new Error('Tool panels must be registered before rendering');
+    if (this.rendered || this.stylesheetsPromise) {
+      throw new Error('Tool panels must be registered before rendering or loading stylesheets');
     }
     if (!panel || typeof panel.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(panel.id) ||
         typeof panel.event !== 'string' || !panel.event ||
         typeof panel.title !== 'string' || !panel.title ||
         typeof panel.icon !== 'string' || !panel.icon ||
         typeof panel.markup !== 'string' || !panel.markup ||
+        (panel.stylesheet !== undefined && (typeof panel.stylesheet !== 'string' || !panel.stylesheet.trim())) ||
+        (panel.stylesheetMedia !== undefined && (typeof panel.stylesheetMedia !== 'string' || !panel.stylesheetMedia.trim() || !panel.stylesheet)) ||
         (panel.buttonId !== undefined && (typeof panel.buttonId !== 'string' || !panel.buttonId)) ||
         (panel.defaultOpen !== undefined && typeof panel.defaultOpen !== 'boolean') ||
         (panel.hidden !== undefined && typeof panel.hidden !== 'boolean') ||
@@ -80,6 +85,53 @@ class ToolPanelRegistry {
       throw new Error('Only one tool panel may be open by default');
     }
     this.panels.push(panel);
+  }
+
+  /**
+   * Load registered stylesheets before the supplied head anchor. Identical URLs
+   * and media share a link. Failed loads are logged and do not reject startup.
+   *
+   * @param {HTMLElement} anchor - Head element following the panel stylesheets
+   * @returns {Promise<void>} Resolves after all stylesheets have loaded or failed
+   * @throws {Error} If the anchor is not a direct child of the document head
+   */
+  loadStylesheets(anchor) {
+    if (this.stylesheetsPromise) return this.stylesheetsPromise;
+    if (!anchor || anchor.parentNode !== document.head) {
+      throw new Error('Tool panel stylesheet anchor must be in the document head');
+    }
+
+    const stylesheets = new Map();
+    this.panels.forEach(panel => {
+      if (!panel.stylesheet) return;
+      const media = panel.stylesheetMedia || 'screen';
+      const key = JSON.stringify([new URL(panel.stylesheet, document.baseURI).href, media]);
+      if (!stylesheets.has(key)) {
+        stylesheets.set(key, { path: panel.stylesheet, media, panels: [] });
+      }
+      stylesheets.get(key).panels.push(panel.id);
+    });
+
+    const fragment = document.createDocumentFragment();
+    const pending = Array.from(stylesheets.values(), stylesheet => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.type = 'text/css';
+      link.media = stylesheet.media;
+      link.href = stylesheet.path;
+      const loaded = new Promise(resolve => {
+        link.addEventListener('load', resolve, { once: true });
+        link.addEventListener('error', () => {
+          console.error(`Could not load stylesheet "${stylesheet.path}" for tool panels: ${stylesheet.panels.join(', ')}`);
+          resolve();
+        }, { once: true });
+      });
+      fragment.appendChild(link);
+      return loaded;
+    });
+    this.stylesheetsPromise = Promise.all(pending).then(() => {});
+    anchor.parentNode.insertBefore(fragment, anchor);
+    return this.stylesheetsPromise;
   }
 
   /**

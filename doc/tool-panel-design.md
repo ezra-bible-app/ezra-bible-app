@@ -26,8 +26,9 @@ The [registration list](../app/frontend/components/tool_panel/tool_panels.js)
 imports each panel definition in a fixed order and registers it with the
 singleton registry. Definitions live with their corresponding components, for
 example [translation comparison](../app/frontend/components/tool_panel/translation_comparison.js).
-The registry creates the button and section markup, initializes components,
-and stores their instances. It does not itself implement panel behavior.
+The registry creates the button and section markup, loads panel stylesheets,
+initializes components, and stores their instances. It does not itself
+implement panel behavior.
 
 [`panel-buttons`](../app/frontend/components/tool_panel/panel_buttons.js)
 manages selection, button states, and panel-switch events. Sections are
@@ -84,6 +85,7 @@ ExamplePanel.panelDefinition = {
   title: 'general.title',
   icon: 'fa fa-book',
   markup: template.innerHTML,
+  stylesheet: 'css/example_panel.css',
   init() {
     return new ExamplePanel();
   }
@@ -106,6 +108,13 @@ text. For new strings, add English values to the English locale and matching
 English placeholders to the other locale files; translations are maintained
 separately. Do not put user-facing strings solely in the button metadata or
 component code.
+
+Add the stylesheet at the declared document-relative path, such as
+`css/example_panel.css`. The registry adds its link; do not add one to
+`index.html`. The path is relative to the app's document, not the JavaScript
+module. Ensure the file is included as a web asset in both Electron and Cordova
+packages. Existing panel stylesheets are in [`css/`](../css/); shared layout
+and mobile styles remain in their existing files.
 
 ### 2. Register the definition
 
@@ -144,6 +153,8 @@ Each registered definition is an object with these fields:
 | `title` | Required i18next key for the button tooltip. |
 | `icon` | Required Font Awesome class string for the button icon. |
 | `markup` | Required nonempty HTML string with exactly one root element matching `id`. |
+| `stylesheet` | Optional nonempty stylesheet URL relative to the document, for example `css/example_panel.css`. |
+| `stylesheetMedia` | Optional nonempty CSS media value when a stylesheet is provided; defaults to `screen`. Use `all` to include print. |
 | `init(appController)` | Required synchronous or asynchronous function returning a non-null object instance. It receives the application controller. |
 | `buttonId` | Optional nonempty, unique HTML ID for the button. |
 | `defaultOpen` | Optional boolean. At most one registered panel may set it to `true`. |
@@ -155,8 +166,13 @@ return values are reported to the caller; a failed initializer can be retried.
 
 ## Startup and instance access
 
-1. [Startup](../app/frontend/startup.js) loads persisted panel configuration,
-   renders the registered buttons and sections, and loads `panel-buttons`.
+1. [Startup](../app/frontend/startup.js) loads persisted panel configuration
+   and waits for registered stylesheets to load or fail before rendering the
+   registered buttons and sections and loading `panel-buttons`. Links are inserted in
+   registration order at the anchor before shared mobile and theme overrides.
+   The same URL and media share one link. A failed load is logged with its
+   path and panel IDs; startup continues. Stylesheets remain loaded when a
+   panel is disabled.
 2. The document is localized before application controllers and panel
    components are initialized.
 3. [AppController](../app/frontend/controllers/app_controller.js) initializes
