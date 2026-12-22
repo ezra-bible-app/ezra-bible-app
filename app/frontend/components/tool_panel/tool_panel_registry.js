@@ -21,6 +21,12 @@
  * markup. Panel modules may provide an async initialize function.
  */
 class ToolPanelRegistry {
+  /**
+   * Create a registry with an optional settings client. If omitted, the global
+   * ipcSettings client is used when configuration is loaded.
+   *
+   * @param {Object|null} [settings=null] - Client providing async get and set methods
+   */
   constructor(settings=null) {
     this.panels = [];
     this.rendered = false;
@@ -34,6 +40,21 @@ class ToolPanelRegistry {
     this.transition = Promise.resolve();
   }
 
+  /**
+   * Add a panel definition in display and initialization order.
+   *
+   * @param {Object} panel - Panel definition
+   * @param {string} panel.id - Unique ID matching the markup root; starts with a lowercase letter and contains only lowercase letters, digits, or hyphens
+   * @param {string} panel.event - Event published when the panel is switched
+   * @param {string} panel.title - Localization key for the button tooltip
+   * @param {string} panel.icon - Button icon classes
+   * @param {string} panel.markup - HTML containing one root element with the panel ID
+   * @param {string} [panel.buttonId] - Unique button element ID
+   * @param {boolean} [panel.defaultOpen] - Whether the panel is selected by default
+   * @param {boolean} [panel.hidden] - Whether the button is initially feature-hidden
+   * @param {Function} [panel.initialize] - Optional sync or async initializer, called with the app controller
+   * @throws {Error} If already rendered or the definition conflicts with another panel or is invalid
+   */
   register(panel) {
     if (this.rendered) {
       throw new Error('Tool panels must be registered before rendering');
@@ -61,6 +82,13 @@ class ToolPanelRegistry {
     this.panels.push(panel);
   }
 
+  /**
+   * Load persisted disabled panel IDs before rendering. Unknown IDs are kept so
+   * their settings survive when a panel is temporarily unregistered.
+   *
+   * @returns {Promise<void>}
+   * @throws {Error} If configuration was already loaded, rendering has begun, or the stored value is invalid
+   */
   async loadConfiguration() {
     if (this.rendered || this.configurationLoaded) {
       throw new Error('Tool panel configuration must be loaded before rendering');
@@ -74,6 +102,14 @@ class ToolPanelRegistry {
     this.configurationLoaded = true;
   }
 
+  /**
+   * Check registry availability, independently of feature visibility or
+   * temporary contextual button disabling.
+   *
+   * @param {string} id - Registered panel ID
+   * @returns {boolean} Whether the panel is enabled in the registry
+   * @throws {Error} If the panel is not registered
+   */
   isEnabled(id) {
     if (!this.panels.some(panel => panel.id === id)) {
       throw new Error(`Unknown tool panel "${id}"`);
@@ -81,6 +117,14 @@ class ToolPanelRegistry {
     return !this.disabledPanels.has(id);
   }
 
+  /**
+   * Serialize and persist a panel availability change, then update its button
+   * and selection. Disabling a panel does not destroy its markup or controller.
+   *
+   * @param {string} id - Registered panel ID
+   * @param {boolean} enabled - Desired registry availability
+   * @returns {Promise<void>} Rejects for invalid input, an unready registry, or a failed change
+   */
   setEnabled(id, enabled) {
     if (typeof enabled !== 'boolean') {
       return Promise.reject(new Error('Tool panel enabled state must be a boolean'));
@@ -90,6 +134,15 @@ class ToolPanelRegistry {
     return operation;
   }
 
+  /**
+   * Apply one queued availability change and attempt to restore the previous
+   * setting and button state if updating the button fails.
+   *
+   * @private
+   * @param {string} id - Registered panel ID
+   * @param {boolean} enabled - Desired registry availability
+   * @returns {Promise<void>} Rejects if the change or its rollback fails
+   */
   async _setEnabled(id, enabled) {
     if (!this.configurationLoaded || !this.rendered) {
       throw new Error('Tool panel configuration is not ready');
@@ -118,6 +171,12 @@ class ToolPanelRegistry {
     }
   }
 
+  /**
+   * Show a localized notification that a registered panel is unavailable.
+   *
+   * @param {string} id - Registered panel ID
+   * @throws {Error} If the panel is not registered
+   */
   notifyDisabled(id) {
     const panel = this.panels.find(candidate => candidate.id === id);
     if (!panel) throw new Error(`Unknown tool panel "${id}"`);
@@ -129,6 +188,14 @@ class ToolPanelRegistry {
     });
   }
 
+  /**
+   * Append buttons and panel markup in registration order. Configuration
+   * should be loaded first so persisted disabled buttons start hidden.
+   *
+   * @param {HTMLElement} buttons - Container for generated panel buttons
+   * @param {HTMLElement} container - Container for generated panel markup
+   * @throws {Error} If already rendered, containers are missing, or panel markup has an invalid root
+   */
   render(buttons, container) {
     if (this.rendered || !buttons || !container) {
       throw new Error('Tool panel registry cannot be rendered');
@@ -166,6 +233,14 @@ class ToolPanelRegistry {
     this.rendered = true;
   }
 
+  /**
+   * Initialize one rendered panel, for panels that must start before the
+   * remaining registry initialization. A failed initializer can be retried.
+   *
+   * @param {string} id - Registered panel ID
+   * @param {Object} appController - Application controller passed to the initializer
+   * @returns {Promise<void>} Rejects if the panel is unknown, unrendered, already initialized, or initializing
+   */
   async initializePanel(id, appController) {
     if (!this.rendered || this.initializedPanels.has(id) || this.initializingPanels.has(id)) {
       throw new Error(`Tool panel "${id}" cannot be initialized`);
@@ -185,6 +260,14 @@ class ToolPanelRegistry {
     }
   }
 
+  /**
+   * Initialize remaining panels in registration order, skipping those already
+   * initialized individually. After a failure, retrying resumes with unfinished
+   * panels; successful registry initialization may only happen once.
+   *
+   * @param {Object} appController - Application controller passed to each initializer
+   * @returns {Promise<void>} Rejects if unrendered, already initialized, initializing, or an initializer fails
+   */
   async initialize(appController) {
     if (!this.rendered || this.initialized || this.initializing) {
       throw new Error('Tool panels must be rendered and initialized only once');
