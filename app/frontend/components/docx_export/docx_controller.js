@@ -372,7 +372,7 @@ function renderVerse(verse) {
 
   return new docx.Paragraph({
     children: [
-      new docx.TextRun({text: verse.verseNr, superScript: true, color: textColor}),
+      new docx.TextRun({text: String(verse.verseNr), superScript: true, color: textColor}),
       new docx.TextRun({text: " " + currentVerseContent, color: textColor})
     ]
   });
