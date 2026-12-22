@@ -16,16 +16,9 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-module.exports = {
-  id: 'commentary-panel',
-  initialize(appController) {
-    const CommentaryPanel = require('../commentary_panel.js');
-    appController.commentaryPanel = new CommentaryPanel();
-  },
-  event: 'on-commentary-panel-switched',
-  title: 'commentary-panel.show-commentaries',
-  icon: 'fas fa-comment-alt',
-  markup: `
+const { html } = require('../../../helpers/ezra_helper.js');
+
+const template = html`
 <section id="commentary-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
     <a href="#" id="commentary-panel-header" i18n="[html]commentary-panel.default-header"></a>
@@ -68,5 +61,16 @@ module.exports = {
     <div id="commentary-panel-reference-box" class="tool-panel-reference-box reference-box scrollable ui-corner-bottom ui-widget-content"></div>
   </div>
 </section>
-  `
+`;
+
+module.exports = {
+  id: 'commentary-panel',
+  initialize(appController) {
+    const CommentaryPanel = require('../commentary_panel.js');
+    appController.commentaryPanel = new CommentaryPanel();
+  },
+  event: 'on-commentary-panel-switched',
+  title: 'commentary-panel.show-commentaries',
+  icon: 'fas fa-comment-alt',
+  markup: template.innerHTML
 };

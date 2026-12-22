@@ -16,16 +16,9 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-module.exports = {
-  id: 'tag-statistics-panel',
-  initialize(appController) {
-    const TagStatistics = require('../tag_statistics.js');
-    appController.tag_statistics = new TagStatistics();
-  },
-  event: 'on-tag-statistics-panel-switched',
-  title: 'tag-statistics-panel.default-header',
-  icon: 'fas fa-chart-line',
-  markup: `
+const { html } = require('../../../helpers/ezra_helper.js');
+
+const template = html`
 <section id="tag-statistics-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
     <a href="#" id="tag-statistics-panel-header" i18n="[html]tag-statistics-panel.default-header"></a>
@@ -57,5 +50,16 @@ module.exports = {
     </div>
   </div>
 </section>
-  `
+`;
+
+module.exports = {
+  id: 'tag-statistics-panel',
+  initialize(appController) {
+    const TagStatistics = require('../tag_statistics.js');
+    appController.tag_statistics = new TagStatistics();
+  },
+  event: 'on-tag-statistics-panel-switched',
+  title: 'tag-statistics-panel.default-header',
+  icon: 'fas fa-chart-line',
+  markup: template.innerHTML
 };

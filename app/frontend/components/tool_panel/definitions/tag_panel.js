@@ -16,18 +16,9 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-module.exports = {
-  id: 'tag-panel',
-  initialize() {
-    const TagAssignmentPanel = require('../tag_assignment_panel/tag_assignment_panel.js');
-    window.tag_assignment_panel = new TagAssignmentPanel();
-  },
-  event: 'on-tag-panel-switched',
-  title: 'bible-browser.show-tag-list',
-  icon: 'fa fa-tags',
-  buttonId: 'tag-panel-button',
-  defaultOpen: true,
-  markup: `
+const { html } = require('../../../helpers/ezra_helper.js');
+
+const template = html`
 <section id="tag-panel">
 <div id="new-standard-tag-dialog" style="display: none; padding-bottom: 2em;">
   <span id="new-standard-tag-title-label" i18n="general.title"></span><span>: </span> <input id="new-standard-tag-title-input" type="text" maxlength="255" />
@@ -123,5 +114,18 @@ module.exports = {
   </div>
 </div>
 </section>
-  `
+`;
+
+module.exports = {
+  id: 'tag-panel',
+  initialize() {
+    const TagAssignmentPanel = require('../tag_assignment_panel/tag_assignment_panel.js');
+    window.tag_assignment_panel = new TagAssignmentPanel();
+  },
+  event: 'on-tag-panel-switched',
+  title: 'bible-browser.show-tag-list',
+  icon: 'fa fa-tags',
+  buttonId: 'tag-panel-button',
+  defaultOpen: true,
+  markup: template.innerHTML
 };

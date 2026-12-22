@@ -16,18 +16,9 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-module.exports = {
-  id: 'notes-panel',
-  initialize(appController) {
-    const NoteFilesPanel = require('../note_files_panel.js');
-    appController.noteFilesPanel = new NoteFilesPanel();
-  },
-  event: 'on-notes-panel-switched',
-  title: 'notes-panel.show-note-files',
-  icon: 'fa-solid fa-file-lines',
-  buttonId: 'note-files-panel-button',
-  hidden: true,
-  markup: `
+const { html } = require('../../../helpers/ezra_helper.js');
+
+const template = html`
 <section id="notes-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
     <a href="#" id="notes-panel-header" i18n="[html]notes-panel.default-header"></a>
@@ -42,5 +33,18 @@ module.exports = {
     <!-- Empty content for note files -->
   </div>
 </section>
-  `
+`;
+
+module.exports = {
+  id: 'notes-panel',
+  initialize(appController) {
+    const NoteFilesPanel = require('../note_files_panel.js');
+    appController.noteFilesPanel = new NoteFilesPanel();
+  },
+  event: 'on-notes-panel-switched',
+  title: 'notes-panel.show-note-files',
+  icon: 'fa-solid fa-file-lines',
+  buttonId: 'note-files-panel-button',
+  hidden: true,
+  markup: template.innerHTML
 };

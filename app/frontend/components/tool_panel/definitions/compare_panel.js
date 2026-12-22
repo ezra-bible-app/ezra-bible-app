@@ -16,16 +16,9 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-module.exports = {
-  id: 'compare-panel',
-  initialize(appController) {
-    const TranslationComparison = require('../translation_comparison.js');
-    appController.translationComparison = new TranslationComparison();
-  },
-  event: 'on-compare-panel-switched',
-  title: 'compare-panel.show-parallel-translations',
-  icon: 'fa fa-align-left',
-  markup: `
+const { html } = require('../../../helpers/ezra_helper.js');
+
+const template = html`
 <section id="compare-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
     <a href="#" id="compare-panel-header" i18n="[html]compare-panel.default-header"></a>
@@ -52,5 +45,16 @@ module.exports = {
     <div id="compare-panel-content" class="panel-content"></div>
   </div>
 </section>
-  `
+`;
+
+module.exports = {
+  id: 'compare-panel',
+  initialize(appController) {
+    const TranslationComparison = require('../translation_comparison.js');
+    appController.translationComparison = new TranslationComparison();
+  },
+  event: 'on-compare-panel-switched',
+  title: 'compare-panel.show-parallel-translations',
+  icon: 'fa fa-align-left',
+  markup: template.innerHTML
 };

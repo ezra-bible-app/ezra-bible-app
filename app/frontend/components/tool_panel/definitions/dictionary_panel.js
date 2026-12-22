@@ -16,16 +16,9 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-module.exports = {
-  id: 'dictionary-panel',
-  initialize(appController) {
-    const DictionaryPanel = require('../dictionary_panel.js');
-    appController.dictionaryPanel = new DictionaryPanel();
-  },
-  event: 'on-dictionary-panel-switched',
-  title: 'bible-browser.show-dictionary',
-  icon: 'fa fa-book',
-  markup: `
+const { html } = require('../../../helpers/ezra_helper.js');
+
+const template = html`
 <section id="dictionary-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
     <a href="#" id="dictionary-panel-header" i18n="[html]dictionary-panel.default-header"></a>
@@ -49,5 +42,16 @@ module.exports = {
   <div id="dictionary-panel-content" class="scrollable sword-module ui-widget-content dictionary-content reference-box hidden"></div>
   <div id="dictionary-panel-reference-box" class="tool-panel-reference-box reference-box scrollable ui-corner-bottom ui-widget-content"></div>
 </section>
-  `
+`;
+
+module.exports = {
+  id: 'dictionary-panel',
+  initialize(appController) {
+    const DictionaryPanel = require('../dictionary_panel.js');
+    appController.dictionaryPanel = new DictionaryPanel();
+  },
+  event: 'on-dictionary-panel-switched',
+  title: 'bible-browser.show-dictionary',
+  icon: 'fa fa-book',
+  markup: template.innerHTML
 };

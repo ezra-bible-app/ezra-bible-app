@@ -16,16 +16,9 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-module.exports = {
-  id: 'word-study-panel',
-  initialize(appController) {
-    const WordStudyController = require('../../../controllers/word_study_controller.js');
-    appController.word_study_controller = new WordStudyController();
-  },
-  event: 'on-word-study-panel-switched',
-  title: 'bible-browser.show-wordstudy',
-  icon: 'fa fa-scroll',
-  markup: `
+const { html } = require('../../../helpers/ezra_helper.js');
+
+const template = html`
 <section id="word-study-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
     <a href="#" id="word-study-panel-header" i18n="[html]word-study-panel.default-header"></a>
@@ -43,5 +36,16 @@ module.exports = {
     <div id="word-study-panel-content" class="panel-content"></div>
   </div>
 </section>
-  `
+`;
+
+module.exports = {
+  id: 'word-study-panel',
+  initialize(appController) {
+    const WordStudyController = require('../../../controllers/word_study_controller.js');
+    appController.word_study_controller = new WordStudyController();
+  },
+  event: 'on-word-study-panel-switched',
+  title: 'bible-browser.show-wordstudy',
+  icon: 'fa fa-scroll',
+  markup: template.innerHTML
 };
