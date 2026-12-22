@@ -83,6 +83,71 @@ Then('the panel registry rejects invalid registrations and retries failed initia
   expect(result.attempts).to.equal(2);
 });
 
+Then('panel buttons show hover, active, suppressed hover and disabled styles', async function () {
+  const client = appHelper.getWebClient();
+  const button = await client.$('#panel-buttons button[rel="compare-panel"]');
+  await (await client.$('#verse-list-tabs')).moveTo();
+  const normal = await client.execute(() => {
+    const style = getComputedStyle(document.querySelector('#panel-buttons button[rel="compare-panel"]'));
+    return { color: style.color, background: style.backgroundColor, border: style.borderColor };
+  });
+  await button.moveTo();
+  const states = await client.execute(() => {
+    const element = document.querySelector('#panel-buttons button[rel="compare-panel"]');
+    const readStyle = () => {
+      const style = getComputedStyle(element);
+      return { color: style.color, background: style.backgroundColor, border: style.borderColor };
+    };
+    try {
+      const hovered = readStyle();
+      const matchesHover = element.matches(':hover');
+      element.classList.add('no-hover');
+      const suppressed = readStyle();
+      element.classList.remove('no-hover');
+      element.disabled = true;
+      const disabled = readStyle();
+      const disabledOpacity = getComputedStyle(element).opacity;
+      element.disabled = false;
+      element.classList.add('registry-disabled');
+      const registryHidden = getComputedStyle(element).display === 'none';
+      element.classList.remove('registry-disabled');
+      element.classList.add('hidden');
+      const featureHidden = getComputedStyle(element).display === 'none';
+      return { hovered, matchesHover, suppressed, disabled, disabledOpacity, registryHidden, featureHidden };
+    } finally {
+      element.disabled = false;
+      element.classList.remove('hidden', 'no-hover', 'registry-disabled');
+    }
+  });
+  await (await client.$('#verse-list-tabs')).moveTo();
+  const active = await client.execute(() => {
+    const element = document.querySelector('#panel-buttons button[rel="compare-panel"]');
+    element.classList.add('active');
+    try {
+      const style = getComputedStyle(element);
+      return {
+        color: style.color, background: style.backgroundColor, border: style.borderColor,
+        matchesHover: element.matches(':hover')
+      };
+    } finally {
+      element.classList.remove('active');
+    }
+  });
+  expect(states.matchesHover).to.equal(true);
+  expect(states.hovered.color).to.equal('rgb(255, 255, 255)');
+  expect(states.hovered.background).to.not.equal(normal.background);
+  expect(states.hovered.border).to.not.equal(normal.border);
+  expect(active.matchesHover).to.equal(false);
+  delete active.matchesHover;
+  expect(active).to.deep.equal(states.hovered);
+  expect(states.suppressed).to.deep.equal(normal);
+  expect(states.disabled.color).to.not.equal(states.hovered.color);
+  expect(states.disabled.background).to.equal('rgba(0, 0, 0, 0)');
+  expect(states.disabledOpacity).to.equal('0.8');
+  expect(states.registryHidden).to.equal(true);
+  expect(states.featureHidden).to.equal(true);
+});
+
 Then('disabling panels preserves controllers and chooses an available panel', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');

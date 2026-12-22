@@ -13,6 +13,9 @@ Feature: Tool panel registration
     And a programmatically registered panel can be rendered and initialized
     And the panel registry rejects invalid registrations and retries failed initialization
 
+  Scenario: Panel buttons retain their visual states
+    Then panel buttons show hover, active, suppressed hover and disabled styles
+
   Scenario: Panel availability is configurable without teardown
     Then disabling panels preserves controllers and chooses an available panel
     And registry settings preserve unknown panels and serialize changes
