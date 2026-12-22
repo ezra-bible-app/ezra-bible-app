@@ -320,7 +320,7 @@ class TranslationComparison {
 
 TranslationComparison.panelDefinition = {
   id: 'compare-panel',
-  initialize() {
+  init() {
     return new TranslationComparison();
   },
   event: 'on-compare-panel-switched',

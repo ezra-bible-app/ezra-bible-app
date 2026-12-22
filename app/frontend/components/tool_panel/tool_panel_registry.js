@@ -52,7 +52,7 @@ class ToolPanelRegistry {
    * @param {string} [panel.buttonId] - Unique button element ID
    * @param {boolean} [panel.defaultOpen] - Whether the panel is selected by default
    * @param {boolean} [panel.hidden] - Whether the button is initially feature-hidden
-   * @param {Function} panel.initialize - Sync or async initializer returning an instance, called with the app controller
+   * @param {Function} panel.init - Sync or async initializer returning an instance, called with the app controller
    * @throws {Error} If already rendered or the definition conflicts with another panel or is invalid
    */
   register(panel) {
@@ -67,7 +67,7 @@ class ToolPanelRegistry {
         (panel.buttonId !== undefined && (typeof panel.buttonId !== 'string' || !panel.buttonId)) ||
         (panel.defaultOpen !== undefined && typeof panel.defaultOpen !== 'boolean') ||
         (panel.hidden !== undefined && typeof panel.hidden !== 'boolean') ||
-        typeof panel.initialize !== 'function') {
+        typeof panel.init !== 'function') {
       throw new Error('Invalid tool panel definition');
     }
     if (this.panels.some(registered => registered.id === panel.id)) {
@@ -268,7 +268,7 @@ class ToolPanelRegistry {
     }
     this.initializingPanels.add(id);
     try {
-      const instance = await panel.initialize(appController);
+      const instance = await panel.init(appController);
       if (instance === null || typeof instance !== 'object') {
         throw new Error(`Initializer for tool panel "${id}" must return an object`);
       }

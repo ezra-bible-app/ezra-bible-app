@@ -354,7 +354,7 @@ class TagStatistics {
 
 TagStatistics.panelDefinition = {
   id: 'tag-statistics-panel',
-  initialize() {
+  init() {
     return new TagStatistics();
   },
   event: 'on-tag-statistics-panel-switched',

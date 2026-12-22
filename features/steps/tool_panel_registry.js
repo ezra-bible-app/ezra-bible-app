@@ -67,7 +67,7 @@ Then('a programmatically registered panel can be rendered and initialized', asyn
     registry.register({
       id: 'example-panel', title: 'general.loading', event: 'on-example-panel-switched',
       icon: 'fa fa-book', markup: '<section id="example-panel"><span>Example</span></section>',
-      initialize(app) { app.initialized = true; return app; }
+      init(app) { app.initialized = true; return app; }
     });
     registry.render(buttons, panels);
     await registry.initialize(controller);
@@ -88,7 +88,7 @@ Then('the panel registry rejects invalid registrations and retries failed initia
     const panel = {
       id: 'example-panel', title: 'general.loading', event: 'on-example-panel-switched',
       icon: 'fa fa-book', markup: '<section id="example-panel"></section>',
-      initialize() { if (++attempts === 1) throw new Error('Initialization failed'); return {}; }
+      init() { if (++attempts === 1) throw new Error('Initialization failed'); return {}; }
     };
     registry.register(panel);
     let duplicateError;
@@ -113,7 +113,7 @@ Then('panel instances are available only after successful initialization', async
     const registry = new Registry();
     const definition = id => ({
       id, title: 'general.loading', event: id, icon: 'fa',
-      markup: `<section id="${id}"></section>`, initialize: () => ({ id })
+      markup: `<section id="${id}"></section>`, init: () => ({ id })
     });
     const errors = {};
     const capture = (name, operation) => {
@@ -124,16 +124,16 @@ Then('panel instances are available only after successful initialization', async
     };
     capture('unknown', () => registry.getInstance('unknown'));
     const missing = definition('missing');
-    delete missing.initialize;
+    delete missing.init;
     capture('missing', () => registry.register(missing));
     const sync = definition('sync');
     const asyncPanel = definition('async');
     const retry = definition('retry');
     let resolveAsync;
     const asyncInstance = {};
-    asyncPanel.initialize = () => new Promise(resolve => { resolveAsync = resolve; });
+    asyncPanel.init = () => new Promise(resolve => { resolveAsync = resolve; });
     let attempts = 0;
-    retry.initialize = () => ++attempts === 1 ? null : { attempts };
+    retry.init = () => ++attempts === 1 ? null : { attempts };
     registry.register(sync);
     registry.register(asyncPanel);
     registry.register(retry);
@@ -321,7 +321,7 @@ Then('registry settings preserve unknown panels and serialize changes', async fu
     };
     const registry = new Registry(settings);
     registry.register({ id: 'example-panel', title: 'general.loading', event: 'example', icon: 'fa',
-                        markup: '<section id="example-panel"></section>', initialize: () => ({}) });
+                        markup: '<section id="example-panel"></section>', init: () => ({}) });
     await registry.loadConfiguration();
     const buttons = document.createElement('div');
     buttons.setPanelEnabled = async () => {};
@@ -330,7 +330,7 @@ Then('registry settings preserve unknown panels and serialize changes', async fu
     await registry.setEnabled('example-panel', false);
     const restored = new Registry(settings);
     restored.register({ id: 'example-panel', title: 'general.loading', event: 'example', icon: 'fa',
-                        markup: '<section id="example-panel"></section>', initialize: () => ({}) });
+                        markup: '<section id="example-panel"></section>', init: () => ({}) });
     await restored.loadConfiguration();
     return { writes, restored: restored.isEnabled('example-panel'), unknown: restored.disabledPanels.has('future-panel') };
   });
@@ -351,7 +351,7 @@ Then('registry availability persists through the settings backend', async functi
       set: (name, value) => ipc.call('settings_set', 'config', name, value)
     };
     const definition = { id: 'example-panel', title: 'general.loading', event: 'example', icon: 'fa',
-                         markup: '<section id="example-panel"></section>', initialize: () => ({}) };
+                         markup: '<section id="example-panel"></section>', init: () => ({}) };
     try {
       await settings.set(key, ['unknown-panel']);
       const registry = new Registry(settings);

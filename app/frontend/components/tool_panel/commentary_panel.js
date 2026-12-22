@@ -866,7 +866,7 @@ class CommentaryPanel {
 
 CommentaryPanel.panelDefinition = {
   id: 'commentary-panel',
-  initialize() {
+  init() {
     return new CommentaryPanel();
   },
   event: 'on-commentary-panel-switched',

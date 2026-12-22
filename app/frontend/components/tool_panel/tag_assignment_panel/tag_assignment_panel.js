@@ -544,7 +544,7 @@ class TagAssignmentPanel {
 
 TagAssignmentPanel.panelDefinition = {
   id: 'tag-panel',
-  initialize() {
+  init() {
     return new TagAssignmentPanel();
   },
   event: 'on-tag-panel-switched',

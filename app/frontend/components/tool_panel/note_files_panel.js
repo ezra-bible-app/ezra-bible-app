@@ -432,7 +432,7 @@ class NoteFilesPanel {
 
 NoteFilesPanel.panelDefinition = {
   id: 'notes-panel',
-  initialize() {
+  init() {
     return new NoteFilesPanel();
   },
   event: 'on-notes-panel-switched',

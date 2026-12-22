@@ -732,7 +732,7 @@ class DictionaryPanel {
 
 DictionaryPanel.panelDefinition = {
   id: 'dictionary-panel',
-  initialize() {
+  init() {
     return new DictionaryPanel();
   },
   event: 'on-dictionary-panel-switched',
