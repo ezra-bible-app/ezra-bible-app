@@ -1,6 +1,55 @@
 # Ezra Bible App - Changelog
 All notable changes to Ezra Bible App are documented in this file.
 
+## [1.21.0 - 2026-12-22]
+
+### Features
+
+* Add BibleSync integration. ([#1427][i1427])
+* Add Nextcloud backup functionality. ([#1426][i1426])
+* Support syncing with open-source servers. ([#1186][i1186])
+
+### Enhancements
+
+* Enable book-based module search. ([#1413][i1413])
+* Support adding verses to the selection via long-press tap on mobile. ([#1416][i1416])
+* Add option for using the book selection menu in empty tabs. ([#1424][i1424])
+* Support eBible.org and STEP Bible repositories on Android and iOS. ([#1421][i1421])
+* Show verse context in fullscreen tool panels. ([#1431][i1431])
+* Copy multiple verses from search results. ([#1404][i1404])
+
+### Fixes
+
+* Text fields in the custom repository configuration dialog may not fit on small smartphone screens. ([#1403][i1403])
+* Verse list remains hidden after Dropbox database sync. ([#1410][i1410])
+* Chapter selector on tablet screens scrolls only the top half of the screen. ([#1395][i1395])
+* Hindi translation module does not work. ([#1412][i1412])
+* Restoring the verse list scroll position is buggy on latest Android versions (15 / 16). ([#1411][i1411])
+* Commentary panel shows unrelated entries for unsupported verses. ([#1430][i1430])
+
+### Enablers
+
+* Add Linux Flatpak packaging. ([#1428][i1428])
+* Add Arabic as a new user interface locale. ([#1432][i1432])
+
+[i1186]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1186
+[i1395]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1395
+[i1403]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1403
+[i1404]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1404
+[i1410]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1410
+[i1411]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1411
+[i1412]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1412
+[i1413]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1413
+[i1416]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1416
+[i1421]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1421
+[i1424]: https://github.com/ezra-bible-app/ezra-bible-app/pull/1424
+[i1426]: https://github.com/ezra-bible-app/ezra-bible-app/pull/1426
+[i1427]: https://github.com/ezra-bible-app/ezra-bible-app/pull/1427
+[i1428]: https://github.com/ezra-bible-app/ezra-bible-app/pull/1428
+[i1430]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1430
+[i1431]: https://github.com/ezra-bible-app/ezra-bible-app/pull/1431
+[i1432]: https://github.com/ezra-bible-app/ezra-bible-app/pull/1432
+
 ## [1.20.0 - 2026-05-23]
 
 ### Features
