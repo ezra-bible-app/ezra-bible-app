@@ -129,3 +129,42 @@ Feature: Bible browsing
     When I select Genesis from the inline book menu
     And I select chapter 2 from the inline book menu
     Then Genesis chapter 2 is loaded in that tab and the inline book menu is hidden
+
+  @translation-keyboard @reset-book-loading-mode-after-scenario
+  Scenario: Navigate chapters after changing the translation
+    Given a second test translation is available
+    And I open the options dialog
+    And I set the book loading option to "Open all books chapter-wise"
+    And I open the book selection menu
+    And I select the book Ephesians
+    And I click on chapter 2
+    When I choose the test translation
+    And I press the left arrow with the translation selector focused
+    Then Ephesians chapter 1 is open in the test translation
+    When I press the left arrow with the translation selector focused
+    Then Ephesians chapter 1 is open in the test translation
+    When I press the right arrow with the translation selector focused
+    Then Ephesians chapter 2 is open in the test translation
+    When I choose the previous translation using the open menu
+    Then Ephesians chapter 2 is open in the KJV
+    When I enable the parallel translation
+    And I choose the test parallel translation
+    And I refresh the translation selectors twice
+    And I press the right arrow with the parallel translation selector focused
+    Then Ephesians chapter 3 is open with the test parallel translation
+    When I press the left arrow with the parallel translation selector focused
+    Then Ephesians chapter 2 is open with the test parallel translation
+    When I click on chapter 6
+    And I focus the parallel translation selector
+    And I press the right arrow with the parallel translation selector focused
+    Then Ephesians chapter 6 is open with the test parallel translation
+    When I click on chapter 2
+    And the arrow keys still move the caret in a text input
+    And the arrow keys work correctly in another tab
+    When I open the options dialog
+    And I set the book loading option to "Open books completely"
+    And I open the book selection menu
+    And I select the book Ephesians
+    And I focus the primary translation selector
+    And I press the right arrow with the translation selector focused
+    Then the complete Ephesians book and translations remain unchanged

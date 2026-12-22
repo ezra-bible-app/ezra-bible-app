@@ -16,11 +16,270 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-const { Given, When, Then } = require('@wdio/cucumber-framework');
+/* global browser */
+
+const { After, Given, When, Then } = require('@wdio/cucumber-framework');
 const { assert } = require("chai");
+const fs = require('fs');
+const path = require('path');
 const appHelper = require('../helpers/app_helper.js');
 const nsiHelper = require("../helpers/nsi_helper.js");
 const uiHelper = require("../helpers/ui_helper.js");
+
+Given('a second test translation is available', async function() {
+  this.translationKeyboardState = await browser.execute(async () => ({
+    primary: app_controller.tab_controller.getTab().getBibleTranslationId(),
+    second: app_controller.tab_controller.getTab().getSecondBibleTranslationId(),
+    savedPrimary: await ipcSettings.get('bibleTranslation'),
+    savedSecond: await ipcSettings.get('secondBibleTranslation')
+  }));
+  const swordDir = path.join(await appHelper.getUserDataDir(), '.sword');
+  const source = path.join(swordDir, 'mods.d', 'kjv.conf');
+  const testTranslationConfig = path.join(swordDir, 'mods.d', 'ezrakeyboardtest.conf');
+  const config = fs.readFileSync(source, 'utf8')
+    .replace('[KJV]', '[EzraKeyboardTest]')
+    .replace(/^Description=.*$/m, 'Description=ZZZ Keyboard Test Bible');
+  fs.writeFileSync(testTranslationConfig, config, { flag: 'wx' });
+  this.testTranslationConfig = testTranslationConfig;
+  await browser.execute(async () => {
+    ipcNsi.resetNsi();
+    await app_controller.tab_controller.refreshBibleTranslations();
+  });
+  const translation = await nsiHelper.getLocalModule('EzraKeyboardTest');
+  assert.isNotNull(translation, 'The test translation was not loaded');
+});
+
+After({ tags: '@translation-keyboard', timeout: 60000 }, async function() {
+  if (!this.testTranslationConfig) {
+    return;
+  }
+  await browser.execute(async (state) => {
+    const tab = app_controller.tab_controller.getTab();
+    const eventController = require('./app/frontend/controllers/event_controller.js');
+    if (tab.getBibleTranslationId() !== state.primary) {
+      await eventController.publishAsync('on-translation1-changed', { from: tab.getBibleTranslationId(), to: state.primary });
+    }
+    if (state.second == null && tab.getSecondBibleTranslationId() != null) {
+      app_controller.translation_controller.toggleParallelBible();
+    } else if (state.second != null && tab.getSecondBibleTranslationId() !== state.second) {
+      await eventController.publishAsync('on-translation2-changed', { from: tab.getSecondBibleTranslationId(), to: state.second });
+    }
+    await ipcSettings.set('bibleTranslation', state.savedPrimary);
+    await ipcSettings.set('secondBibleTranslation', state.savedSecond);
+  }, this.translationKeyboardState);
+  fs.unlinkSync(this.testTranslationConfig);
+  await browser.execute(async () => {
+    ipcNsi.resetNsi();
+    await app_controller.tab_controller.refreshBibleTranslations();
+  });
+});
+
+async function chooseTestTranslation(secondBible) {
+  const block = secondBible ? '.bible-select-block.second-bible' : '.bible-select-block:not(.second-bible)';
+  const button = await browser.$(`#verse-list-tabs-1 ${block} .ui-selectmenu`);
+  await button.click();
+  const menuId = await button.getAttribute('aria-owns');
+  const option = await browser.$(`#${menuId}`).$('.//a[text()="ZZZ Keyboard Test Bible"]');
+  await option.click();
+  await browser.waitUntil(() => browser.execute(isSecondBible => {
+    const tab = app_controller.tab_controller.getTab();
+    const translation = isSecondBible ? tab.getSecondBibleTranslationId() : tab.getBibleTranslationId();
+    return translation === 'EzraKeyboardTest' &&
+      !app_controller.text_controller.isTextUpdateInProgress();
+  }, secondBible), { timeout: 20000, timeoutMsg: 'The test translation did not finish loading' });
+  await uiHelper.waitUntilGlobalLoaderIsHidden();
+}
+
+When('I choose the test translation', async function() {
+  await chooseTestTranslation(false);
+});
+
+When('I choose the test parallel translation', async function() {
+  await chooseTestTranslation(true);
+});
+
+async function pressSelectorArrow(direction, secondBible) {
+  const block = secondBible ? '.bible-select-block.second-bible' : '.bible-select-block:not(.second-bible)';
+  const button = await browser.$(`#verse-list-tabs-1 ${block} .ui-selectmenu`);
+  const isFocused = await browser.execute(element => document.activeElement === element, button);
+  assert.isTrue(isFocused, 'The translation selector should retain focus');
+  await browser.keys(direction === 'right' ? 'ArrowRight' : 'ArrowLeft');
+}
+
+When('I press the {word} arrow with the translation selector focused', async function(direction) {
+  await pressSelectorArrow(direction, false);
+});
+
+When('I press the {word} arrow with the parallel translation selector focused', async function(direction) {
+  await pressSelectorArrow(direction, true);
+});
+
+async function waitForKeyboardChapter(chapter, primary, second) {
+  await browser.waitUntil(() => browser.execute((expectedChapter, expectedPrimary, expectedSecond) => {
+    const tab = app_controller.tab_controller.getTab();
+    const verseListController = require('./app/frontend/controllers/verse_list_controller.js');
+    return tab.getBibleTranslationId() === expectedPrimary &&
+      tab.getSecondBibleTranslationId() === expectedSecond &&
+      tab.getChapter() === expectedChapter &&
+      verseListController.getCurrentChapter() === expectedChapter &&
+      !app_controller.text_controller.isTextUpdateInProgress();
+  }, chapter, primary, second), { timeout: 10000, timeoutMsg: `Chapter ${chapter} did not open with the expected translations` });
+  await browser.pause(200);
+  const translations = await browser.execute(() => {
+    const tab = app_controller.tab_controller.getTab();
+    return [tab.getBibleTranslationId(), tab.getSecondBibleTranslationId(), tab.getChapter()];
+  });
+  assert.deepEqual(translations, [primary, second, chapter]);
+}
+
+Then('Ephesians chapter {int} is open in the test translation', async function(chapter) {
+  await waitForKeyboardChapter(chapter, 'EzraKeyboardTest', null);
+});
+
+Then('Ephesians chapter {int} is open in the KJV', async function(chapter) {
+  await waitForKeyboardChapter(chapter, 'KJV', null);
+});
+
+Then('Ephesians chapter {int} is open with the test parallel translation', async function(chapter) {
+  await waitForKeyboardChapter(chapter, 'KJV', 'EzraKeyboardTest');
+});
+
+When('I choose the previous translation using the open menu', async function() {
+  await browser.keys('Space');
+  await browser.keys('ArrowLeft');
+  const focused = await browser.execute(() => ({
+    text: document.activeElement.textContent.trim(),
+    chapter: app_controller.tab_controller.getTab().getChapter(),
+    translation: app_controller.tab_controller.getTab().getBibleTranslationId()
+  }));
+  assert.include(focused.text, 'King James Version', 'Left should move focus within the open menu');
+  assert.strictEqual(focused.chapter, 2);
+  assert.strictEqual(focused.translation, 'EzraKeyboardTest');
+  await browser.keys('Enter');
+  await browser.waitUntil(() => browser.execute(() =>
+    app_controller.tab_controller.getTab().getBibleTranslationId() === 'KJV' &&
+      !app_controller.text_controller.isTextUpdateInProgress()
+  ), { timeout: 20000 });
+  await uiHelper.waitUntilGlobalLoaderIsHidden();
+});
+
+When('I enable the parallel translation', async function() {
+  await browser.$('#verse-list-tabs-1 .parallel-bible-button').click();
+  await browser.waitUntil(() => browser.execute(() =>
+    app_controller.tab_controller.getTab().getSecondBibleTranslationId() != null &&
+      !app_controller.text_controller.isTextUpdateInProgress()
+  ), { timeout: 20000 });
+  await uiHelper.waitUntilGlobalLoaderIsHidden();
+});
+
+When('I refresh the translation selectors twice', async function() {
+  await browser.execute(async () => {
+    await app_controller.tab_controller.refreshBibleTranslations();
+    await app_controller.tab_controller.refreshBibleTranslations();
+  });
+});
+
+Then('the arrow keys still move the caret in a text input', async function() {
+  await browser.execute(() => {
+    const input = document.createElement('input');
+    input.id = 'translation-keyboard-test-input';
+    input.value = 'abc';
+    document.body.appendChild(input);
+    input.focus();
+    input.setSelectionRange(1, 1);
+  });
+  await browser.keys('ArrowRight');
+  const state = await browser.execute(() => {
+    const input = document.getElementById('translation-keyboard-test-input');
+    const result = { caret: input.selectionStart, chapter: app_controller.tab_controller.getTab().getChapter() };
+    input.remove();
+    return result;
+  });
+  assert.strictEqual(state.caret, 2);
+  assert.strictEqual(state.chapter, 2);
+});
+
+Then('the arrow keys work correctly in another tab', { timeout: 60000 }, async function() {
+  const original = await browser.execute(() => {
+    const tab = app_controller.tab_controller.getTab();
+    return {
+      id: tab.elementId,
+      book: tab.getBook(),
+      title: tab.getBookTitle(),
+      reference: tab.getReferenceBookTitle()
+    };
+  });
+  const newTabId = await browser.execute(async () => {
+    const tab = await app_controller.tab_controller.addTab();
+    return tab.elementId;
+  });
+
+  try {
+    await browser.waitUntil(() => browser.execute(id =>
+      app_controller.tab_controller.getTab().elementId === id &&
+        app_controller.tab_controller.tabOperationsEnabled
+    , newTabId), { timeout: 50000 });
+    const button = await browser.$(`#${newTabId} .bible-select-block:not(.second-bible) .ui-selectmenu`);
+    await browser.execute(element => element.focus(), button);
+    const before = await browser.execute(() => app_controller.tab_controller.getTab().getBibleTranslationId());
+    await browser.keys('ArrowLeft');
+    await browser.pause(200);
+    const after = await browser.execute(() => {
+      const tab = app_controller.tab_controller.getTab();
+      return { translation: tab.getBibleTranslationId(), book: tab.getBook() };
+    });
+    assert.strictEqual(after.translation, before);
+    assert.isNull(after.book);
+
+    await browser.execute(async (book, title, reference) => {
+      await app_controller.text_controller.loadBook(book, title, reference, false, 2);
+    }, original.book, original.title, original.reference);
+    await browser.execute(element => element.focus(), button);
+    const second = await browser.execute(() => app_controller.tab_controller.getTab().getSecondBibleTranslationId());
+    await browser.keys('ArrowRight');
+    await waitForKeyboardChapter(3, before, second);
+  } finally {
+    await browser.execute((addedId, selectedId) => {
+      const controller = app_controller.tab_controller;
+      const addedIndex = controller.getAllTabs().findIndex(tab => tab.elementId === addedId);
+      if (addedIndex >= 0) {
+        controller.removeTabByIndex(addedIndex);
+      }
+      const selectedIndex = controller.getAllTabs().findIndex(tab => tab.elementId === selectedId);
+      if (selectedIndex >= 0) {
+        controller.tabs.tabs('select', selectedIndex);
+      }
+    }, newTabId, original.id);
+    await browser.waitUntil(() => browser.execute(id =>
+      app_controller.tab_controller.getTab().elementId === id &&
+        app_controller.tab_controller.tabOperationsEnabled
+    , original.id), { timeout: 50000 });
+  }
+  await waitForKeyboardChapter(2, 'KJV', 'EzraKeyboardTest');
+});
+
+When('I focus the primary translation selector', async function() {
+  const button = await browser.$('#verse-list-tabs-1 .bible-select-block:not(.second-bible) .ui-selectmenu');
+  await browser.execute(element => element.focus(), button);
+});
+
+When('I focus the parallel translation selector', async function() {
+  const button = await browser.$('#verse-list-tabs-1 .bible-select-block.second-bible .ui-selectmenu');
+  await browser.execute(element => element.focus(), button);
+});
+
+Then('the complete Ephesians book and translations remain unchanged', async function() {
+  await browser.pause(200);
+  const state = await browser.execute(() => {
+    const tab = app_controller.tab_controller.getTab();
+    return {
+      primary: tab.getBibleTranslationId(),
+      second: tab.getSecondBibleTranslationId(),
+      count: document.querySelectorAll('#verse-list-tabs-1 .verse-box').length
+    };
+  });
+  assert.deepEqual(state, { primary: 'KJV', second: 'EzraKeyboardTest', count: 155 });
+});
 
 Given('I open the {first_tab_menu} menu/dialog', {timeout: 15 * 1000}, async function (buttonSelector) {
   const client = appHelper.getWebClient();

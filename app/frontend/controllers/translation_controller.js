@@ -35,6 +35,7 @@ const INSTANT_LOADING_CHAPTER_LIMIT = 15;
 class TranslationController {
   constructor() {
     this.translationCount = null;
+    this.navigationButtons = new WeakSet();
 
     eventController.subscribe('on-bible-text-loaded', async (context) => {
       if (app_controller.isStartupCompleted()) {
@@ -192,6 +193,30 @@ class TranslationController {
         }, 50);
       }
     });
+
+    if (platformHelper.isElectron()) {
+      const selectMenu = bibleSelect.data('selectmenu');
+      const button = selectMenu.newelement[0];
+
+      if (!this.navigationButtons.has(button)) {
+        this.navigationButtons.add(button);
+        // The selectmenu consumes these keys before the global shortcuts see them.
+        button.addEventListener('keydown', (event) => {
+          if (selectMenu.isOpen || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+              (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) {
+            return;
+          }
+
+          event.preventDefault();
+          event.stopImmediatePropagation();
+
+          const currentTab = app_controller.tab_controller.getTab();
+          if (currentTab && currentTab.getTextType() === 'book' && currentTab.getBook() != null) {
+            verseListController.handleNavigation(event.key === 'ArrowLeft' ? 'left' : 'right');
+          }
+        }, true);
+      }
+    }
   }
 
   async initTranslationsMenu(previousTabIndex=-1, tabIndex=undefined, force=false) {
