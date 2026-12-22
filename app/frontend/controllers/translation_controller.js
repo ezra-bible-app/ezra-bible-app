@@ -194,13 +194,15 @@ class TranslationController {
       }
     });
 
+    // After selecting a translation, the closed menu button retains focus.
+    // Route Left/Right to chapter navigation instead of changing the translation (#1437).
     if (platformHelper.isElectron()) {
       const selectMenu = bibleSelect.data('selectmenu');
       const button = selectMenu.newelement[0];
 
       if (!this.navigationButtons.has(button)) {
         this.navigationButtons.add(button);
-        // The selectmenu consumes these keys before the global shortcuts see them.
+        // Capture before selectmenu consumes the keys; leave open-menu navigation unchanged.
         button.addEventListener('keydown', (event) => {
           if (selectMenu.isOpen || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
               (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) {
