@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const PlatformHelper = require('../../lib/platform_helper.js');
 const notesHelper = require('../helpers/notes_helper.js');
 const i18nHelper = require('../helpers/i18n_helper.js');
@@ -116,7 +118,8 @@ class TextController {
 
       await waitUntilIdle();
       if (!targetTab || tabController.getTab() === targetTab) {
-        await tag_assignment_panel.updateTagList(currentBook);
+        const tagPanel = getToolPanel('tag-panel');
+        await tagPanel.updateTagList(currentBook);
       }
       return true;
     } finally {
@@ -671,12 +674,14 @@ class TextController {
       firstTagId = parseInt(selectedTagList[0]);
       tagNote = await ipcDb.getTagNote(firstTagId);
 
-      const tagObject = await tag_assignment_panel.tag_store.getTag(firstTagId);
+      const tagPanel = getToolPanel('tag-panel');
+      const tagObject = await tagPanel.tag_store.getTag(firstTagId);
       if (tagObject != null && tagObject.noteFileId != null) {
         noteFileId = tagObject.noteFileId;
       }
 
-      await app_controller.noteFilesPanel.setActiveNoteFile(noteFileId, false);
+      const noteFilesPanel = getToolPanel('notes-panel');
+      await noteFilesPanel.setActiveNoteFile(noteFileId, false);
     }
 
     const bibleTranslationId = this.getBibleTranslationId(tab_index);
@@ -957,7 +962,8 @@ class TextController {
         const tagIdList = currentTab.getTagIdList().split(',');
         
         const firstTagId = parseInt(tagIdList[0]);
-        const firstTagObject = await tag_assignment_panel.tag_store.getTag(firstTagId);
+        const tagPanel = getToolPanel('tag-panel');
+        const firstTagObject = await tagPanel.tag_store.getTag(firstTagId);
 
         if (tagIdList.length === 1 && firstTagObject != null && firstTagObject.noteFileId != null) {
           app_controller.docxExport.enableExportButton(tabIndex, 'TAGGED_VERSES_WITH_NOTES');

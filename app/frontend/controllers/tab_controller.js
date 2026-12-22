@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const Mousetrap = require('mousetrap');
 const Tab = require('../ui_models/tab.js');
 const i18nHelper = require('../helpers/i18n_helper.js');
@@ -1094,7 +1096,8 @@ class TabController {
 
       if (tagIds.length > 0) {
         const firstTagId = parseInt(tagIds[0]);
-        const tagObject = await tag_assignment_panel.tag_store.getTag(firstTagId);
+        const tagPanel = getToolPanel('tag-panel');
+        const tagObject = await tagPanel.tag_store.getTag(firstTagId);
 
         if (tagObject != null) {
           noteFileId = tagObject.noteFileId;
@@ -1215,7 +1218,8 @@ class TabController {
       isInstantLoadingBook = await app_controller.translation_controller.isInstantLoadingBook(newBibleTranslationId, currentTab.getSecondBibleTranslationId(), currentTab.getBook());
     }
 
-    app_controller.commentaryPanel.setRefreshBlocked(true);
+    const commentaryPanel = getToolPanel('commentary-panel');
+    commentaryPanel.setRefreshBlocked(true);
 
     if (currentTab.getTextType() == 'search_results') {
       if (!isSecondBible) {
@@ -1251,14 +1255,15 @@ class TabController {
         }
 
         if (currentTab.getTextType() == 'book') {
-          app_controller.tag_statistics.highlightFrequentlyUsedTags();
+          const tagStatisticsPanel = getToolPanel('tag-statistics-panel');
+          tagStatisticsPanel.highlightFrequentlyUsedTags();
         }
 
         app_controller.verse_selection.applySelectionFromVerseObjects(selectedVerses);
       }
     }
 
-    app_controller.commentaryPanel.setRefreshBlocked(false);
+    commentaryPanel.setRefreshBlocked(false);
   }
 
   onTranslationRemoved(translationId, translationList) {

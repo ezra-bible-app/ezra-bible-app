@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const Mousetrap = require('mousetrap');
 
 const VerseBoxHelper = require("../helpers/verse_box_helper.js");
@@ -200,8 +202,9 @@ class AppController {
 
   async loadSettings() {
     try {
+      const tagPanel = getToolPanel('tag-panel');
       if (this.tab_controller.getTab().isValid() && await ipcDb.getTagCount() > 0) {
-        tag_assignment_panel.showTagListLoadingIndicator();
+        tagPanel.showTagListLoadingIndicator();
       }
 
       typeFaceSettings.init();
@@ -210,9 +213,9 @@ class AppController {
 
       const lastUsedTagGroupId = await ipcSettings.get('lastUsedTagGroupId', null);
       if (lastUsedTagGroupId !== null) {
-        tag_assignment_panel.currentTagGroupId = lastUsedTagGroupId;
+        tagPanel.currentTagGroupId = lastUsedTagGroupId;
         const tagGroupList = document.getElementById('tag-panel-tag-group-list');
-        const tagGroup = await tagGroupList._tagGroupManager.getItemById(tag_assignment_panel.currentTagGroupId);
+        const tagGroup = await tagGroupList._tagGroupManager.getItemById(tagPanel.currentTagGroupId);
         await eventController.publishAsync('on-tag-group-selected', tagGroup);
       }
 
@@ -501,7 +504,8 @@ class AppController {
       );
 
       await waitUntilIdle();
-      tag_assignment_panel.updateTagList(null, tag_assignment_panel.currentTagGroupId, currentTab.getContentId());
+      const tagPanel = getToolPanel('tag-panel');
+      tagPanel.updateTagList(null, tagPanel.currentTagGroupId, currentTab.getContentId());
     }
   }
 

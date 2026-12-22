@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./tool_panels.js').getInstance(id);
+
 const eventController = require('../../controllers/event_controller.js');
 const { html } = require('../../helpers/ezra_helper.js');
 
@@ -67,7 +69,8 @@ class NoteFilesPanel {
     });
 
     let refreshWithTagId = async (tagId) => {
-      const tagObject = await tag_assignment_panel.tag_store.getTag(tagId);
+      const tagPanel = getToolPanel('tag-panel');
+      const tagObject = await tagPanel.tag_store.getTag(tagId);
 
       if (tagObject.noteFileId != null) {
         this.refreshNoteFiles();
@@ -429,8 +432,8 @@ class NoteFilesPanel {
 
 NoteFilesPanel.panelDefinition = {
   id: 'notes-panel',
-  initialize(appController) {
-    appController.noteFilesPanel = new NoteFilesPanel();
+  initialize() {
+    return new NoteFilesPanel();
   },
   event: 'on-notes-panel-switched',
   title: 'notes-panel.show-note-files',

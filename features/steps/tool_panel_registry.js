@@ -37,13 +37,13 @@ Then('panel definitions are registered from their initialized components', async
   const result = await appHelper.getWebClient().execute(() => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const components = [
-      [require('./app/frontend/components/tool_panel/tag_assignment_panel/tag_assignment_panel.js'), window.tag_assignment_panel],
-      [require('./app/frontend/components/tool_panel/tag_statistics.js'), app_controller.tag_statistics],
-      [require('./app/frontend/components/tool_panel/note_files_panel.js'), app_controller.noteFilesPanel],
-      [require('./app/frontend/components/tool_panel/commentary_panel.js'), app_controller.commentaryPanel],
-      [require('./app/frontend/components/tool_panel/word_study_panel/word_study_panel.js'), app_controller.word_study_controller._wordStudyPanel],
-      [require('./app/frontend/components/tool_panel/dictionary_panel.js'), app_controller.dictionaryPanel],
-      [require('./app/frontend/components/tool_panel/translation_comparison.js'), app_controller.translationComparison]
+      [require('./app/frontend/components/tool_panel/tag_assignment_panel/tag_assignment_panel.js'), registry.getInstance('tag-panel')],
+      [require('./app/frontend/components/tool_panel/tag_statistics.js'), registry.getInstance('tag-statistics-panel')],
+      [require('./app/frontend/components/tool_panel/note_files_panel.js'), registry.getInstance('notes-panel')],
+      [require('./app/frontend/components/tool_panel/commentary_panel.js'), registry.getInstance('commentary-panel')],
+      [require('./app/frontend/components/tool_panel/word_study_panel/word_study_panel.js'), registry.getInstance('word-study-panel')._wordStudyPanel],
+      [require('./app/frontend/components/tool_panel/dictionary_panel.js'), registry.getInstance('dictionary-panel')],
+      [require('./app/frontend/components/tool_panel/translation_comparison.js'), registry.getInstance('compare-panel')]
     ];
     return components.map(([Component, instance], index) => ({
       id: Component.panelDefinition.id,
@@ -67,14 +67,14 @@ Then('a programmatically registered panel can be rendered and initialized', asyn
     registry.register({
       id: 'example-panel', title: 'general.loading', event: 'on-example-panel-switched',
       icon: 'fa fa-book', markup: '<section id="example-panel"><span>Example</span></section>',
-      initialize(app) { app.initialized = true; }
+      initialize(app) { app.initialized = true; return app; }
     });
     registry.render(buttons, panels);
     await registry.initialize(controller);
     return {
       button: buttons.querySelector('button').getAttribute('rel'),
       panel: panels.firstElementChild.id,
-      initialized: controller.initialized
+      initialized: controller.initialized && registry.getInstance('example-panel') === controller
     };
   });
   expect(result).to.deep.equal({ button: 'example-panel', panel: 'example-panel', initialized: true });
@@ -88,7 +88,7 @@ Then('the panel registry rejects invalid registrations and retries failed initia
     const panel = {
       id: 'example-panel', title: 'general.loading', event: 'on-example-panel-switched',
       icon: 'fa fa-book', markup: '<section id="example-panel"></section>',
-      initialize() { if (++attempts === 1) throw new Error('Initialization failed'); }
+      initialize() { if (++attempts === 1) throw new Error('Initialization failed'); return {}; }
     };
     registry.register(panel);
     let duplicateError;
@@ -105,6 +105,109 @@ Then('the panel registry rejects invalid registrations and retries failed initia
   expect(result.invalidError).to.equal('Invalid tool panel definition');
   expect(result.initializationError).to.equal('Initialization failed');
   expect(result.attempts).to.equal(2);
+});
+
+Then('panel instances are available only after successful initialization', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const Registry = require('./app/frontend/components/tool_panel/tool_panel_registry.js');
+    const registry = new Registry();
+    const definition = id => ({
+      id, title: 'general.loading', event: id, icon: 'fa',
+      markup: `<section id="${id}"></section>`, initialize: () => ({ id })
+    });
+    const errors = {};
+    const capture = (name, operation) => {
+      try { operation(); } catch (error) { errors[name] = error.message; }
+    };
+    const captureAsync = async (name, operation) => {
+      try { await operation(); } catch (error) { errors[name] = error.message; }
+    };
+    capture('unknown', () => registry.getInstance('unknown'));
+    const missing = definition('missing');
+    delete missing.initialize;
+    capture('missing', () => registry.register(missing));
+    const sync = definition('sync');
+    const asyncPanel = definition('async');
+    const retry = definition('retry');
+    let resolveAsync;
+    const asyncInstance = {};
+    asyncPanel.initialize = () => new Promise(resolve => { resolveAsync = resolve; });
+    let attempts = 0;
+    retry.initialize = () => ++attempts === 1 ? null : { attempts };
+    registry.register(sync);
+    registry.register(asyncPanel);
+    registry.register(retry);
+    capture('before', () => registry.getInstance('sync'));
+    registry.render(document.createElement('div'), document.createElement('div'));
+    await registry.initializePanel('sync', {});
+    const syncInstance = registry.getInstance('sync');
+    const pending = registry.initializePanel('async', {});
+    capture('pending', () => registry.getInstance('async'));
+    await captureAsync('concurrent', () => registry.initializePanel('async', {}));
+    resolveAsync(asyncInstance);
+    await pending;
+    await captureAsync('invalid', () => registry.initializePanel('retry', {}));
+    capture('failed', () => registry.getInstance('retry'));
+    await registry.initialize({});
+    await captureAsync('duplicate', () => registry.initializePanel('sync', {}));
+    return {
+      errors, sync: syncInstance.id,
+      asyncIdentity: registry.getInstance('async') === asyncInstance,
+      retry: registry.getInstance('retry').attempts
+    };
+  });
+  expect(result.errors.unknown).to.include('Unknown tool panel');
+  expect(result.errors.missing).to.equal('Invalid tool panel definition');
+  expect(result.errors.before).to.include('has not been initialized');
+  expect(result.errors.pending).to.include('has not been initialized');
+  expect(result.errors.concurrent).to.include('cannot be initialized');
+  expect(result.errors.invalid).to.include('must return an object');
+  expect(result.errors.failed).to.include('has not been initialized');
+  expect(result.errors.duplicate).to.include('cannot be initialized');
+  expect(result.sync).to.equal('sync');
+  expect(result.asyncIdentity).to.equal(true);
+  expect(result.retry).to.equal(2);
+});
+
+Then('word study links invoke their panel actions', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel')._wordStudyPanel;
+    const saved = {
+      update: panel.updateWithKey, rewind: panel.rewindStack, reference: panel.openStrongsReference,
+      stack: panel.wordStudyPanelStack, first: panel.currentFirstStrongsEntry, current: panel.currentStrongsEntry,
+      getEntry: ipcNsi.getStrongsEntry, getJsStrongs: panel.getJsStrongs
+    };
+    const calls = [];
+    const container = document.createElement('div');
+    panel.wordStudyPanel[0].appendChild(container);
+    try {
+      panel.updateWithKey = key => calls.push(['update', key]);
+      panel.rewindStack = count => calls.push(['rewind', count]);
+      panel.openStrongsReference = key => calls.push(['reference', key]);
+      panel.wordStudyPanelStack = ['H1', 'H2'];
+      panel.currentFirstStrongsEntry = { rawKey: 'H1' };
+      panel.currentStrongsEntry = { rawKey: 'H2' };
+      panel.getJsStrongs = () => ({ H3: { lemma: 'test' } });
+      ipcNsi.getStrongsEntry = async () => ({ transcription: 'test', phoneticTranscription: 'test' });
+      container.innerHTML = panel.getAlternativeStrongsLink('H4') + panel.getBreadcrumbs() +
+        '<table>' + await panel.getStrongsReferenceTableRow({ key: 'H3' }) + '</table>';
+      for (const action of ['update', 'rewind', 'reference']) {
+        container.querySelector(`[data-word-study-action="${action}"]`).click();
+      }
+      return calls;
+    } finally {
+      container.remove();
+      panel.updateWithKey = saved.update;
+      panel.rewindStack = saved.rewind;
+      panel.openStrongsReference = saved.reference;
+      panel.wordStudyPanelStack = saved.stack;
+      panel.currentFirstStrongsEntry = saved.first;
+      panel.currentStrongsEntry = saved.current;
+      ipcNsi.getStrongsEntry = saved.getEntry;
+      panel.getJsStrongs = saved.getJsStrongs;
+    }
+  });
+  expect(result).to.deep.equal([['update', 'H4'], ['rewind', 1], ['reference', 'H3']]);
 });
 
 Then('panel buttons show hover, active, suppressed hover and disabled styles', async function () {
@@ -178,8 +281,8 @@ Then('disabling panels preserves controllers and chooses an available panel', as
     const buttons = document.getElementById('panel-buttons');
     const oldSettings = registry.settings;
     const originalActive = buttons.activePanel;
-    const refs = [window.tag_assignment_panel, app_controller.dictionaryPanel, app_controller.commentaryPanel,
-                  app_controller.word_study_controller, app_controller.noteFilesPanel, app_controller.tag_statistics];
+    const ids = registry.panels.map(panel => panel.id);
+    const refs = ids.map(id => registry.getInstance(id));
     registry.settings = { set: async () => {} };
     try {
       await buttons._updatePanels('tag-panel', false);
@@ -188,9 +291,7 @@ Then('disabling panels preserves controllers and chooses an available panel', as
       const hidden = getComputedStyle(buttons.querySelector('[rel="tag-panel"]')).display === 'none';
       for (const panel of registry.panels) await registry.setEnabled(panel.id, false);
       const closed = buttons.activePanel === '' && document.getElementById('tool-panel').classList.contains('hidden');
-      const retained = refs.every((ref, index) => ref === [window.tag_assignment_panel, app_controller.dictionaryPanel,
-                                                           app_controller.commentaryPanel, app_controller.word_study_controller, app_controller.noteFilesPanel,
-                                                           app_controller.tag_statistics][index]);
+      const retained = refs.every((ref, index) => ref === registry.getInstance(ids[index]));
       return { fallback, hidden, closed, retained };
     } finally {
       for (const panel of registry.panels) await registry.setEnabled(panel.id, true);
@@ -220,7 +321,7 @@ Then('registry settings preserve unknown panels and serialize changes', async fu
     };
     const registry = new Registry(settings);
     registry.register({ id: 'example-panel', title: 'general.loading', event: 'example', icon: 'fa',
-                        markup: '<section id="example-panel"></section>' });
+                        markup: '<section id="example-panel"></section>', initialize: () => ({}) });
     await registry.loadConfiguration();
     const buttons = document.createElement('div');
     buttons.setPanelEnabled = async () => {};
@@ -229,7 +330,7 @@ Then('registry settings preserve unknown panels and serialize changes', async fu
     await registry.setEnabled('example-panel', false);
     const restored = new Registry(settings);
     restored.register({ id: 'example-panel', title: 'general.loading', event: 'example', icon: 'fa',
-                        markup: '<section id="example-panel"></section>' });
+                        markup: '<section id="example-panel"></section>', initialize: () => ({}) });
     await restored.loadConfiguration();
     return { writes, restored: restored.isEnabled('example-panel'), unknown: restored.disabledPanels.has('future-panel') };
   });
@@ -250,7 +351,7 @@ Then('registry availability persists through the settings backend', async functi
       set: (name, value) => ipc.call('settings_set', 'config', name, value)
     };
     const definition = { id: 'example-panel', title: 'general.loading', event: 'example', icon: 'fa',
-                         markup: '<section id="example-panel"></section>' };
+                         markup: '<section id="example-panel"></section>', initialize: () => ({}) };
     try {
       await settings.set(key, ['unknown-panel']);
       const registry = new Registry(settings);
@@ -322,13 +423,14 @@ Then('disabled panel links show a notification without opening the panel', async
     const oldSettings = registry.settings;
     const oldNotify = registry.notifyDisabled;
     const oldModule = ipcNsi.getLocalModule;
-    const oldOpen = app_controller.dictionaryPanel.openModuleEntry;
+    const dictionary = registry.getInstance('dictionary-panel');
+    const oldOpen = dictionary.openModuleEntry;
     let notifications = 0;
     let opened = 0;
     registry.settings = { set: async () => {} };
     registry.notifyDisabled = () => { notifications++; };
     ipcNsi.getLocalModule = async () => ({ name: 'Test', type: 'DICTIONARY' });
-    app_controller.dictionaryPanel.openModuleEntry = async () => { opened++; };
+    dictionary.openModuleEntry = async () => { opened++; };
     try {
       await registry.setEnabled('dictionary-panel', false);
       await helper.handleSwordUrl('sword://Test/entry');
@@ -339,7 +441,7 @@ Then('disabled panel links show a notification without opening the panel', async
       registry.settings = oldSettings;
       registry.notifyDisabled = oldNotify;
       ipcNsi.getLocalModule = oldModule;
-      app_controller.dictionaryPanel.openModuleEntry = oldOpen;
+      dictionary.openModuleEntry = oldOpen;
     }
   });
   expect(result).to.deep.equal({ notifications: 2, opened: 0, enabled: false });

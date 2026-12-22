@@ -13,6 +13,8 @@ Feature: Tool panel registration
     And panel definitions are registered from their initialized components
     And a programmatically registered panel can be rendered and initialized
     And the panel registry rejects invalid registrations and retries failed initialization
+    And panel instances are available only after successful initialization
+    And word study links invoke their panel actions
 
   Scenario: Panel buttons retain their visual states
     Then panel buttons show hover, active, suppressed hover and disabled styles

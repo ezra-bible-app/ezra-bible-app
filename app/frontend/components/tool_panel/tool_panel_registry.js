@@ -18,7 +18,7 @@
 
 /**
  * Registers the ordered tool-panel definitions and renders their buttons and
- * markup. Panel modules may provide an async initialize function.
+ * markup. Panel initializers return the instances owned by the registry.
  */
 class ToolPanelRegistry {
   /**
@@ -32,7 +32,7 @@ class ToolPanelRegistry {
     this.rendered = false;
     this.initialized = false;
     this.initializing = false;
-    this.initializedPanels = new Set();
+    this.instances = new Map();
     this.initializingPanels = new Set();
     this.settings = settings;
     this.disabledPanels = new Set();
@@ -52,7 +52,7 @@ class ToolPanelRegistry {
    * @param {string} [panel.buttonId] - Unique button element ID
    * @param {boolean} [panel.defaultOpen] - Whether the panel is selected by default
    * @param {boolean} [panel.hidden] - Whether the button is initially feature-hidden
-   * @param {Function} [panel.initialize] - Optional sync or async initializer, called with the app controller
+   * @param {Function} panel.initialize - Sync or async initializer returning an instance, called with the app controller
    * @throws {Error} If already rendered or the definition conflicts with another panel or is invalid
    */
   register(panel) {
@@ -67,7 +67,7 @@ class ToolPanelRegistry {
         (panel.buttonId !== undefined && (typeof panel.buttonId !== 'string' || !panel.buttonId)) ||
         (panel.defaultOpen !== undefined && typeof panel.defaultOpen !== 'boolean') ||
         (panel.hidden !== undefined && typeof panel.hidden !== 'boolean') ||
-        (panel.initialize !== undefined && typeof panel.initialize !== 'function')) {
+        typeof panel.initialize !== 'function') {
       throw new Error('Invalid tool panel definition');
     }
     if (this.panels.some(registered => registered.id === panel.id)) {
@@ -115,6 +115,23 @@ class ToolPanelRegistry {
       throw new Error(`Unknown tool panel "${id}"`);
     }
     return !this.disabledPanels.has(id);
+  }
+
+  /**
+   * Return the initialized instance, even if its panel is disabled.
+   *
+   * @param {string} id - Registered panel ID
+   * @returns {Object} The instance returned by the panel initializer
+   * @throws {Error} If the panel is unknown or has not completed initialization
+   */
+  getInstance(id) {
+    if (!this.panels.some(panel => panel.id === id)) {
+      throw new Error(`Unknown tool panel "${id}"`);
+    }
+    if (!this.instances.has(id)) {
+      throw new Error(`Tool panel "${id}" has not been initialized`);
+    }
+    return this.instances.get(id);
   }
 
   /**
@@ -242,7 +259,7 @@ class ToolPanelRegistry {
    * @returns {Promise<void>} Rejects if the panel is unknown, unrendered, already initialized, or initializing
    */
   async initializePanel(id, appController) {
-    if (!this.rendered || this.initializedPanels.has(id) || this.initializingPanels.has(id)) {
+    if (!this.rendered || this.instances.has(id) || this.initializingPanels.has(id)) {
       throw new Error(`Tool panel "${id}" cannot be initialized`);
     }
     const panel = this.panels.find(candidate => candidate.id === id);
@@ -251,10 +268,11 @@ class ToolPanelRegistry {
     }
     this.initializingPanels.add(id);
     try {
-      if (panel.initialize) {
-        await panel.initialize(appController);
+      const instance = await panel.initialize(appController);
+      if (instance === null || typeof instance !== 'object') {
+        throw new Error(`Initializer for tool panel "${id}" must return an object`);
       }
-      this.initializedPanels.add(id);
+      this.instances.set(id, instance);
     } finally {
       this.initializingPanels.delete(id);
     }
@@ -275,7 +293,7 @@ class ToolPanelRegistry {
     this.initializing = true;
     try {
       for (const panel of this.panels) {
-        if (!this.initializedPanels.has(panel.id)) {
+        if (!this.instances.has(panel.id)) {
           await this.initializePanel(panel.id, appController);
         }
       }

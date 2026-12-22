@@ -81,6 +81,19 @@ class WordStudyPanel {
       this.handleCopyButtonClick();
     });
 
+    this.wordStudyPanel.on('click', 'a[data-word-study-action]', (event) => {
+      event.preventDefault();
+      const link = event.currentTarget;
+      const action = link.getAttribute('data-word-study-action');
+      if (action === 'update') {
+        this.updateWithKey(decodeURIComponent(link.getAttribute('data-key')));
+      } else if (action === 'rewind') {
+        this.rewindStack(Number(link.getAttribute('data-count')));
+      } else if (action === 'reference') {
+        this.openStrongsReference(decodeURIComponent(link.getAttribute('data-key')));
+      }
+    });
+
     eventController.subscribe('on-locale-changed', async () => {
       if (this.currentStrongsEntry == null) {
         this.clear();
@@ -292,8 +305,7 @@ class WordStudyPanel {
   }
 
   getAlternativeStrongsLink(strongsKey) {
-    var functionCall = `app_controller.word_study_controller._wordStudyPanel.updateWithKey("${strongsKey}")`;
-    var currentLink = `<a href='javascript:${functionCall}'>${strongsKey}</a>`;
+    var currentLink = `<a href="#" data-word-study-action="update" data-key="${encodeURIComponent(strongsKey)}">${strongsKey}</a>`;
     return currentLink;
   }
 
@@ -337,7 +349,7 @@ class WordStudyPanel {
       let currentCrumb;
       if (i < this.wordStudyPanelStack.length - 1) {
         const currentRewindNumber = this.wordStudyPanelStack.length - i - 1;
-        currentCrumb = "<a href='javascript:app_controller.word_study_controller._wordStudyPanel.rewindStack(" + currentRewindNumber + ")'>";
+        currentCrumb = `<a href="#" data-word-study-action="rewind" data-count="${currentRewindNumber}">`;
 
         if (i == 0) {
           currentCrumb += this.currentFirstStrongsEntry.rawKey;
@@ -454,9 +466,7 @@ class WordStudyPanel {
 
     var referenceStrongsLemma = jsStrongsEntry.lemma;
 
-    var referenceLink = "<a href=\"javascript:app_controller.word_study_controller._wordStudyPanel.openStrongsReference('";
-    referenceLink += referenceKey;
-    referenceLink += "')\">" + referenceKey + "</a>";
+    var referenceLink = `<a href="#" data-word-study-action="reference" data-key="${encodeURIComponent(referenceKey)}">${referenceKey}</a>`;
     var trClass = (isLastRow ? "" : "class='td-underline'");
 
     referenceTableRow += "<tr + " + trClass + ">" +
@@ -710,9 +720,9 @@ class WordStudyPanel {
 
 WordStudyPanel.panelDefinition = {
   id: 'word-study-panel',
-  initialize(appController) {
+  initialize() {
     const WordStudyController = require('../../../controllers/word_study_controller.js');
-    appController.word_study_controller = new WordStudyController();
+    return new WordStudyController();
   },
   event: 'on-word-study-panel-switched',
   title: 'bible-browser.show-wordstudy',

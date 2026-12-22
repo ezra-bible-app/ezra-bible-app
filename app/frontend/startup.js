@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./components/tool_panel/tool_panels.js').getInstance(id);
+
 const Mousetrap = require('mousetrap');
 const PlatformHelper = require('../lib/platform_helper.js');
 const IpcGeneral = require('./ipc/ipc_general.js');
@@ -54,7 +56,6 @@ class Startup {
     window.reference_separator = ':';
 
     window.app_controller = null;
-    window.tag_assignment_panel = null;
 
     if (window.sendCrashReports == null) {
       window.sendCrashReports = false;
@@ -224,7 +225,8 @@ class Startup {
   initUi() {
     this._platformHelper.addPlatformCssClass();
 
-    tag_assignment_panel.initTagsUI();
+    const tagPanel = getToolPanel('tag-panel');
+    tagPanel.initTagsUI();
     uiHelper.configureButtonStyles();
     
     if (platformHelper.isElectron()) {

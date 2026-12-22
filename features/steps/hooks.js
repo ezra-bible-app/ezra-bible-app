@@ -80,7 +80,8 @@ After("@cleanup-after-scenario", async function() {
   await appHelper.sleep(500);
 
   await appHelper.getWebClient().execute(async () => {
-    await tag_assignment_panel.updateTagsView(true);
+    const tagPanel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('tag-panel');
+    await tagPanel.updateTagsView(true);
     
     const eventController = require('./app/frontend/controllers/event_controller.js');
     await eventController.publishAsync('on-tag-group-renamed');

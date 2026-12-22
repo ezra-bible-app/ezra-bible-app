@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const ExactPhraseHighlighter = require('./exact_phrase_highlighter.js');
 const SingleWordHighlighter = require('./single_word_highlighter.js');
 const StrongsHighlighter = require('./strongs_highlighter.js');
@@ -95,7 +97,8 @@ class VerseSearch {
 
     for (let i = 0; i < wElements.length; i++) {
       var currentElement = wElements[i];
-      var currentStrongsIds = app_controller.word_study_controller.getStrongsIdsFromWordElement(currentElement);
+      const wordStudyController = getToolPanel('word-study-panel');
+      var currentStrongsIds = wordStudyController.getStrongsIdsFromWordElement(currentElement);
 
       for (let j = 0; j < currentStrongsIds.length; j++) {
         if (currentStrongsIds[j] == searchString) {

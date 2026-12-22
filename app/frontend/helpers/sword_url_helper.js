@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const swordModuleHelper = require('./sword_module_helper.js');
 
 /**
@@ -161,7 +163,8 @@ async function handleStrongsReference(moduleName, key, sourceElement=null) {
 
   let strongsKey = prefix + strongsNumber;
 
-  let wordStudyPanel = app_controller.word_study_controller._wordStudyPanel;
+  const wordStudyController = getToolPanel('word-study-panel');
+  let wordStudyPanel = wordStudyController._wordStudyPanel;
 
   // If the link was clicked from within the word study panel, use stacking
   // so the user can navigate back to the previous content via breadcrumbs.
@@ -185,7 +188,7 @@ async function handleStrongsReference(moduleName, key, sourceElement=null) {
  */
 async function handleDictionaryReference(moduleName, key) {
   if (!panelAvailable('dictionary-panel')) return;
-  let dictionaryPanel = app_controller.dictionaryPanel;
+  let dictionaryPanel = getToolPanel('dictionary-panel');
   await dictionaryPanel.openModuleEntry(moduleName, key);
 
   await switchToPanel('dictionary-panel');
@@ -200,7 +203,7 @@ async function handleDictionaryReference(moduleName, key) {
  */
 async function handleCommentaryReference(moduleName, key) {
   if (!panelAvailable('commentary-panel')) return;
-  let commentaryPanel = app_controller.commentaryPanel;
+  let commentaryPanel = getToolPanel('commentary-panel');
   await commentaryPanel.openModuleEntry(moduleName, key);
 
   await switchToPanel('commentary-panel');

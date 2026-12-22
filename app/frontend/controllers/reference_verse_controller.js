@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const VerseBoxHelper = require('../helpers/verse_box_helper.js');
 const VerseBox = require('../ui_models/verse_box.js');
 const verseListController = require('../controllers/verse_list_controller.js');
@@ -69,7 +71,8 @@ module.exports.updateReferenceVerseTranslation = async function(oldBibleTranslat
     verseText.innerHTML = verses[0].content;
     app_controller.sword_notes.initForContainer(referenceVerseContainer);
     verseListController.bindEventsAfterBibleTextLoaded(undefined, false, $(referenceVerseContainer));
-    app_controller.word_study_controller.bindAfterBibleTextLoaded();
+    const wordStudyController = getToolPanel('word-study-panel');
+    wordStudyController.bindAfterBibleTextLoaded();
   } catch (e) {
     console.warn('Could not update translation for reference verse: ' + e);
   }
@@ -117,5 +120,6 @@ module.exports.renderReferenceVerse = async function(verseBox, tabIndex=undefine
 
   referenceVerseContainer.innerHTML += "<div class='reference-verse-list-header'><h2>" + textTypeHeader + "</h2></div>";
   verseListController.bindEventsAfterBibleTextLoaded(undefined, false, $(referenceVerseContainer));
-  app_controller.word_study_controller.bindAfterBibleTextLoaded(tabIndex);
+  const wordStudyController = getToolPanel('word-study-panel');
+  wordStudyController.bindAfterBibleTextLoaded(tabIndex);
 };

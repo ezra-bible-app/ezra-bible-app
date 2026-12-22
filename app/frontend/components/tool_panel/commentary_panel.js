@@ -866,8 +866,8 @@ class CommentaryPanel {
 
 CommentaryPanel.panelDefinition = {
   id: 'commentary-panel',
-  initialize(appController) {
-    appController.commentaryPanel = new CommentaryPanel();
+  initialize() {
+    return new CommentaryPanel();
   },
   event: 'on-commentary-panel-switched',
   title: 'commentary-panel.show-commentaries',

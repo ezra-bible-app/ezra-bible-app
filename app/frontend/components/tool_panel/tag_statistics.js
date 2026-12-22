@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./tool_panels.js').getInstance(id);
+
 const eventController = require('../../controllers/event_controller.js');
 const verseListController = require('../../controllers/verse_list_controller.js');
 const { html, getPlatform } = require('../../helpers/ezra_helper.js');
@@ -236,7 +238,8 @@ class TagStatistics {
       let helpInstructionPart1 = i18n.t('tag-statistics-panel.help-instruction-part1', { interpolation: {escapeValue: false} });
       let helpInstructionPart2 = '';
 
-      if (tag_assignment_panel.tagGroupUsed()) {
+      const tagPanel = getToolPanel('tag-panel');
+      if (tagPanel.tagGroupUsed()) {
         helpInstructionPart2 = i18n.t('tag-statistics-panel.help-instruction-part2-tag-group', { interpolation: {escapeValue: false} });
       } else {
         helpInstructionPart2 = i18n.t('tag-statistics-panel.help-instruction-part2', { interpolation: {escapeValue: false} });
@@ -351,8 +354,8 @@ class TagStatistics {
 
 TagStatistics.panelDefinition = {
   id: 'tag-statistics-panel',
-  initialize(appController) {
-    appController.tag_statistics = new TagStatistics();
+  initialize() {
+    return new TagStatistics();
   },
   event: 'on-tag-statistics-panel-switched',
   title: 'tag-statistics-panel.default-header',

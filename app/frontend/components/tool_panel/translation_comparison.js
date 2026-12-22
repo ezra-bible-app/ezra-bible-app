@@ -320,8 +320,8 @@ class TranslationComparison {
 
 TranslationComparison.panelDefinition = {
   id: 'compare-panel',
-  initialize(appController) {
-    appController.translationComparison = new TranslationComparison();
+  initialize() {
+    return new TranslationComparison();
   },
   event: 'on-compare-panel-switched',
   title: 'compare-panel.show-parallel-translations',

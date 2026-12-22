@@ -732,8 +732,8 @@ class DictionaryPanel {
 
 DictionaryPanel.panelDefinition = {
   id: 'dictionary-panel',
-  initialize(appController) {
-    appController.dictionaryPanel = new DictionaryPanel();
+  initialize() {
+    return new DictionaryPanel();
   },
   event: 'on-dictionary-panel-switched',
   title: 'bible-browser.show-dictionary',

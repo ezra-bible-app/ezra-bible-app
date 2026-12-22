@@ -128,7 +128,7 @@ const template = html`
  * The TagAssignmentPanel handles most functionality related to tagging of verses.
  * 
  * Like other components it is only initialized once. It is accessible at the
- * global object `app_controller.tag_assignment_panel`.
+ * tool panel registry under the `tag-panel` ID.
  * 
  * @category Component
  */
@@ -545,7 +545,7 @@ class TagAssignmentPanel {
 TagAssignmentPanel.panelDefinition = {
   id: 'tag-panel',
   initialize() {
-    window.tag_assignment_panel = new TagAssignmentPanel();
+    return new TagAssignmentPanel();
   },
   event: 'on-tag-panel-switched',
   title: 'bible-browser.show-tag-list',
