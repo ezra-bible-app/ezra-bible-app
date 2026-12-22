@@ -1,13 +1,12 @@
 # Ezra Bible App - Changelog
 All notable changes to Ezra Bible App are documented in this file.
 
-## [1.21.0 - 2026-12-22]
+## [1.21.0 - 2026-12-30]
 
 ### Features
 
 * Add BibleSync integration. ([#1427][i1427])
-* Add Nextcloud backup functionality. ([#1426][i1426])
-* Support syncing with open-source servers. ([#1186][i1186])
+* Add Nextcloud backup functionality. ([#1426][i1426], [#1186][i1186])
 
 ### Enhancements
 
