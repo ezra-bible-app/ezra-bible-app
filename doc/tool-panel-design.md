@@ -39,6 +39,26 @@ Panel components run in the frontend. Access to SWORD, database, and settings
 services belongs behind the existing frontend IPC clients rather than direct
 backend access.
 
+## Getting information and responding to changes
+
+Panel components commonly use these frontend interfaces:
+
+| Interface | Typical use |
+| --- | --- |
+| [`eventController`](../app/frontend/controllers/event_controller.js) | Subscribe to app changes, such as verse selection, the active tab, locale changes, and panel switches. Import it with `require()` and use `subscribe(event, callback)` or `subscribeMultiple(events, callback)`. The callback receives the event payload. Events notify subscribers of changes; they are not a substitute for querying current state. Available events are documented in [`event_types.js`](../app/frontend/event_types.js). |
+| [`ipcNsi`](../app/frontend/ipc/ipc_nsi.js) | Access SWORD modules and their content, such as installed commentaries, dictionary keys, and entries. For example, `await ipcNsi.getAllLocalModules('COMMENTARY')` lists installed commentary modules. |
+| [`ipcSettings`](../app/frontend/ipc/ipc_settings.js) | Read and persist application or panel preferences. For example, `await ipcSettings.get('selectedDictionary', null)` reads the saved dictionary, and `await ipcSettings.set('selectedDictionary', value)` updates it. |
+| [`ipcGeneral`](../app/frontend/ipc/ipc_general.js) | Use general backend services and application information, such as `await ipcGeneral.getAppVersion()` or localized book names with `getBookNames(...)`. |
+| Localization | Use `i18n` attributes in static markup and `i18n.t('key')` for dynamic text. The [i18n controller](../app/frontend/controllers/i18n_controller.js) provides `getLocale()`; subscribe to `on-locale-changed` when dynamic content must be refreshed after a language change. |
+| [`ipcDb`](../app/frontend/ipc/ipc_db.js) | Access application data stored in the database, such as `await ipcDb.getAllNoteFiles()`. |
+
+The IPC clients and `i18n` are frontend globals initialized during
+[startup](../app/frontend/startup.js); IPC calls shown above are asynchronous
+and should be awaited. Prefer existing helpers and controllers where they
+already provide the needed behavior. For an example combining events, SWORD
+access, settings, and localization, see the
+[commentary panel](../app/frontend/components/tool_panel/commentary_panel.js).
+
 ## Adding a panel
 
 ### 1. Create a component and definition
