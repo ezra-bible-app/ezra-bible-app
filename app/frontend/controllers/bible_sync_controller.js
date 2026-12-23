@@ -75,6 +75,7 @@ function status() {
 
 function refreshSpeakers() {
   const container = $('#bible-sync-speakers').empty();
+  $('#bible-sync-speaker-count').text(`(${speakers.size})`);
   $('#bible-sync-no-speakers').toggle(speakers.size === 0);
   for (const speaker of speakers.values()) {
     const row = $('<div class="bible-sync-speaker">');
@@ -104,6 +105,17 @@ function refreshSpeakers() {
     container.append(row);
   }
   fitDialog('#bible-sync-box');
+}
+
+function showSpeakersIfHidden() {
+  if (!configOpen || speakers.size === 0) return;
+  const box = document.getElementById('bible-sync-box');
+  const firstSpeaker = document.querySelector('#bible-sync-speakers .bible-sync-speaker');
+  const boxTop = box.getBoundingClientRect().top + box.clientTop;
+  const speakerRect = firstSpeaker.getBoundingClientRect();
+  if (speakerRect.bottom > boxTop + box.clientHeight) {
+    scrollElementInContainer(box, firstSpeaker, speakerRect.height <= box.clientHeight);
+  }
 }
 
 function fitDialog(selector) {
@@ -155,6 +167,7 @@ async function discovered(speaker) {
   if (!speaker || !speaker.speakerId || speakers.has(speaker.speakerId)) return;
   speakers.set(speaker.speakerId, speaker);
   refreshSpeakers();
+  showSpeakersIfHidden();
   if (decisions.has(speaker.speakerId)) {
     const listening = decisions.get(speaker.speakerId);
     if (listening) {
@@ -768,5 +781,6 @@ module.exports.showDialog = async function() {
   if (!platformHelper.isMobile() && !platformHelper.isCordova()) dialogOptions.dialogClass += ' bible-sync-config-dialog-desktop';
   dialogOptions.maxHeight = window.innerHeight - 30;
   $('#bible-sync-box').dialog(dialogOptions);
+  showSpeakersIfHidden();
   uiHelper.fixDialogCloseIconOnCordova('bible-sync-config-dialog');
 };
