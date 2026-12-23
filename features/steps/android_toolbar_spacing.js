@@ -51,7 +51,7 @@ Given('the toolbar layout cases cover mobile window insets and display modes', f
     { width: 390, height: 800, classes: 'Android fullscreen', marker: false, padding: 4 },
     { width: 390, height: 800, classes: 'iOS fullscreen', marker: false, padding: 4 },
     { width: 390, height: 800, classes: 'Cordova IOS', marker: false, padding: 1, ios: true },
-    { width: 390, height: 800, classes: 'Cordova IOS fullscreen', marker: false, padding: 4, ios: true },
+    { width: 390, height: 800, classes: 'Cordova IOS fullscreen', marker: false, padding: 1, ios: true },
     { width: 800, height: 390, classes: 'Cordova IOS', marker: false, padding: 0, ios: true }
   ];
 });
