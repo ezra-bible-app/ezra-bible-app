@@ -279,6 +279,12 @@ Librem 5/Pinephone etc.
   }
 }
 
+@media screen and (max-width: 600px) and (max-aspect-ratio: 13/10) {
+  body.Cordova.IOS.fullscreen #app-container {
+    padding-bottom: 1em !important;
+  }
+}
+
 @media screen and (max-height: 600px) {
   #tag-selection-taglist-global, #tag-selection-taglist-overlay {
     height: 200px;
