@@ -926,6 +926,10 @@ html.android-window-insets body.Android.keyboard-shown #app-container {
     height: 98vh !important;
   }
 
+  body.Cordova.IOS #app-container {
+    height: 100% !important;
+  }
+
   .Android:not(.fullscreen) #app-container {
     padding-bottom: 3em !important;
     padding-right: 1em !important;

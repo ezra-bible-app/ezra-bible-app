@@ -26,7 +26,8 @@ Given('the options menu layout cases cover mobile viewports and safe areas', fun
     { width: 390, height: 800, classes: 'Android', top: 24, bottom: 12, left: 0, right: 0 },
     { width: 390, height: 800, classes: 'Android fullscreen', top: 24, bottom: 0, left: 0, right: 0 },
     { width: 800, height: 390, classes: 'Android', top: 0, bottom: 12, left: 30, right: 20 },
-    { width: 390, height: 800, classes: 'iOS', top: 24, bottom: 34, left: 0, right: 0 }
+    { width: 390, height: 800, classes: 'Cordova IOS', top: 24, bottom: 34, left: 0, right: 0 },
+    { width: 800, height: 390, classes: 'Cordova IOS', top: 0, bottom: 20, left: 30, right: 20 }
   ];
 });
 

@@ -49,7 +49,10 @@ Given('the toolbar layout cases cover mobile window insets and display modes', f
     { width: 700, height: 1100, classes: 'Android fullscreen', marker: true, padding: 0.5, equalGaps: true },
     { width: 390, height: 800, classes: 'Android', marker: false, padding: 5 },
     { width: 390, height: 800, classes: 'Android fullscreen', marker: false, padding: 4 },
-    { width: 390, height: 800, classes: 'iOS fullscreen', marker: false, padding: 4 }
+    { width: 390, height: 800, classes: 'iOS fullscreen', marker: false, padding: 4 },
+    { width: 390, height: 800, classes: 'Cordova IOS', marker: false, padding: 1, ios: true },
+    { width: 390, height: 800, classes: 'Cordova IOS fullscreen', marker: false, padding: 4, ios: true },
+    { width: 800, height: 390, classes: 'Cordova IOS', marker: false, padding: 0, ios: true }
   ];
 });
 
@@ -68,7 +71,7 @@ When('the toolbar is rendered for each layout case', async function() {
         style="--safe-area-inset-top: 24px; --safe-area-inset-bottom: ${safeBottom}px">
         <head>${styles}</head>
         <body class="${testCase.classes}">
-          <div id="app-container"><main class="content"></main><panel-buttons><button>Toolbar</button></panel-buttons></div>
+          <div id="main-content" style="display:block"><div id="app-container"><main class="content"></main><panel-buttons><button>Toolbar</button></panel-buttons></div></div>
         </body></html>`;
       const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
       document.body.appendChild(frame);
@@ -88,6 +91,8 @@ When('the toolbar is rendered for each layout case', async function() {
         const computed = frame.contentWindow.getComputedStyle(container);
         results.push({
           padding: parseFloat(computed.paddingBottom) / parseFloat(computed.fontSize),
+          bodyPosition: frame.contentWindow.getComputedStyle(doc.body).position,
+          top: container.getBoundingClientRect().top,
           bottomGap: testCase.height - container.getBoundingClientRect().bottom,
           topGap: panel.querySelector('button').getBoundingClientRect().top - doc.querySelector('main').getBoundingClientRect().bottom,
           toolbarGap: container.getBoundingClientRect().bottom - panel.querySelector('button').getBoundingClientRect().bottom
@@ -108,6 +113,11 @@ Then('toolbar spacing matches the window insets and display mode', function() {
       if (testCase.equalGaps) {
         assert.closeTo(this.toolbarLayoutResults[index].toolbarGap, this.toolbarLayoutResults[index].topGap, 1, JSON.stringify(testCase));
       }
+    }
+    if (testCase.ios) {
+      assert.strictEqual(this.toolbarLayoutResults[index].bodyPosition, 'fixed', JSON.stringify(testCase));
+      assert.closeTo(this.toolbarLayoutResults[index].top, 24, 0.1, JSON.stringify(testCase));
+      assert.closeTo(this.toolbarLayoutResults[index].bottomGap, testCase.safeBottom ?? 12, 0.1, JSON.stringify(testCase));
     }
   });
 });
