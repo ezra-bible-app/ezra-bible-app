@@ -1,7 +1,7 @@
 {
   "name": "ezra-bible-app",
   "productName": "Ezra Bible App",
-  "version": "1.21.0-Dev",
+  "version": "1.21.0-beta1",
   "description": "Ezra Bible App is a Bible study tool focussing on topical study based on keywords/tags",
   "author": "Tobias Klein",
   "license": "GPL-2.0+",
@@ -102,6 +102,7 @@
     "log-timestamp": "^0.3.0",
     "marked": "^4.0.8",
     "mousetrap": "^1.6.5",
+    "node-bible-sync": "^0.5.0",
     "node-sword-interface": "^1.0.136",
     "pug": "^3.0.0",
     "remove-markdown": "^0.3.0",

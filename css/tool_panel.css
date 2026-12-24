@@ -24,6 +24,10 @@
   overflow: hidden;
 }
 
+#tool-panel .scrollable {
+  overscroll-behavior-y: none;
+}
+
 /* LANDSCAPE */
 @media screen and (min-aspect-ratio: 13/10) {
   .Cordova #tool-panel #tag-list-stats {

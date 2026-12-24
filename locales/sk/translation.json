@@ -32,7 +32,7 @@
     "current-book-name": "Kniha",
     "word-boundaries": "Použi hranice slov",
     "extended-verse-boundaries": "Rozšírené hranice veršov (dva verše)",
-    "open-in-popup": "Otvoriť vo vyskakovacom okne",
+    "open-in-popup": "Otvoriť v novom okne",
     "open-in-current-tab": "Otvoriť v aktuálnej karte",
     "open-in-new-tab": "Otvoriť v novej karte"
   },
@@ -248,7 +248,7 @@
     "url": "URL adresa repozitára (voliteľná)",
     "name-optional": "Názov (voliteľné)",
     "error-missing-host-path": "Vyplňte hostiteľa a cestu k adresáru.",
-    "error-invalid-url": "Zadajte platnú URL adresu repozitára FTP, HTTP alebo HTTPS bez prihlasovacích údajov, parametrov dotazu ani fragmentu.",
+    "error-invalid-url": "Zadajte platnú URL adresu repozitára FTP, HTTP alebo HTTPS bez prihlasovacích údajov, parametrov dotazu a fragmentu.",
     "protocol": "Protokol",
     "name": "Názov",
     "host": "Hostiteľ",
@@ -577,7 +577,7 @@
   },
   "cloud-sync": {
     "setup-cloud-sync": "Nastaviť synchronizáciu s cloudom",
-    "cloud-sync-explanation": "Vaša databáza Ezra&nbsp;Bible&nbsp;App (značky a poznámky) sa môže synchronizovať medzi zariadeniami pomocou služby Dropbox alebo servera Nextcloud. Naraz môže byť aktívny iba jeden poskytovateľ.",
+    "cloud-sync-explanation": "Vaša databáza Ezra Bible App (značky a poznámky) sa môže synchronizovať medzi zariadeniami pomocou služby Dropbox alebo servera Nextcloud. Naraz môže byť aktívny iba jeden poskytovateľ.",
     "provider": "Poskytovateľ synchronizácie s cloudom",
     "provider-dropbox": "Dropbox",
     "provider-nextcloud": "Nextcloud",

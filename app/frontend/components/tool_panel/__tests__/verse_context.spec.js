@@ -144,6 +144,27 @@ describe('fullscreen tool panel verse context', () => {
     expect(getComputedStyle(context).display).toBe('none');
   });
 
+  it('disables vertical overscroll on tool panel scroll containers only', () => {
+    const style = document.createElement('style');
+    style.textContent = fs.readFileSync(path.join(__dirname, '../../../../../css/tool_panel.css'), 'utf8');
+    document.head.appendChild(style);
+    const panel = document.createElement('aside');
+    panel.id = 'tool-panel';
+    panel.innerHTML = fs.readFileSync(path.join(__dirname, '../../../../../html/tool_panel.html'), 'utf8');
+    panel.querySelector('#tag-panel').innerHTML = fs.readFileSync(path.join(__dirname, '../../../../../html/tag_panel.html'), 'utf8');
+    const rule = Array.from(style.sheet.cssRules).find(item => item.selectorText === '#tool-panel .scrollable');
+
+    expect(rule.style.getPropertyValue('overscroll-behavior-y')).toBe('none');
+    for (const id of ['tags-content-global', 'tag-statistics-panel-content', 'word-study-panel-wrapper',
+      'dictionary-panel-keys', 'dictionary-panel-content', 'dictionary-panel-reference-box',
+      'commentary-panel-main-content', 'commentary-panel-reference-box', 'compare-panel-wrapper', 'notes-panel-content']) {
+      expect(panel.querySelector(`#${id}`).matches(rule.selectorText)).toBe(true);
+    }
+    const outside = document.createElement('div');
+    outside.className = 'scrollable';
+    expect(outside.matches(rule.selectorText)).toBe(false);
+  });
+
   it('highlights only the exact source word without changing the source verse', () => {
     const source = document.querySelector('.first-bible-text');
     source.innerHTML = '<w class="strongs-hl">Repeated</w> and <span><w>Repeated</w></span>';

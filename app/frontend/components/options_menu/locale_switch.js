@@ -120,7 +120,7 @@ class LocaleSwitch extends HTMLElement {
   setSelected(localeCode) {
     let selected = this.selectEl.querySelector(`[value="${localeCode}"]`);
     if (selected) {
-      selected.setAttribute('selected', '');
+      this.selectEl.value = localeCode;
     }
   }
 

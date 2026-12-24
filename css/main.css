@@ -117,6 +117,18 @@ body > div {
   touch-action: none;
 }
 
+/* Keep the iOS web view's content anchored when its document is scrolled by
+   the native status-bar inset. */
+body.Cordova.IOS {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+}
+
+body.Cordova.IOS #main-content {
+  height: 100%;
+}
+
 .darkmode-layer {
   background-color: var(--background-color) !important;
   mix-blend-mode: unset !important;
@@ -911,6 +923,11 @@ a.chapter-nav:hover {
   grid-template-areas: 
     "panel-buttons tool-panel content"
     "panel-buttons tool-panel detail-panel";
+}
+
+body.Cordova.IOS #app-container {
+  width: 100%;
+  height: 100%;
 }
 
 .Android #app-container {
