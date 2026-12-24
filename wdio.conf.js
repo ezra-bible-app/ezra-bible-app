@@ -72,7 +72,8 @@ exports.config = {
             './features/007_tag_groups.feature',
             './features/008_locale_change.feature',
             './features/009_mobile_layout.feature',
-            './features/010_tool_panel_registry.feature'
+            './features/010_tool_panel_registry.feature',
+            './features/011_word_study_panel.feature'
         ]
     ],
     // Patterns to exclude.

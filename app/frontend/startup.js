@@ -192,7 +192,6 @@ class Startup {
 
     const toolPanels = require('./components/tool_panel/tool_panels.js');
     toolPanels.render(document.getElementById('panel-buttons'), document.getElementById('tool-panel'));
-    require('./components/tool_panel/panel_buttons.js');
   }
 
   async initIpcClients() {
@@ -454,6 +453,9 @@ class Startup {
     console.log("Initializing controllers ...");
     await this.initControllers();
     await require('./components/tool_panel/tool_panels.js').initialize(app_controller);
+    // Restore the active panel only after its subscribers have been initialized.
+    require('./components/tool_panel/panel_buttons.js');
+    await document.getElementById('panel-buttons')._ready;
 
     console.log("Initializing user interface ...");
     this.initUi();
