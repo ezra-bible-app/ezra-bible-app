@@ -18,8 +18,17 @@
 
 /* global browser */
 
-const { After, Given, When, Then } = require('@wdio/cucumber-framework');
+const { Before, After, Given, When, Then } = require('@wdio/cucumber-framework');
 const { assert } = require('chai');
+
+Before('@cached-strongs', async function() {
+  await browser.execute(async () => {
+    const i18nController = require('./app/frontend/controllers/i18n_controller.js');
+    if (i18nController.getLocale() !== 'en') {
+      await i18nController.changeLocale('en', false);
+    }
+  });
+});
 
 Given('the word study panel and tab are saved for startup', async function() {
   this.originalPanel = await browser.execute(() => document.getElementById('panel-buttons').activePanel);
