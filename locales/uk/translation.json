@@ -56,7 +56,7 @@
     "module-type-commentary_instrumental": "коментарями",
     "module-type-commentary_singular": "коментар",
     "header": "Керування {{module_type, instrumental}}",
-    "intro-text": "Біблійний застосунок Єздри встановлює <b>{{module_type, accusative}}</b> використовуючи ваше інтернет з'єднання. {{module_type, capitalize}} розповсюджуються <a class='external' href='http://www.crosswire.org'>Біблійним товариством CrossWire</a> for further explanations. та будуть завантажені зі сховищ <a class='external' href='http://www.crosswire.org/sword'>проєкту SWORD</a> for further explanations..",
+    "intro-text": "Біблійний застосунок Єздри встановлює <b>{{module_type, accusative}}</b> використовуючи ваше інтернет з'єднання. {{module_type, capitalize}} розповсюджуються <a class='external' href='http://www.crosswire.org'>Біблійним товариством CrossWire</a>  та будуть завантажені зі сховищ <a class='external' href='http://www.crosswire.org/sword'>проєкту SWORD</a> .",
     "internet-usage-note": "<b>ВАЖЛИВА ПРИМІТКА</b> <br/> Якщо ви перебуваєте в країні, де переслідують Християн, <br/> майте на увазі, що ваш інтернет-провайдер зможе визначити, що <b>ви запитуєте християнскі ресурси</b>!",
     "add-modules": "Додати {{module_type, accusative}}",
     "remove-modules": "Видалити {{module_type, accusative}}",
@@ -91,7 +91,7 @@
       "what-is-repository": "Під сховищем розуміється хмарне інтернет-сховище з певними {{module_type, instrumental}}",
       "loading-repositories": "Завантаження переліку сховищ ...",
       "repo-recommended": "Рекомендоване сховище",
-      "more-repo-information-needed": "Додаткові відомості про сховища можна знайти за посиланням <a class='external' href='https://wiki.crosswire.org/Official_and_Affiliated_Module_Repositories'>CrossWire Wiki</a> for further explanations. (англійською)."
+      "more-repo-information-needed": "Додаткові відомості про сховища можна знайти за посиланням <a class='external' href='https://wiki.crosswire.org/Official_and_Affiliated_Module_Repositories'>CrossWire Wiki</a>  (англійською)."
     },
     "step-modules": {
       "select-module": "Будь ласка, оберіть {{module_type}} для встановлення.",

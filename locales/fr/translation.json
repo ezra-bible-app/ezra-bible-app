@@ -62,7 +62,7 @@
     "module-type-commentary_instrumental": "commentaires bibliques",
     "module-type-commentary_singular": "commentaire biblique",
     "header": "Configurer {{module_type, instrumental, title-case}}",
-    "intro-text": "Ezra Bible App installe des <b>{{module_type, accusative}}</b> en utilisant votre connexion Internet. {{module_type, capitalize}} sont distribués par la <a class='external' href='http://www.crosswire.org'>Société biblique CrossWire</a> for further explanations. et seront téléchargé depuis les dépôts du <a class='external' href='http://www.crosswire.org/sword'>projet SWORD</a> for further explanations..",
+    "intro-text": "Ezra Bible App installe des <b>{{module_type, accusative}}</b> en utilisant votre connexion Internet. {{module_type, capitalize}} sont distribués par la <a class='external' href='http://www.crosswire.org'>Société biblique CrossWire</a>  et seront téléchargé depuis les dépôts du <a class='external' href='http://www.crosswire.org/sword'>projet SWORD</a> .",
     "internet-usage-note": "<b>NOTE IMPORTANT</b><br/>Si vous vivez dans un pays de persécution chrétienne,<br/>sachez que votre fournisseur internet sera capable de détecter<br/>que <b> vous accédez à des ressources chrétiennes</b> !",
     "add-modules": "Ajouter {{module_type, accusative}}",
     "remove-modules": "Supprimer {{module_type, accusative}}",
@@ -97,7 +97,7 @@
       "what-is-repository": "Un dépôt est un emplacement de stockage sur Internet qui contient un ensemble de {{module_type}}.",
       "loading-repositories": "Chargement des dépôts…",
       "repo-recommended": "Ce dépôt est un bon endroit pour commencer",
-      "more-repo-information-needed": "Vous avez besoin de plus d’informations sur ces dépôts ?<br/>Consultez le <a class='external' href='https://wiki.crosswire.org/Official_and_Affiliated_Module_Repositories'>Wiki de CrossWire</a> for further explanations.."
+      "more-repo-information-needed": "Vous avez besoin de plus d’informations sur ces dépôts ?<br/>Consultez le <a class='external' href='https://wiki.crosswire.org/Official_and_Affiliated_Module_Repositories'>Wiki de CrossWire</a> ."
     },
     "step-modules": {
       "select-module": "Veillez choisir les {{module_type}} à installer.",
