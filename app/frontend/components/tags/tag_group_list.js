@@ -429,20 +429,22 @@ class TagGroupList extends HTMLElement {
 
       let dialogOptions = uiHelper.getDialogOptions(width, height, draggable, position);
       dialogOptions.title = i18n.t('tags.rename-tag-group');
-      dialogOptions.buttons = {};
       dialogOptions.dialogClass = 'ezra-dialog rename-tag-group-dialog';
 
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $(this).dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('general.save')] = {
-        text: i18n.t('general.save'),
-        id: 'edit-tag-group-save-button',
-        click: () => {
-          this.renameTagGroupAndCloseDialog(itemId, $dialogBox);
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          $(this).dialog('close');
+        },
+        i18n.t('general.save'),
+        {
+          text: i18n.t('general.save'),
+          id: 'edit-tag-group-save-button',
+          click: () => {
+            this.renameTagGroupAndCloseDialog(itemId, $dialogBox);
+          }
         }
-      };
+      );
 
       dialogOptions.close = () => {
         $dialogBox.dialog('destroy');
@@ -520,20 +522,22 @@ class TagGroupList extends HTMLElement {
       let dialogOptions = uiHelper.getDialogOptions(width, height, draggable, position);
       dialogOptions.title = i18n.t('tags.delete-tag-group');
       dialogOptions.dialogClass = 'ezra-dialog delete-tag-group-confirmation-dialog';
-      dialogOptions.buttons = {};
 
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $(this).dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('tags.delete-tag-group')] = {
-        id: 'delete-tag-group-button',
-        text: i18n.t('tags.delete-tag-group'),
-        click: () => {
-          this.deleteTagGroupInDb(tagGroupId);
-          $dialogBox.dialog('close');
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          $(this).dialog('close');
+        },
+        i18n.t('tags.delete-tag-group'),
+        {
+          id: 'delete-tag-group-button',
+          text: i18n.t('tags.delete-tag-group'),
+          click: () => {
+            this.deleteTagGroupInDb(tagGroupId);
+            $dialogBox.dialog('close');
+          }
         }
-      };
+      );
 
       dialogOptions.close = () => {
         $dialogBox.dialog('destroy');

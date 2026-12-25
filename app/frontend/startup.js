@@ -396,6 +396,10 @@ class Startup {
       console.log('Desktop environment:', desktopEnvironment);
     }
 
+    // Cache the desktop environment, so that platform-specific dialogue button
+    // ordering works without an asynchronous IPC call per dialogue (see issue #71).
+    await uiHelper.initDesktopEnvironment();
+
     console.log("Preloading settings ...");
     await ipcSettings.preloadAll();
     await ipcSettings.preloadAll('html-cache');

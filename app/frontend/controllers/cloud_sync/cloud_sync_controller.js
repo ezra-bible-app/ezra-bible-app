@@ -139,21 +139,24 @@ module.exports.init = function() {
       return;
     }
 
-    var newButtons = {};
-    newButtons[i18n.t("general.save")] = {
-      id: 'save-cloud-sync-config-button',
-      text: i18n.t("general.save"),
-      click: async () => {
-        handleCloudSyncConfigurationSave();
+    var newButtons = uiHelper.getDialogButtons(
+      i18n.t("general.cancel"),
+      {
+        id: 'cancel-cloud-sync-config-button',
+        text: i18n.t("general.cancel"),
+        click: () => {
+          $('#cloud-sync-box').dialog("close");
+        }
+      },
+      i18n.t("general.save"),
+      {
+        id: 'save-cloud-sync-config-button',
+        text: i18n.t("general.save"),
+        click: async () => {
+          handleCloudSyncConfigurationSave();
+        }
       }
-    };
-    newButtons[i18n.t("general.cancel")] = {
-      id: 'cancel-cloud-sync-config-button',
-      text: i18n.t("general.cancel"),
-      click: () => {
-        $('#cloud-sync-box').dialog("close");
-      }
-    };
+    );
 
     $('#cloud-sync-box').dialog('option', 'title', i18n.t("cloud-sync.setup-cloud-sync"));
     $('#cloud-sync-box').dialog('option', 'buttons', newButtons);
@@ -252,23 +255,24 @@ function createCloudSyncDialogOptions() {
   dialogOptions.title = i18n.t('cloud-sync.setup-cloud-sync');
   dialogOptions.dialogClass = 'ezra-dialog cloud-sync-dialog';
   dialogOptions.autoOpen = false;
-  dialogOptions.buttons = {};
-
-  dialogOptions.buttons[i18n.t('general.save')] = {
-    id: 'save-cloud-sync-config-button',
-    text: i18n.t('general.save'),
-    click: async () => {
-      await handleCloudSyncConfigurationSave();
+  dialogOptions.buttons = uiHelper.getDialogButtons(
+    i18n.t('general.cancel'),
+    {
+      id: 'cancel-cloud-sync-config-button',
+      text: i18n.t('general.cancel'),
+      click: () => {
+        $('#cloud-sync-box').dialog('close');
+      }
+    },
+    i18n.t('general.save'),
+    {
+      id: 'save-cloud-sync-config-button',
+      text: i18n.t('general.save'),
+      click: async () => {
+        await handleCloudSyncConfigurationSave();
+      }
     }
-  };
-
-  dialogOptions.buttons[i18n.t('general.cancel')] = {
-    id: 'cancel-cloud-sync-config-button',
-    text: i18n.t('general.cancel'),
-    click: () => {
-      $('#cloud-sync-box').dialog('close');
-    }
-  };
+  );
 
   return dialogOptions;
 }

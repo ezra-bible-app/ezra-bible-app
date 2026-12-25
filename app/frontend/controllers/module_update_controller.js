@@ -153,24 +153,25 @@ module.exports.showModuleUpdateDialog = async function() {
       dialogContent.innerHTML = dialogBoxTemplateStep2.innerHTML;
       $dialogBox.localize();
 
-      let buttons = {};
+      let buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          if (!moduleUpdateInitiated || moduleUpdateCompleted) {
+            $dialogBox.dialog('destroy');
+            $dialogBox.remove();
+            resolve(confirmed);
+          }
+        },
+        i18n.t('general.update'),
+        function(event) {
+          if (event.target.closest('button').classList.contains('ui-state-disabled')) {
+            return;
+          }
 
-      buttons[i18n.t('general.update')] = function(event) {
-        if (event.target.closest('button').classList.contains('ui-state-disabled')) {
-          return;
+          performModuleUpdate();
+          confirmed = true;
         }
-
-        performModuleUpdate();
-        confirmed = true;
-      };
-
-      buttons[i18n.t('general.cancel')] = function() {
-        if (!moduleUpdateInitiated || moduleUpdateCompleted) {
-          $dialogBox.dialog('destroy');
-          $dialogBox.remove();
-          resolve(confirmed);
-        }
-      };
+      );
 
       $dialogBox.dialog("option", "buttons", buttons);
 
