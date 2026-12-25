@@ -9,6 +9,104 @@ const { Then } = require('@wdio/cucumber-framework');
 const { expect } = require('chai');
 const appHelper = require('../helpers/app_helper.js');
 
+Then('the BibleSync interface matches the bundled feature configuration', async function () {
+  const result = await appHelper.getWebClient().execute(() => ({
+    configured: window.ezraFeatureFlags.ezraBibleSync,
+    root: document.documentElement.classList.contains('feature-ezraBibleSync'),
+    option: getComputedStyle(document.getElementById('bibleSyncEnabledOption')).display !== 'none',
+    setup: getComputedStyle(document.getElementById('setup-bible-sync-button').parentElement).display !== 'none',
+    enabled: require('./app/frontend/controllers/bible_sync_controller.js').isEnabled()
+  }));
+  expect(result.root).to.equal(result.configured);
+  expect(result.option).to.equal(result.configured);
+  expect(result.setup).to.equal(result.configured);
+  expect(result.enabled).to.equal(false);
+});
+
+Then('changing the BibleSync feature class stops sessions and preserves settings', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const controller = require('./app/frontend/controllers/bible_sync_controller.js');
+    const root = document.documentElement;
+    const feature = 'feature-ezraBibleSync';
+    const originalFeature = root.classList.contains(feature);
+    const originalIpc = window.ipcBibleSync;
+    const originalSet = ipcSettings.set;
+    let stops = 0;
+    let configureCalls = 0;
+    let releaseStart;
+    let blockStart = false;
+    const saved = [];
+    const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+    try {
+      window.ipcBibleSync = {
+        configure: async () => {
+          configureCalls++;
+          if (blockStart) await new Promise(resolve => { releaseStart = resolve; });
+        },
+        stop: async () => { stops++; },
+        getSpeakers: async () => []
+      };
+      ipcSettings.set = async (key, value) => saved.push({ key, value });
+      root.classList.add(feature);
+      await settle();
+      await controller.showDialog();
+      const originalUser = $('#bible-sync-user').val();
+      $('#bible-sync-user').val('Feature flag test').trigger('change');
+      await settle();
+      await controller.setEnabled(true);
+      const active = controller.isEnabled();
+      root.classList.remove(feature);
+      await settle();
+      const disabled = {
+        enabled: controller.isEnabled(),
+        dialogOpen: $('#bible-sync-box').dialog('isOpen'),
+        option: getComputedStyle(document.getElementById('bibleSyncEnabledOption')).display,
+        setup: getComputedStyle(document.getElementById('setup-bible-sync-button').parentElement).display,
+        stops
+      };
+      await controller.setEnabled(true);
+      await controller.showDialog();
+      const blocked = { enabled: controller.isEnabled(), dialogOpen: $('#bible-sync-box').dialog('isOpen'), configureCalls };
+      root.classList.add(feature);
+      await settle();
+      await controller.showDialog();
+      const restored = {
+        enabled: controller.isEnabled(),
+        user: $('#bible-sync-user').val(),
+        option: getComputedStyle(document.getElementById('bibleSyncEnabledOption')).display
+      };
+      blockStart = true;
+      const starting = controller.setEnabled(true);
+      await settle();
+      root.classList.remove(feature);
+      await settle();
+      releaseStart();
+      await starting;
+      const interrupted = { enabled: controller.isEnabled(), stops };
+      root.classList.add(feature);
+      await settle();
+      await controller.showDialog();
+      $('#bible-sync-user').val(originalUser).trigger('change');
+      await settle();
+      $('#bible-sync-box').dialog('close');
+      return { active, disabled, blocked, restored, interrupted, savedKeys: saved.map(item => item.key) };
+    } finally {
+      root.classList.toggle(feature, originalFeature);
+      await settle();
+      window.ipcBibleSync = originalIpc;
+      ipcSettings.set = originalSet;
+    }
+  });
+  expect(result.active).to.equal(true);
+  expect(result.disabled).to.deep.equal({ enabled: false, dialogOpen: false, option: 'none', setup: 'none', stops: 1 });
+  expect(result.blocked).to.deep.equal({ enabled: false, dialogOpen: false, configureCalls: 1 });
+  expect(result.restored.enabled).to.equal(false);
+  expect(result.restored.user).to.equal('Feature flag test');
+  expect(result.restored.option).not.to.equal('none');
+  expect(result.interrupted).to.deep.equal({ enabled: false, stops: 2 });
+  expect(result.savedKeys).to.deep.equal(['bibleSync', 'bibleSync']);
+});
+
 Then('the panel strip follows visible buttons in landscape and portrait', async function () {
   const browser = appHelper.getWebClient();
   const originalWindow = await browser.electron.execute(electron => {
@@ -673,7 +771,8 @@ Then('invalid feature configuration is rejected', async function () {
         ezraNoteFiles: true,
         ezraDictionaryPanel: true,
         ezraCommentaryPanel: true,
-        ezraCompareTranslationPanel: true
+        ezraCompareTranslationPanel: true,
+        ezraBibleSync: true
       };
       return [
         undefined,
@@ -701,7 +800,7 @@ Then('invalid feature configuration is rejected', async function () {
       console.error = previousError;
     }
   });
-  expect(result).to.deep.equal(Array(17).fill(true));
+  expect(result).to.deep.equal(Array(19).fill(true));
 });
 
 Then('legacy tag and note preferences migrate independently', async function () {

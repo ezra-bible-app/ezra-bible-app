@@ -43,6 +43,11 @@ let saving = false;
 let navigationQueue = Promise.resolve();
 let navigationMessageSequence = 0;
 let cancelNavigationMessage = null;
+let featureGeneration = 0;
+
+function isFeatureAvailable() {
+  return document.documentElement.classList.contains('feature-ezraBibleSync');
+}
 
 function getNavigationDelay() {
   const delay = Number(settings.navigationDelay);
@@ -163,7 +168,7 @@ async function formatNavigationReference(reference) {
 }
 
 async function discovered(speaker) {
-  if (!enabled || !running) return;
+  if (!isFeatureAvailable() || !enabled || !running) return;
   if (!speaker || !speaker.speakerId || speakers.has(speaker.speakerId)) return;
   speakers.set(speaker.speakerId, speaker);
   refreshSpeakers();
@@ -201,7 +206,7 @@ function renderPrompt() {
 }
 
 function promptNext() {
-  if (!enabled || !running || configOpen) return;
+  if (!isFeatureAvailable() || !enabled || !running || configOpen) return;
   if (promptOpen) {
     renderPrompt();
     return;
@@ -270,6 +275,7 @@ function clearSpeakers(clearDecisions) {
 }
 
 async function start() {
+  if (!isFeatureAvailable()) throw new Error('BibleSync feature is disabled');
   clearSpeakers(false);
   const startGeneration = generation;
   const configuration = { ...settings };
@@ -287,7 +293,7 @@ async function start() {
 }
 
 function onEvent(event) {
-  if (!event) return;
+  if (!event || !isFeatureAvailable()) return;
   if (event.type === 'speaker') {
     discovered(event.payload).catch(showError);
   } else if (event.type === 'speakerRemoved') {
@@ -397,7 +403,7 @@ async function parseReferences(reference, translation) {
 }
 
 async function navigate(payload, eventGeneration, messageSequence) {
-  if (eventGeneration !== generation || !running || !['personal', 'audience'].includes(settings.mode) ||
+  if (!isFeatureAvailable() || eventGeneration !== generation || !running || !['personal', 'audience'].includes(settings.mode) ||
       !payload || payload.domain !== 'BIBLE-VERSE' ||
       (messageSequence !== null && messageSequence !== navigationMessageSequence)) return;
   const speaker = speakers.get(payload.speakerId);
@@ -541,7 +547,7 @@ async function navigate(payload, eventGeneration, messageSequence) {
 }
 
 module.exports.sendNavigation = async function(book, chapter, verse, translation) {
-  if (!running || !['speaker', 'personal'].includes(settings.mode)) return;
+  if (!isFeatureAvailable() || !running || !['speaker', 'personal'].includes(settings.mode)) return;
   if (!book || !chapter || !translation) return;
   try {
     await window.ipcBibleSync.sendNavigation({
@@ -554,7 +560,7 @@ module.exports.sendNavigation = async function(book, chapter, verse, translation
 };
 
 module.exports.sendTabNavigation = async function(tab) {
-  if (!running || !['speaker', 'personal'].includes(settings.mode) ||
+  if (!isFeatureAvailable() || !running || !['speaker', 'personal'].includes(settings.mode) ||
       app_controller.tab_controller.getTab() !== tab || tab.getTextType() == null) return;
 
   let book = tab.getTextType() === 'book' ? tab.getBook() : null;
@@ -602,6 +608,22 @@ module.exports.init = async function() {
   enabled = false;
   running = false;
   window.ipcBibleSync.onEvent(onEvent);
+  let featureAvailable = isFeatureAvailable();
+  const featureObserver = new MutationObserver(() => {
+    const available = isFeatureAvailable();
+    if (available === featureAvailable) return;
+    featureAvailable = available;
+    if (!available) {
+      featureGeneration++;
+      enabled = false;
+      running = false;
+      clearSpeakers(true);
+      if (configOpen) $('#bible-sync-box').dialog('close');
+      status();
+      window.ipcBibleSync.stop().catch(showError);
+    }
+  });
+  featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   let startupStopError;
   try {
     await window.ipcBibleSync.stop();
@@ -610,7 +632,7 @@ module.exports.init = async function() {
   }
   if (platformHelper.isCordova()) {
     nodejs.channel.on('engine', (message) => {
-      if (message === 'resumed' && enabled) start().catch((error) => {
+      if (message === 'resumed' && enabled && isFeatureAvailable()) start().catch((error) => {
         enabled = false;
         status();
         showError(error);
@@ -633,6 +655,7 @@ module.exports.isEnabled = function() {
 };
 
 module.exports.setEnabled = async function(enable) {
+  if (enable && !isFeatureAvailable()) return;
   if (saving || enabled === enable) return;
   if (enable && !settings.user) {
     showError(new Error(i18n.t('bible-sync.invalid-settings')));
@@ -640,6 +663,7 @@ module.exports.setEnabled = async function(enable) {
     return;
   }
   saving = true;
+  const operationGeneration = featureGeneration;
   $('#bible-sync-toggle').prop('disabled', true);
   const configControls = $('#bible-sync-mode, #bible-sync-user, #bible-sync-passphrase, #bible-sync-new-book-tab, #bible-sync-show-navigation-message, #bible-sync-navigation-delay')
     .prop('disabled', true);
@@ -657,8 +681,10 @@ module.exports.setEnabled = async function(enable) {
         await window.ipcBibleSync.stop();
         clearSpeakers(true);
       } catch (error) {
-        enabled = true;
-        running = wasRunning;
+        if (operationGeneration === featureGeneration && isFeatureAvailable()) {
+          enabled = true;
+          running = wasRunning;
+        }
         throw error;
       }
     }
@@ -678,6 +704,7 @@ module.exports.setEnabled = async function(enable) {
 };
 
 module.exports.showDialog = async function() {
+  if (!isFeatureAvailable()) return;
   $('#bible-sync-mode').val(settings.mode);
   $('#bible-sync-user').val(settings.user);
   $('#bible-sync-passphrase').val(settings.passphrase);
@@ -692,7 +719,7 @@ module.exports.showDialog = async function() {
     return saveQueue;
   };
   const saveSettings = async (enable) => {
-    if (saving) return;
+    if (saving || !isFeatureAvailable()) return;
     const next = {
       mode: $('#bible-sync-mode').val(),
       user: $('#bible-sync-user').val().trim(),
@@ -713,6 +740,7 @@ module.exports.showDialog = async function() {
     }
     const previous = settings;
     const wasEnabled = enabled;
+    const operationGeneration = featureGeneration;
     const sessionChanged = next.mode !== previous.mode || next.user !== previous.user ||
       next.passphrase !== previous.passphrase;
     const restart = enable && (!wasEnabled || sessionChanged);
@@ -728,9 +756,9 @@ module.exports.showDialog = async function() {
     } catch (error) {
       settings = previous;
       if (restart) {
-        enabled = wasEnabled;
+        enabled = wasEnabled && operationGeneration === featureGeneration && isFeatureAvailable();
         try {
-          if (wasEnabled) {
+          if (enabled) {
             await start();
           } else {
             await window.ipcBibleSync.stop();

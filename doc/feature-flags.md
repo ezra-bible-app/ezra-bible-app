@@ -10,7 +10,8 @@ window.ezraFeatureFlags = {
   ezraNoteFiles: false,
   ezraDictionaryPanel: false,
   ezraCommentaryPanel: false,
-  ezraCompareTranslationPanel: true
+  ezraCompareTranslationPanel: true,
+  ezraBibleSync: true
 };
 ```
 
@@ -84,6 +85,12 @@ commentaries and their settings are preserved.
 Disabling `ezraCompareTranslationPanel` hides the compare translations panel.
 Installed translations and other translation display options are unaffected.
 Re-enabling the flag restores availability, subject to the panel's settings.
+
+## BibleSync
+
+Disabling `ezraBibleSync` hides the BibleSync controls and stops an active
+session. Its configuration is preserved. Re-enabling the feature makes the
+controls available again; a session must be started by the user.
 
 Feature flags only control the interface; they are not access controls and do
 not prevent access to data or backend functionality.

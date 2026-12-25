@@ -43,6 +43,12 @@ Feature: Feature flags
   Scenario: Compare translations availability responds to runtime feature changes
     Then changing the compare translations feature class preserves panel settings
 
+  Scenario: Bundled configuration controls BibleSync availability at startup
+    Then the BibleSync interface matches the bundled feature configuration
+
+  Scenario: BibleSync can be disabled and restored at runtime
+    Then changing the BibleSync feature class stops sessions and preserves settings
+
   Scenario: Shared preferences are migrated without overwriting separate values
     Then legacy tag and note preferences migrate independently
 
