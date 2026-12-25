@@ -688,7 +688,7 @@ Then('changing the word study feature class updates availability and cancels pen
   expect(result.restored).to.equal(true);
 });
 
-Then('disabling tagging keeps the tagged verses visible without tagging labels', { timeout: 30000 }, async function () {
+Then('the tagged verse tab retains the normal tab layout', { timeout: 30000 }, async function () {
   const browser = appHelper.getWebClient();
   await browser.execute(async () => {
     const tag = document.querySelector('.tag[tag-id]');
@@ -698,6 +698,64 @@ Then('disabling tagging keeps the tagged verses visible without tagging labels',
     const header = document.querySelector('.verse-list-header h2.tagging-enabled-label');
     return Boolean(header && document.querySelector('.verse-list .verse-box'));
   }), { timeout: 15000, timeoutMsg: 'Tagged verses did not load' });
+  const result = await browser.execute(async () => {
+    const root = document.documentElement;
+    const original = root.classList.contains('feature-ezraTaggingSystem');
+    const tab = document.querySelector('#verse-list-tabs .ui-tabs-nav > li.ui-tabs-selected');
+    const link = tab.querySelector('a');
+    const enabledTitle = link.querySelector('.tagging-enabled-label');
+    const disabledTitle = link.querySelector('.tagging-disabled-label');
+    const measure = (enabled) => {
+      root.classList.toggle('feature-ezraTaggingSystem', enabled);
+      const reference = tab.cloneNode(true);
+      const referenceLink = reference.querySelector('a');
+      const title = enabled ? enabledTitle.innerHTML : disabledTitle.innerHTML;
+      const suffix = Array.from(link.childNodes).filter(node => node.nodeType === Node.TEXT_NODE)
+        .map(node => node.textContent).join('');
+      referenceLink.innerHTML = title + suffix;
+      reference.style.position = 'absolute';
+      reference.style.visibility = 'hidden';
+      tab.parentElement.appendChild(reference);
+      try {
+        const actualRect = tab.getBoundingClientRect();
+        const referenceRect = reference.getBoundingClientRect();
+        const referenceClose = reference.querySelector('.close-tab-button');
+        referenceClose.style.removeProperty('display');
+        const close = getComputedStyle(referenceClose);
+        const label = getComputedStyle(enabled ? enabledTitle : disabledTitle);
+        return {
+          widthDifference: actualRect.width - referenceRect.width,
+          heightDifference: actualRect.height - referenceRect.height,
+          labelDisplay: label.display,
+          labelPadding: [label.paddingTop, label.paddingRight, label.paddingBottom, label.paddingLeft],
+          closeDisplay: close.display,
+          closePaddingTop: parseFloat(close.paddingTop),
+          closePaddingRight: parseFloat(close.paddingRight)
+        };
+      } finally {
+        reference.remove();
+      }
+    };
+    try {
+      return { enabled: measure(true), disabled: measure(false) };
+    } finally {
+      root.classList.toggle('feature-ezraTaggingSystem', original);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  });
+  for (const state of [result.enabled, result.disabled]) {
+    expect(state.widthDifference).to.be.closeTo(0, 0.1);
+    expect(state.heightDifference).to.be.closeTo(0, 0.1);
+    expect(state.labelDisplay).to.equal('inline');
+    expect(state.labelPadding).to.deep.equal(['0px', '0px', '0px', '0px']);
+    expect(state.closeDisplay).to.equal('inline-block');
+    expect(state.closePaddingTop).to.be.greaterThan(0);
+    expect(state.closePaddingRight).to.be.greaterThan(0);
+  }
+});
+
+Then('disabling tagging keeps the tagged verses visible without tagging labels', { timeout: 30000 }, async function () {
+  const browser = appHelper.getWebClient();
   const result = await browser.execute(async () => {
     const root = document.documentElement;
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');

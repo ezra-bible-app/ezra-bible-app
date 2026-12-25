@@ -234,7 +234,7 @@ h2:nth-of-type(1) {
   padding: 0;
 }
 
-#verse-list-tabs ul li span {
+#verse-list-tabs .ui-tabs-nav > li > .close-tab-button {
   padding: 0.5em 0.7em 0.5em 0;
   display: inline-block;
 }
