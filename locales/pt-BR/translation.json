@@ -698,7 +698,7 @@
     "turn-on": "Enable {{feature}}",
     "turn-off": "Disable {{feature}}",
     "save-error": "Could not save feature settings: {{error}}",
-    "ezraTaggingSystem": "Tagging",
+    "ezraTaggingSystem": "Tagging system",
     "ezraWordStudy": "Word study panel",
     "ezraNoteFiles": "Note files panel",
     "ezraDictionaryPanel": "Dictionary panel",
