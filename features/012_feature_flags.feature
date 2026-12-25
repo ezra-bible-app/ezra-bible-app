@@ -28,6 +28,12 @@ Feature: Feature flags
   Scenario: Dictionary panel availability responds to runtime feature changes
     Then changing the dictionary panel feature class preserves settings and blocks dictionary links
 
+  Scenario: Bundled configuration controls commentary panel availability at startup
+    Then the commentary panel matches the bundled feature configuration
+
+  Scenario: Commentary panel availability responds to runtime feature changes
+    Then changing the commentary panel feature class closes its settings and blocks commentary links
+
   Scenario: Shared preferences are migrated without overwriting separate values
     Then legacy tag and note preferences migrate independently
 

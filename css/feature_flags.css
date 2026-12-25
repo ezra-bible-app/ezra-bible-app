@@ -48,3 +48,7 @@ html:not(.feature-ezraNoteFiles) #notes-panel {
 html:not(.feature-ezraDictionaryPanel) #dictionary-panel {
   display: none !important;
 }
+
+html:not(.feature-ezraCommentaryPanel) #commentary-panel {
+  display: none !important;
+}

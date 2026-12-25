@@ -85,6 +85,100 @@ Then('the dictionary panel matches the bundled feature configuration', async fun
   expect(result.buttonVisible).to.equal(result.configured);
 });
 
+Then('the commentary panel matches the bundled feature configuration', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const button = document.querySelector('#panel-buttons [rel="commentary-panel"]');
+    return {
+      configured: window.ezraFeatureFlags.ezraCommentaryPanel,
+      root: document.documentElement.classList.contains('feature-ezraCommentaryPanel'),
+      enabled: registry.isEnabled('commentary-panel'),
+      buttonVisible: getComputedStyle(button).display !== 'none'
+    };
+  });
+  expect(result.root).to.equal(result.configured);
+  expect(result.enabled).to.equal(result.configured);
+  expect(result.buttonVisible).to.equal(result.configured);
+});
+
+Then('changing the commentary panel feature class closes its settings and blocks commentary links', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const helper = require('./app/frontend/helpers/sword_url_helper.js');
+    const root = document.documentElement;
+    const buttons = document.getElementById('panel-buttons');
+    const panel = registry.getInstance('commentary-panel');
+    const previousClass = root.classList.contains('feature-ezraCommentaryPanel');
+    const previousActive = buttons.activePanel;
+    const previousSettings = Array.from(registry.disabledPanels);
+    const oldNotify = registry.notifyDisabled;
+    const oldModule = ipcNsi.getLocalModule;
+    const oldAllModules = ipcNsi.getAllLocalModules;
+    const oldOpen = panel.openModuleEntry;
+    let notifications = 0;
+    let opened = 0;
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    };
+    try {
+      root.classList.add('feature-ezraCommentaryPanel');
+      await settle();
+      await buttons._updatePanels('commentary-panel', false);
+      $('#commentary-settings-dialog').dialog('open');
+      registry.notifyDisabled = () => { notifications++; };
+      ipcNsi.getLocalModule = async () => ({ name: 'Test', type: 'Commentaries' });
+      panel.openModuleEntry = async () => { opened++; };
+      root.classList.remove('feature-ezraCommentaryPanel');
+      await settle();
+      await helper.handleSwordUrl('sword://Test/entry');
+      const disabled = {
+        enabled: registry.isEnabled('commentary-panel'),
+        active: buttons.activePanel,
+        buttonHidden: getComputedStyle(buttons.querySelector('[rel="commentary-panel"]')).display === 'none',
+        panelHidden: getComputedStyle(document.getElementById('commentary-panel')).display === 'none',
+        dialogClosed: !$('#commentary-settings-dialog').dialog('isOpen'),
+        sameInstance: registry.getInstance('commentary-panel') === panel,
+        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
+        notifications, opened
+      };
+      root.classList.add('feature-ezraCommentaryPanel');
+      await settle();
+      let resolveModules;
+      ipcNsi.getAllLocalModules = () => new Promise(resolve => { resolveModules = resolve; });
+      const pendingDialog = panel.showCommentarySettingsDialog();
+      root.classList.remove('feature-ezraCommentaryPanel');
+      await settle();
+      resolveModules([]);
+      await pendingDialog;
+      const pendingDialogClosed = !$('#commentary-settings-dialog').dialog('isOpen');
+      root.classList.add('feature-ezraCommentaryPanel');
+      await settle();
+      return { disabled, pendingDialogClosed, restored: registry.isEnabled('commentary-panel') };
+    } finally {
+      $('#commentary-settings-dialog').dialog('close');
+      registry.notifyDisabled = oldNotify;
+      ipcNsi.getLocalModule = oldModule;
+      ipcNsi.getAllLocalModules = oldAllModules;
+      panel.openModuleEntry = oldOpen;
+      root.classList.toggle('feature-ezraCommentaryPanel', previousClass);
+      await settle();
+      if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
+    }
+  });
+  expect(result.disabled.enabled).to.equal(false);
+  expect(result.disabled.active).not.to.equal('commentary-panel');
+  expect(result.disabled.buttonHidden).to.equal(true);
+  expect(result.disabled.panelHidden).to.equal(true);
+  expect(result.disabled.dialogClosed).to.equal(true);
+  expect(result.disabled.sameInstance).to.equal(true);
+  expect(result.disabled.unchangedSettings).to.equal(true);
+  expect(result.disabled.notifications).to.equal(1);
+  expect(result.disabled.opened).to.equal(0);
+  expect(result.pendingDialogClosed).to.equal(true);
+  expect(result.restored).to.equal(true);
+});
+
 Then('changing the dictionary panel feature class preserves settings and blocks dictionary links', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
@@ -368,15 +462,17 @@ Then('invalid feature configuration is rejected', async function () {
         undefined,
         {},
         { tagging: true },
-        { ezraTaggingSystem: 'false', ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true },
+        { ezraTaggingSystem: 'false', ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: true },
         { ezraTaggingSystem: true },
-        { ezraTaggingSystem: true, ezraWordStudy: 'false', ezraNoteFiles: true, ezraDictionaryPanel: true },
+        { ezraTaggingSystem: true, ezraWordStudy: 'false', ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: true },
         { ezraTaggingSystem: true, ezraWordStudy: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: 'false', ezraDictionaryPanel: true },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: 'false', ezraDictionaryPanel: true, ezraCommentaryPanel: true },
         { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: 'false' },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, extra: 1 },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, 'invalid flag': true }
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: 'false', ezraCommentaryPanel: true },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: 'false' },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: true, extra: 1 },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: true, 'invalid flag': true }
       ].map(flags => {
         window.ezraFeatureFlags = flags;
         try {
@@ -392,7 +488,7 @@ Then('invalid feature configuration is rejected', async function () {
       console.error = previousError;
     }
   });
-  expect(result).to.deep.equal(Array(12).fill(true));
+  expect(result).to.deep.equal(Array(14).fill(true));
 });
 
 Then('legacy tag and note preferences migrate independently', async function () {

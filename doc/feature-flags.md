@@ -8,7 +8,8 @@ window.ezraFeatureFlags = {
   ezraTaggingSystem: false,
   ezraWordStudy: false,
   ezraNoteFiles: false,
-  ezraDictionaryPanel: true
+  ezraDictionaryPanel: false,
+  ezraCommentaryPanel: true
 };
 ```
 
@@ -70,6 +71,12 @@ Disabling `ezraDictionaryPanel` hides the dictionary panel and prevents
 dictionary links from opening it. Installed dictionaries and the separate word
 study panel are unaffected. Re-enabling the flag restores availability, subject
 to the panel's existing settings.
+
+## Commentary panel
+
+Disabling `ezraCommentaryPanel` hides the commentary panel, closes its settings
+dialog, and prevents commentary links from opening the panel. Installed
+commentaries and their settings are preserved.
 
 Feature flags only control the interface; they are not access controls and do
 not prevent access to data or backend functionality.
