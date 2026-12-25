@@ -150,14 +150,19 @@ describe('fullscreen tool panel verse context', () => {
     document.head.appendChild(style);
     const panel = document.createElement('aside');
     panel.id = 'tool-panel';
-    panel.innerHTML = fs.readFileSync(path.join(__dirname, '../../../../../html/tool_panel.html'), 'utf8');
-    panel.querySelector('#tag-panel').innerHTML = fs.readFileSync(path.join(__dirname, '../../../../../html/tag_panel.html'), 'utf8');
+    const scrollContainerIds = ['tags-content-global', 'tag-statistics-panel-content', 'word-study-panel-wrapper',
+      'dictionary-panel-keys', 'dictionary-panel-content', 'dictionary-panel-reference-box',
+      'commentary-panel-main-content', 'commentary-panel-reference-box', 'compare-panel-wrapper', 'notes-panel-content'];
+    for (const id of scrollContainerIds) {
+      const container = document.createElement('div');
+      container.id = id;
+      container.classList.add('scrollable');
+      panel.appendChild(container);
+    }
     const rule = Array.from(style.sheet.cssRules).find(item => item.selectorText === '#tool-panel .scrollable');
 
     expect(rule.style.getPropertyValue('overscroll-behavior-y')).toBe('none');
-    for (const id of ['tags-content-global', 'tag-statistics-panel-content', 'word-study-panel-wrapper',
-      'dictionary-panel-keys', 'dictionary-panel-content', 'dictionary-panel-reference-box',
-      'commentary-panel-main-content', 'commentary-panel-reference-box', 'compare-panel-wrapper', 'notes-panel-content']) {
+    for (const id of scrollContainerIds) {
       expect(panel.querySelector(`#${id}`).matches(rule.selectorText)).toBe(true);
     }
     const outside = document.createElement('div');

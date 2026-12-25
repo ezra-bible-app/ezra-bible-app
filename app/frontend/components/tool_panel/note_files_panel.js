@@ -16,8 +16,27 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./tool_panels.js').getInstance(id);
+
 const eventController = require('../../controllers/event_controller.js');
 const { html } = require('../../helpers/ezra_helper.js');
+
+const template = html`
+<section id="notes-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
+  <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
+    <a href="#" id="notes-panel-header" i18n="[html]notes-panel.default-header"></a>
+  </h3>
+  <div id="notes-panel-wrapper">
+    <div id="notes-panel-menu" class="panel-menu">
+      <!-- Empty menu area for now -->
+      <button id="add-note-file-button" class="fg-button ui-state-default ui-corner-all" i18n="notes-panel.add-note-file"></button>
+    </div>
+  </div>
+  <div id="notes-panel-content" class="scrollable ui-accordion-content ui-helper-reset ui-widget-content ui-corner-bottom ui-accordion-content-active">
+    <!-- Empty content for note files -->
+  </div>
+</section>
+`;
 
 /**
  * The NoteFilesPanel component represents the panel for managing note files.
@@ -50,7 +69,8 @@ class NoteFilesPanel {
     });
 
     let refreshWithTagId = async (tagId) => {
-      const tagObject = await tag_assignment_panel.tag_store.getTag(tagId);
+      const tagPanel = getToolPanel('tag-panel');
+      const tagObject = await tagPanel.tag_store.getTag(tagId);
 
       if (tagObject.noteFileId != null) {
         this.refreshNoteFiles();
@@ -412,5 +432,20 @@ class NoteFilesPanel {
     });
   }
 }
+
+NoteFilesPanel.panelDefinition = {
+  id: 'notes-panel',
+  init() {
+    return new NoteFilesPanel();
+  },
+  event: 'on-notes-panel-switched',
+  title: 'notes-panel.show-note-files',
+  icon: 'fa-solid fa-file-lines',
+  buttonId: 'note-files-panel-button',
+  hidden: true,
+  stylesheet: 'css/note_files_panel.css',
+  stylesheetMedia: 'all',
+  markup: template.innerHTML
+};
 
 module.exports = NoteFilesPanel;

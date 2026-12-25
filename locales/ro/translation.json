@@ -127,6 +127,7 @@
     }
   },
   "general": {
+    "tool-panel-disabled": "The panel \"{{panel}}\" is disabled.",
     "ezra-bible-app": "Ezra Bible App",
     "about-ezra-bible-app": "Despre Ezra Bible App",
     "general-app-info": "Informații generale despre Ezra Bible App pot fi găsite pe site-ul web.<br>Informații tehnice despre dezvoltarea Ezra Bible App pot fi găsite pe GitHub.",

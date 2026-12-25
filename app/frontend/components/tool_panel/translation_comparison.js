@@ -20,9 +20,38 @@ const VerseBox = require("../../ui_models/verse_box.js");
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
-const { getPlatform } = require('../../helpers/ezra_helper.js');
+const { html, getPlatform } = require('../../helpers/ezra_helper.js');
 const VerseBoxHelper = require('../../helpers/verse_box_helper.js');
 const sectionLabelHelper = require('../../helpers/section_label_helper.js');
+
+const template = html`
+<section id="compare-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
+  <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
+    <a href="#" id="compare-panel-header" i18n="[html]compare-panel.default-header"></a>
+    <div id="compare-panel-fullscreen-button" class="panel-header-icon panel-fullscreen-button fg-button ui-corner-all ui-state-default" i18n="[title]menu.fullscreen">
+      <i class="fas fa-expand"></i>
+    </div>
+  </h3>
+
+  <div id="compare-panel-wrapper" class="scrollable panel-wrapper ui-accordion-content ui-helper-reset ui-widget-content ui-corner-bottom ui-accordion-content-active">
+    <div id="compare-translations-loading-indicator">
+      <div style="float: left;" i18n="bible-browser.loading-verse-translations"></div>
+
+      <div class="loader">
+        <div class="bounce1"></div>
+        <div class="bounce2"></div>
+        <div class="bounce3"></div>
+      </div>
+    </div>
+
+    <div id="compare-panel-help" style="padding-left: 0.5em;">
+      <p i18n="[html]compare-panel.help-instruction"></p>
+    </div>
+
+    <div id="compare-panel-content" class="panel-content"></div>
+  </div>
+</section>
+`;
 
 /**
  * The TranslationComparison component implements a tool panel that shows selected verses
@@ -288,5 +317,16 @@ class TranslationComparison {
     }, 50);
   }
 }
+
+TranslationComparison.panelDefinition = {
+  id: 'compare-panel',
+  init() {
+    return new TranslationComparison();
+  },
+  event: 'on-compare-panel-switched',
+  title: 'compare-panel.show-parallel-translations',
+  icon: 'fa fa-align-left',
+  markup: template.innerHTML
+};
 
 module.exports = TranslationComparison;

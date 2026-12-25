@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const { html, showDialog } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 const TagGroupManager = require('./tag_group_manager.js');
@@ -261,8 +263,9 @@ class TagGroupList extends HTMLElement {
         if (currentBook != null) {
           let tagGroupUsedInBook = true;
 
-          if (tag_assignment_panel.tagGroupUsed()) {
-            const currentTagGroupId = tag_assignment_panel.currentTagGroupId;
+          const tagPanel = getToolPanel('tag-panel');
+          if (tagPanel.tagGroupUsed()) {
+            const currentTagGroupId = tagPanel.currentTagGroupId;
 
             const dbBibleBook = await ipcDb.getBibleBook(currentBook);
             const bibleBookId = dbBibleBook.id;

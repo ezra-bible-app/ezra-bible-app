@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const VerseBox = require('../ui_models/verse_box.js');
 const verseListController = require('./verse_list_controller.js');
 const VerseReferenceHelper = require('../helpers/verse_reference_helper.js');
@@ -120,7 +122,8 @@ class VerseContextController {
     app_controller.verse_selection.setVerseAsSelection(currentVerseText);
 
     verseListController.bindEventsAfterBibleTextLoaded(undefined, true);
-    app_controller.word_study_controller.bindAfterBibleTextLoaded();
+    const wordStudyController = getToolPanel('word-study-panel');
+    wordStudyController.bindAfterBibleTextLoaded();
   }
 
   getButton() {

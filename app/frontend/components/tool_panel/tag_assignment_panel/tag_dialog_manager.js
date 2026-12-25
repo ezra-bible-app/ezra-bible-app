@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panels.js').getInstance(id);
+
 const { waitUntilIdle, showDialog } = require('../../../helpers/ezra_helper.js');
 const eventController = require('../../../controllers/event_controller.js');
 const verseListController = require('../../../controllers/verse_list_controller.js');
@@ -97,7 +99,8 @@ class TagDialogManager {
         id: 'create-tag-button',
         text: i18n.t('tags.create-tag'),
         click: function() {
-          tag_assignment_panel.tag_dialog_manager.saveNewTag(this);
+          const tagPanel = getToolPanel('tag-panel');
+          tagPanel.tag_dialog_manager.saveNewTag(this);
         }
       }
     );
@@ -200,7 +203,8 @@ class TagDialogManager {
           $(this).dialog('close');
 
           const addTagsToGroupTagList = document.getElementById('add-tags-to-group-tag-list');
-          tag_assignment_panel.addTagsToGroup(tag_assignment_panel.currentTagGroupId, addTagsToGroupTagList.addList);
+          const tagPanel = getToolPanel('tag-panel');
+          tagPanel.addTagsToGroup(tagPanel.currentTagGroupId, addTagsToGroupTagList.addList);
         }
       }
     );
@@ -225,7 +229,8 @@ class TagDialogManager {
     eventController.subscribe('on-enter-pressed', () => {
       if ($('#add-tags-to-group-dialog').dialog('isOpen')) {
         const addTagsToGroupTagList = document.getElementById('add-tags-to-group-tag-list');
-        tag_assignment_panel.addTagsToGroup(tag_assignment_panel.currentTagGroupId, addTagsToGroupTagList.addList);
+        const tagPanel = getToolPanel('tag-panel');
+        tagPanel.addTagsToGroup(tagPanel.currentTagGroupId, addTagsToGroupTagList.addList);
         $('#add-tags-to-group-dialog').dialog('close');
       }
     });

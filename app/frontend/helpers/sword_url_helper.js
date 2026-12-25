@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const swordModuleHelper = require('./sword_module_helper.js');
 
 /**
@@ -148,6 +150,7 @@ module.exports.handleSwordUrl = async function(href, referenceBoxHelper, sourceE
  * @param {string} key - The raw key from the URL
  */
 async function handleStrongsReference(moduleName, key, sourceElement=null) {
+  if (!panelAvailable('word-study-panel')) return;
   let strongsNumber = key.replace(/^0+/, ''); // Remove leading zeros
   let isGreek = moduleName.indexOf('Greek') != -1;
   let prefix = isGreek ? 'G' : 'H';
@@ -160,7 +163,8 @@ async function handleStrongsReference(moduleName, key, sourceElement=null) {
 
   let strongsKey = prefix + strongsNumber;
 
-  let wordStudyPanel = app_controller.word_study_controller._wordStudyPanel;
+  const wordStudyController = getToolPanel('word-study-panel');
+  let wordStudyPanel = wordStudyController._wordStudyPanel;
 
   // If the link was clicked from within the word study panel, use stacking
   // so the user can navigate back to the previous content via breadcrumbs.
@@ -172,7 +176,7 @@ async function handleStrongsReference(moduleName, key, sourceElement=null) {
     await wordStudyPanel.updateWithKey(strongsKey, true);
   }
 
-  switchToPanel('word-study-panel');
+  await switchToPanel('word-study-panel');
 }
 
 /**
@@ -183,10 +187,11 @@ async function handleStrongsReference(moduleName, key, sourceElement=null) {
  * @param {string} key - The entry key to open
  */
 async function handleDictionaryReference(moduleName, key) {
-  let dictionaryPanel = app_controller.dictionaryPanel;
+  if (!panelAvailable('dictionary-panel')) return;
+  let dictionaryPanel = getToolPanel('dictionary-panel');
   await dictionaryPanel.openModuleEntry(moduleName, key);
 
-  switchToPanel('dictionary-panel');
+  await switchToPanel('dictionary-panel');
 }
 
 /**
@@ -197,10 +202,11 @@ async function handleDictionaryReference(moduleName, key) {
  * @param {string} key - The entry key to open
  */
 async function handleCommentaryReference(moduleName, key) {
-  let commentaryPanel = app_controller.commentaryPanel;
+  if (!panelAvailable('commentary-panel')) return;
+  let commentaryPanel = getToolPanel('commentary-panel');
   await commentaryPanel.openModuleEntry(moduleName, key);
 
-  switchToPanel('commentary-panel');
+  await switchToPanel('commentary-panel');
 }
 
 /**
@@ -240,10 +246,19 @@ function showModuleNotInstalledMessage(moduleName) {
  * Switch the tool panel to the specified panel ID.
  * @param {string} panelId - The panel ID to switch to (e.g., 'dictionary-panel', 'word-study-panel')
  */
-function switchToPanel(panelId) {
+function panelAvailable(panelId) {
+  const registry = require('../components/tool_panel/tool_panels.js');
+  if (!registry.isEnabled(panelId)) {
+    registry.notifyDisabled(panelId);
+    return false;
+  }
+  return true;
+}
+
+async function switchToPanel(panelId) {
   let panelButtons = document.querySelector('panel-buttons');
   if (panelButtons) {
-    panelButtons._updatePanels(panelId, false);
+    await panelButtons._updatePanels(panelId, false);
   }
 }
 

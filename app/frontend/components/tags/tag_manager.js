@@ -15,6 +15,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const ItemListManager = require("./item_list_manager.js");
 const eventController = require('../../controllers/event_controller.js');
 
@@ -81,7 +83,8 @@ class TagManager extends ItemListManager {
    * @override
    */
   async getDbItems() {
-    let dbItems = await tag_assignment_panel.tag_store.getTagList();
+    const tagPanel = getToolPanel('tag-panel');
+    let dbItems = await tagPanel.tag_store.getTagList();
     return dbItems;
   }
 }

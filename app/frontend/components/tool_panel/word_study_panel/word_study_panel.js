@@ -27,6 +27,26 @@ const { renderVerseContext, updateVerseContextReference } = require('../verse_co
 
 let jsStrongs = null;
 
+const template = html`
+<section id="word-study-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
+  <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
+    <a href="#" id="word-study-panel-header" i18n="[html]word-study-panel.default-header"></a>
+    <div id="word-study-panel-fullscreen-button" class="panel-header-icon panel-fullscreen-button fg-button ui-corner-all ui-state-default" i18n="[title]menu.fullscreen">
+      <i class="fas fa-expand"></i>
+    </div>
+    <div id="word-study-panel-copy-button" class="panel-header-icon fg-button ui-corner-all ui-state-default" i18n="[title]word-study-panel.copy-to-clipboard" style="display: none;">
+      <i class="fas fa-copy"></i>
+    </div>
+  </h3>
+  <div id="word-study-panel-wrapper" class="scrollable panel-wrapper ui-accordion-content ui-helper-reset ui-widget-content ui-corner-bottom ui-accordion-content-active">
+    <div id="word-study-panel-verse-context" class="tool-panel-verse-context"></div>
+    <div id="word-study-panel-help" style="padding-left: 0.5em;"></div>
+    <div id="word-study-panel-breadcrumbs" class="word-study-title panel-content"></div>
+    <div id="word-study-panel-content" class="panel-content"></div>
+  </div>
+</section>
+`;
+
 /**
  * The WordStudyPanel component handles all event handling and updates of the
  * word study panel component.
@@ -59,6 +79,19 @@ class WordStudyPanel {
       event.preventDefault();
       event.stopPropagation();
       this.handleCopyButtonClick();
+    });
+
+    this.wordStudyPanel.on('click', 'a[data-word-study-action]', (event) => {
+      event.preventDefault();
+      const link = event.currentTarget;
+      const action = link.getAttribute('data-word-study-action');
+      if (action === 'update') {
+        this.updateWithKey(decodeURIComponent(link.getAttribute('data-key')));
+      } else if (action === 'rewind') {
+        this.rewindStack(Number(link.getAttribute('data-count')));
+      } else if (action === 'reference') {
+        this.openStrongsReference(decodeURIComponent(link.getAttribute('data-key')));
+      }
     });
 
     eventController.subscribe('on-locale-changed', async () => {
@@ -272,8 +305,7 @@ class WordStudyPanel {
   }
 
   getAlternativeStrongsLink(strongsKey) {
-    var functionCall = `app_controller.word_study_controller._wordStudyPanel.updateWithKey("${strongsKey}")`;
-    var currentLink = `<a href='javascript:${functionCall}'>${strongsKey}</a>`;
+    var currentLink = `<a href="#" data-word-study-action="update" data-key="${encodeURIComponent(strongsKey)}">${strongsKey}</a>`;
     return currentLink;
   }
 
@@ -317,7 +349,7 @@ class WordStudyPanel {
       let currentCrumb;
       if (i < this.wordStudyPanelStack.length - 1) {
         const currentRewindNumber = this.wordStudyPanelStack.length - i - 1;
-        currentCrumb = "<a href='javascript:app_controller.word_study_controller._wordStudyPanel.rewindStack(" + currentRewindNumber + ")'>";
+        currentCrumb = `<a href="#" data-word-study-action="rewind" data-count="${currentRewindNumber}">`;
 
         if (i == 0) {
           currentCrumb += this.currentFirstStrongsEntry.rawKey;
@@ -434,9 +466,7 @@ class WordStudyPanel {
 
     var referenceStrongsLemma = jsStrongsEntry.lemma;
 
-    var referenceLink = "<a href=\"javascript:app_controller.word_study_controller._wordStudyPanel.openStrongsReference('";
-    referenceLink += referenceKey;
-    referenceLink += "')\">" + referenceKey + "</a>";
+    var referenceLink = `<a href="#" data-word-study-action="reference" data-key="${encodeURIComponent(referenceKey)}">${referenceKey}</a>`;
     var trClass = (isLastRow ? "" : "class='td-underline'");
 
     referenceTableRow += "<tr + " + trClass + ">" +
@@ -687,5 +717,17 @@ class WordStudyPanel {
     return currentDictContent;
   }
 }
+
+WordStudyPanel.panelDefinition = {
+  id: 'word-study-panel',
+  init() {
+    const WordStudyController = require('../../../controllers/word_study_controller.js');
+    return new WordStudyController();
+  },
+  event: 'on-word-study-panel-switched',
+  title: 'bible-browser.show-wordstudy',
+  icon: 'fa fa-scroll',
+  markup: template.innerHTML
+};
 
 module.exports = WordStudyPanel;

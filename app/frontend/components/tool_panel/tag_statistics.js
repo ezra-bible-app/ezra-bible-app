@@ -16,9 +16,45 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./tool_panels.js').getInstance(id);
+
 const eventController = require('../../controllers/event_controller.js');
 const verseListController = require('../../controllers/verse_list_controller.js');
-const { getPlatform } = require('../../helpers/ezra_helper.js');
+const { html, getPlatform } = require('../../helpers/ezra_helper.js');
+
+const template = html`
+<section id="tag-statistics-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
+  <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
+    <a href="#" id="tag-statistics-panel-header" i18n="[html]tag-statistics-panel.default-header"></a>
+    <div id="tag-statistics-panel-fullscreen-button" class="panel-header-icon panel-fullscreen-button fg-button ui-corner-all ui-state-default" i18n="[title]menu.fullscreen">
+      <i class="fas fa-expand"></i>
+    </div>
+  </h3>
+  <div id="tag-statistics-panel-wrapper">
+    <tag-list-menu box="true"
+                   tag-group-link-event="on-tag-group-list-activated"
+                   tag-group-selection-event="on-tag-group-selected"
+                   tag-group-select-all-event="on-tag-group-all-selected">
+    </tag-list-menu>
+
+    <tag-group-list id="tag-statistics-panel-tag-group-list"
+                    persist="false"
+                    editable="false"
+                    show-tag-count="true"
+                    activation-event="on-tag-group-list-activated"
+                    selection-event="on-tag-group-selected"
+                    select-all-event="on-tag-group-all-selected"
+                    hide-top-border="true"
+                    rounded-bottom-corners="true"
+                    book-filter="true"
+                    style="height: calc(100% - 2.6em); display: none;">
+    </tag-group-list>
+
+    <div id="tag-statistics-panel-content" class="scrollable panel-wrapper panel-content ui-accordion-content ui-helper-reset ui-widget-content ui-corner-bottom ui-accordion-content-active">
+    </div>
+  </div>
+</section>
+`;
 
 class TagStatistics {
   constructor() {
@@ -202,7 +238,8 @@ class TagStatistics {
       let helpInstructionPart1 = i18n.t('tag-statistics-panel.help-instruction-part1', { interpolation: {escapeValue: false} });
       let helpInstructionPart2 = '';
 
-      if (tag_assignment_panel.tagGroupUsed()) {
+      const tagPanel = getToolPanel('tag-panel');
+      if (tagPanel.tagGroupUsed()) {
         helpInstructionPart2 = i18n.t('tag-statistics-panel.help-instruction-part2-tag-group', { interpolation: {escapeValue: false} });
       } else {
         helpInstructionPart2 = i18n.t('tag-statistics-panel.help-instruction-part2', { interpolation: {escapeValue: false} });
@@ -314,5 +351,16 @@ class TagStatistics {
     return this._tagsByVerseCount.length == 0;
   }
 }
+
+TagStatistics.panelDefinition = {
+  id: 'tag-statistics-panel',
+  init() {
+    return new TagStatistics();
+  },
+  event: 'on-tag-statistics-panel-switched',
+  title: 'tag-statistics-panel.default-header',
+  icon: 'fas fa-chart-line',
+  markup: template.innerHTML
+};
 
 module.exports = TagStatistics;

@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const { waitUntilIdle } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 
@@ -155,7 +157,8 @@ class TagSelectionMenu {
     var tagListContainer = this.getTagListContainer();
 
     tagListContainer.find('.tag-browser-tag').filter(function() {
-      return tag_assignment_panel.tag_store.filterRecentlyUsedTags(this);
+      const tagPanel = getToolPanel('tag-panel');
+      return tagPanel.tag_store.filterRecentlyUsedTags(this);
     }).hide();
   }
 
@@ -236,10 +239,11 @@ class TagSelectionMenu {
   }
 
   async requestTagsForMenu(tagGroupId=null, forceRefresh=false) {
-    var tags = await tag_assignment_panel.getTagList(forceRefresh);
+    const tagPanel = getToolPanel('tag-panel');
+    var tags = await tagPanel.getTagList(forceRefresh);
 
     if (tagGroupId != null && tagGroupId > 0) {
-      tags = await tag_assignment_panel.tag_store.getTagGroupMembers(tagGroupId, tags);
+      tags = await tagPanel.tag_store.getTagGroupMembers(tagGroupId, tags);
     }
 
     this.renderTagsInMenu(tags);

@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const IpcRenderer = require('./ipc_renderer.js');
 const VerseBox = require('../ui_models/verse_box.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
@@ -82,7 +84,8 @@ class IpcDb {
 
   async updateTagsOnVerses(tagId, verseBoxes, action) {
     var increment = (action == "add" ? true : false);
-    tag_assignment_panel.updateTagVerseCount(tagId, verseBoxes, increment);
+    const tagPanel = getToolPanel('tag-panel');
+    tagPanel.updateTagVerseCount(tagId, verseBoxes, increment);
 
     var bibleTranslationId = app_controller.tab_controller.getTab().getBibleTranslationId();
     var referenceSeparator = await i18nHelper.getReferenceSeparator(bibleTranslationId);

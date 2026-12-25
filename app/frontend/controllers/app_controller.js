@@ -16,13 +16,14 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const Mousetrap = require('mousetrap');
 
 const VerseBoxHelper = require("../helpers/verse_box_helper.js");
 const VerseSelection = require("../components/verse_selection.js");
 const VerseListPopup = require("../components/verse_list_popup.js");
 const TagSelectionMenu = require("../components/tags/tag_selection_menu.js");
-const TagStatistics = require("../components/tool_panel/tag_statistics.js");
 const DocxExport = require("../components/docx_export/docx_export.js");
 const ModuleSearchController = require("./module_search_controller.js");
 const TranslationController = require("./translation_controller.js");
@@ -32,12 +33,8 @@ const TabSearch = require("../components/tab_search/tab_search.js");
 const TabController = require("./tab_controller.js");
 const OptionsMenu = require("../components/options_menu/options_menu.js");
 const NavigationPane = require("../components/navigation_pane.js");
-const TranslationComparison = require("../components/tool_panel/translation_comparison.js");
-const CommentaryPanel = require("../components/tool_panel/commentary_panel.js");
-const DictionaryPanel = require("../components/tool_panel/dictionary_panel.js");
-const NoteFilesPanel = require("../components/tool_panel/note_files_panel.js");
 const BookSelectionMenu = require("../components/book_selection_menu.js");
-const WordStudyController = require("./word_study_controller.js");
+const toolPanels = require('../components/tool_panel/tool_panels.js');
 const NotesController = require("./notes_controller.js");
 const SwordNotes = require("../components/sword_notes.js");
 const InfoPopup = require("../components/info_popup.js");
@@ -90,7 +87,7 @@ class AppController {
     this.init_component("VerseBoxHelper", "verse_box_helper");
     this.init_component("VerseSelection", "verse_selection");
     this.init_component("TagSelectionMenu", "tag_selection_menu");
-    this.init_component("TagStatistics", "tag_statistics");
+    await toolPanels.initializePanel('tag-statistics-panel', this);
     this.init_component("ModuleSearchController", "module_search_controller");
     this.init_component("TranslationController", "translation_controller");
     this.init_component("TextController", "text_controller");
@@ -99,13 +96,13 @@ class AppController {
     this.init_component("TabController", "tab_controller");
     this.init_component("OptionsMenu", "optionsMenu");
     this.init_component("NavigationPane", "navigation_pane");
-    this.init_component("TranslationComparison", "translationComparison");
-    this.init_component("CommentaryPanel", "commentaryPanel");
-    this.init_component("DictionaryPanel", "dictionaryPanel");
-    this.init_component("NoteFilesPanel", "noteFilesPanel");
+    await toolPanels.initializePanel('compare-panel', this);
+    await toolPanels.initializePanel('commentary-panel', this);
+    await toolPanels.initializePanel('dictionary-panel', this);
+    await toolPanels.initializePanel('notes-panel', this);
     this.init_component("BookSelectionMenu", "book_selection_menu");
     this.init_component("VerseListPopup", "verse_list_popup");
-    this.init_component("WordStudyController", "word_study_controller");
+    await toolPanels.initializePanel('word-study-panel', this);
     this.init_component("NotesController", "notes_controller");
     this.init_component("SwordNotes", "sword_notes");
     this.init_component("InfoPopup", "info_popup");
@@ -205,8 +202,9 @@ class AppController {
 
   async loadSettings() {
     try {
+      const tagPanel = getToolPanel('tag-panel');
       if (this.tab_controller.getTab().isValid() && await ipcDb.getTagCount() > 0) {
-        tag_assignment_panel.showTagListLoadingIndicator();
+        tagPanel.showTagListLoadingIndicator();
       }
 
       typeFaceSettings.init();
@@ -215,9 +213,9 @@ class AppController {
 
       const lastUsedTagGroupId = await ipcSettings.get('lastUsedTagGroupId', null);
       if (lastUsedTagGroupId !== null) {
-        tag_assignment_panel.currentTagGroupId = lastUsedTagGroupId;
+        tagPanel.currentTagGroupId = lastUsedTagGroupId;
         const tagGroupList = document.getElementById('tag-panel-tag-group-list');
-        const tagGroup = await tagGroupList._tagGroupManager.getItemById(tag_assignment_panel.currentTagGroupId);
+        const tagGroup = await tagGroupList._tagGroupManager.getItemById(tagPanel.currentTagGroupId);
         await eventController.publishAsync('on-tag-group-selected', tagGroup);
       }
 
@@ -506,7 +504,8 @@ class AppController {
       );
 
       await waitUntilIdle();
-      tag_assignment_panel.updateTagList(null, tag_assignment_panel.currentTagGroupId, currentTab.getContentId());
+      const tagPanel = getToolPanel('tag-panel');
+      tagPanel.updateTagList(null, tagPanel.currentTagGroupId, currentTab.getContentId());
     }
   }
 

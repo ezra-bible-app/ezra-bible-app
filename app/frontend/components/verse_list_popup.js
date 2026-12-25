@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./tool_panel/tool_panels.js').getInstance(id);
+
 const eventController = require('../controllers/event_controller.js');
 const VerseBoxHelper = require('../helpers/verse_box_helper.js');
 const VerseBox = require('../ui_models/verse_box.js');
@@ -169,7 +171,8 @@ class VerseListPopup {
   }
 
   async openVerseListInNewTab() {
-    app_controller.commentaryPanel.setRefreshBlocked(true);
+    const commentaryPanel = getToolPanel('commentary-panel');
+    commentaryPanel.setRefreshBlocked(true);
 
     // 1) Save the current tab's scroll position
     app_controller.tab_controller.saveTabScrollPosition();
@@ -215,7 +218,7 @@ class VerseListPopup {
       await app_controller.verse_selection.setVerseAsSelection(verseText);
     }
 
-    app_controller.commentaryPanel.setRefreshBlocked(false);
+    commentaryPanel.setRefreshBlocked(false);
   }
 
   getSelectedTagFromClickedElement(clickedElement) {
@@ -229,7 +232,8 @@ class VerseListPopup {
     const selectedTag = this.getSelectedTagFromClickedElement(clickedElement);
     this.currentTagTitle = selectedTag;
 
-    const tagObject = await tag_assignment_panel.tag_store.getTagByTitle(selectedTag);
+    const tagPanel = getToolPanel('tag-panel');
+    const tagObject = await tagPanel.tag_store.getTagByTitle(selectedTag);
     
     if (tagObject != null) {
         this.currentTagId = `${tagObject.id}`;
@@ -579,7 +583,8 @@ class VerseListPopup {
 
     const verseList = document.getElementById('verse-list-popup-verse-list');
     app_controller.sword_notes.initForContainer(verseList);
-    app_controller.word_study_controller.initStrongsForContainer(verseList);
+    const wordStudyController = getToolPanel('word-study-panel');
+    wordStudyController.initStrongsForContainer(verseList);
     initTransChangeTitlesForContainer(verseList);
 
     $('#verse-list-popup-verse-list').show();

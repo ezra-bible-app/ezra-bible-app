@@ -137,6 +137,7 @@
     }
   },
   "general": {
+    "tool-panel-disabled": "The panel \"{{panel}}\" is disabled.",
     "ezra-bible-app": "Ezra Bible App",
     "about-ezra-bible-app": "À propos d'Ezra Bible App",
     "general-app-info": "Des informations générales sur Ezra Bible App sont disponibles sur le site Web.<br> Des informations techniques sur le développement d'Ezra Bible App sont disponibles sur GitHub.",

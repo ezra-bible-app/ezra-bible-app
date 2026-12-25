@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const { html } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 const UiHelper = require('../../helpers/ui_helper.js');
@@ -268,7 +270,10 @@ class TagListMenu extends HTMLElement {
     this.localize();
 
     this.shadowRoot.getElementById('new-standard-tag-button').addEventListener('click', async function(event) {
-      setTimeout(() => { tag_assignment_panel.handleNewTagButtonClick(event); }, 100);
+      setTimeout(() => {
+        const tagPanel = getToolPanel('tag-panel');
+        tagPanel.handleNewTagButtonClick(event);
+      }, 100);
     });
 
     this.shadowRoot.getElementById('all-tags-link').querySelector('a').addEventListener('click', async (event) => {

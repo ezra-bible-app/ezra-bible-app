@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 
 const { html, sleep } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
@@ -268,7 +270,8 @@ class StepInstall extends HTMLElement {
     }
 
     if (strongsInstallSuccessful) {
-      app_controller.word_study_controller.runAvailabilityCheck();
+      const wordStudyController = getToolPanel('word-study-panel');
+      wordStudyController.runAvailabilityCheck();
       this._setInstallationInfoStatus();
     } else {
       this._setInstallationInfoStatus("module-install-failed");

@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./tool_panel/tool_panels.js').getInstance(id);
+
 const VerseBoxHelper = require('../helpers/verse_box_helper.js');
 const VerseBox = require('../ui_models/verse_box.js');
 const i18nHelper = require('../helpers/i18n_helper.js');
@@ -372,8 +374,9 @@ class NavigationPane {
 
     let tagGroupMembers = null;
 
-    if (tag_assignment_panel.tagGroupUsed() && tagGroupFilterOption.isChecked) {
-      tagGroupMembers = await tag_assignment_panel.tag_store.getTagGroupMemberIds(tag_assignment_panel.currentTagGroupId);
+    const tagPanel = getToolPanel('tag-panel');
+    if (tagPanel.tagGroupUsed() && tagGroupFilterOption.isChecked) {
+      tagGroupMembers = await tagPanel.tag_store.getTagGroupMemberIds(tagPanel.currentTagGroupId);
     }
 
     for (let i = 1; i <= chapterCount; i++) {

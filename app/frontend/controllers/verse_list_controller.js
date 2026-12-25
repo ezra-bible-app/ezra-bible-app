@@ -15,6 +15,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const VerseBox = require('../ui_models/verse_box.js');
 const { getPlatform } = require('../helpers/ezra_helper.js');
 const swordModuleHelper = require('../helpers/sword_module_helper.js');
@@ -40,7 +42,8 @@ module.exports.init = function() {
   eventController.subscribe('on-verse-list-init', async (tabIndex) => { this.updateVerseListClasses(tabIndex); });
 
   eventController.subscribe('on-bible-text-loaded', async (context) => {
-    this.applyTagGroupFilter(tag_assignment_panel.currentTagGroupId, context.tabIndex);
+    const tagPanel = getToolPanel('tag-panel');
+    this.applyTagGroupFilter(tagPanel.currentTagGroupId, context.tabIndex);
     this.bindEventsAfterBibleTextLoaded(context.tabIndex);
     this.initScrollListener(context.tabIndex);
   });
@@ -54,7 +57,8 @@ module.exports.init = function() {
   });
 
   eventController.subscribeMultiple(['on-tag-group-filter-enabled', 'on-tag-group-member-changed'], async () => {
-    this.applyTagGroupFilter(tag_assignment_panel.currentTagGroupId);
+    const tagPanel = getToolPanel('tag-panel');
+    this.applyTagGroupFilter(tagPanel.currentTagGroupId);
   });
 
   eventController.subscribe('on-tag-group-filter-disabled', async () => {
@@ -588,7 +592,8 @@ module.exports.applyTagGroupFilter = async function(tagGroupId, tabIndex=undefin
 
   } else {
     // Show tags filtered by current tag group
-    let tagGroupMemberIds = await tag_assignment_panel.tag_store.getTagGroupMemberIds(tagGroupId);
+    const tagPanel = getToolPanel('tag-panel');
+    let tagGroupMemberIds = await tagPanel.tag_store.getTagGroupMemberIds(tagGroupId);
 
     allTagElements.forEach((tagElement) => {
       let currentTagId = parseInt(tagElement.getAttribute('tag-id'));

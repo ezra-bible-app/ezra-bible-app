@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const eventController = require('./event_controller.js');
 const {waitUntilIdle} = require('../helpers/ezra_helper.js');
 const VerseSearch = require('../components/tab_search/verse_search.js');
@@ -499,7 +501,8 @@ class ModuleSearchController {
   }
 
   validateStrongsKey() {
-    if (!app_controller.word_study_controller.isValidStrongsKey(this.getSearchTerm())) {
+    const wordStudyController = getToolPanel('word-study-panel');
+    if (!wordStudyController.isValidStrongsKey(this.getSearchTerm())) {
       $('#module-search-validation-message').css('visibility', 'visible');
       $('#module-search-validation-message').prop('title', i18n.t('bible-browser.strongs-number-not-valid'));
       $('#start-module-search-button').addClass('ui-state-disabled');
@@ -651,12 +654,13 @@ class ModuleSearchController {
         const useExtendedVerseBoundaries = currentTab.getSearchOptions()['extendedVerseBoundaries'];
 
         if (searchType == "strongsNumber" && event != null) {
-          if (!app_controller.word_study_controller.isValidStrongsKey(this.currentSearchTerm)) {
+          const wordStudyController = getToolPanel('word-study-panel');
+          if (!wordStudyController.isValidStrongsKey(this.currentSearchTerm)) {
             this.isSearchInProgress = false;
             return;
           }
 
-          app_controller.word_study_controller.showWordInfo(this.currentSearchTerm, false /* do not show strongs box */);
+          wordStudyController.showWordInfo(this.currentSearchTerm, false /* do not show strongs box */);
         }
 
         if (!showSearchResultsInPopup) {
@@ -915,7 +919,8 @@ class ModuleSearchController {
     const translationId = sourceTab.getBibleTranslationId();
 
     $('#search-results-box').dialog('close');
-    app_controller.commentaryPanel.setRefreshBlocked(true);
+    const commentaryPanel = getToolPanel('commentary-panel');
+    commentaryPanel.setRefreshBlocked(true);
     app_controller.tab_controller.saveTabScrollPosition();
 
     try {
@@ -957,7 +962,7 @@ class ModuleSearchController {
       );
       await eventController.publishAsync('on-tab-selected', tabIndex);
     } finally {
-      app_controller.commentaryPanel.setRefreshBlocked(false);
+      commentaryPanel.setRefreshBlocked(false);
     }
   }
 

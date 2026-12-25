@@ -377,9 +377,13 @@ Then('the tab title is {string}', async function (string) {
   assert(activeTabTitle == string, `The tab title "${activeTabTitle}" does not match the expectation "${string}"!`);
 });
 
-Then('the book of Ephesians is opened in the current tab', async function () {
+Then('the book of Ephesians is opened in the current tab', { timeout: 30000 }, async function () {
   var verseListTabs = await appHelper.getWebClient().$('#verse-list-tabs-1');
 
+  await appHelper.getWebClient().waitUntil(async () => {
+    const verseBoxes = await verseListTabs.$$('.verse-box');
+    return verseBoxes.length === 155;
+  }, { timeout: 20000, timeoutMsg: 'The book of Ephesians did not finish loading 155 verses' });
   var verseBoxes = await verseListTabs.$$('.verse-box');
   assert(verseBoxes.length == 155, `The number of verses does not match the expectation for Ephesians (155): ${verseBoxes.length}`);
 

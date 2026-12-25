@@ -31,7 +31,7 @@ let jsStrongs = null;
  * It handles the state of the word study panel.
  * 
  * Like other controllers it is only initialized once. It is accessible at the
- * global object `app_controller.word_study_controller`.
+ * tool panel registry under the `word-study-panel` ID.
  * 
  * @category Controller
  */
@@ -93,7 +93,7 @@ class WordStudyController {
     });
 
     eventController.subscribe('on-bible-text-loaded', (context) => {
-      this.bindAfterBibleTextLoaded(context.tabIndex);
+      return this.bindAfterBibleTextLoaded(context.tabIndex);
     });
 
     eventController.subscribe('on-tab-selected', () => {
