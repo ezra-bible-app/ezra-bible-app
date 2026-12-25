@@ -6,6 +6,9 @@
 # (at your option) any later version.
 
 Feature: Feature flags
+  Scenario: The empty panel strip releases its layout space
+    Then the panel strip follows visible buttons in landscape and portrait
+
   Scenario: Bundled configuration controls tagging availability at startup
     Then the tagging interface matches the bundled feature configuration
     And invalid feature configuration is rejected

@@ -9,6 +9,134 @@ const { Then } = require('@wdio/cucumber-framework');
 const { expect } = require('chai');
 const appHelper = require('../helpers/app_helper.js');
 
+Then('the panel strip follows visible buttons in landscape and portrait', async function () {
+  const browser = appHelper.getWebClient();
+  const originalWindow = await browser.electron.execute(electron => {
+    const window = electron.BrowserWindow.getFocusedWindow();
+    return { bounds: window.getBounds(), maximized: window.isMaximized() };
+  });
+
+  try {
+    for (const [width, height] of [[1200, 800], [700, 900]]) {
+      await browser.electron.execute((electron, w, h) => {
+        const window = electron.BrowserWindow.getFocusedWindow();
+        if (window.isMaximized()) window.unmaximize();
+        window.setSize(w, h);
+      }, width, height);
+      await browser.waitUntil(() => browser.execute(portrait =>
+        window.matchMedia('(max-aspect-ratio: 13/10)').matches === portrait, width < height));
+
+      const result = await browser.execute(async () => {
+        const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+        const root = document.documentElement;
+        const buttons = document.getElementById('panel-buttons');
+        const compare = buttons.querySelector('[rel="compare-panel"]');
+        const notes = buttons.querySelector('[rel="notes-panel"]');
+        const features = [...new Set(registry.panels.map(panel => panel.featureClass).filter(Boolean))];
+        const originalFeatures = features.filter(feature => root.classList.contains(feature));
+        const disabledPanels = new Set(registry.disabledPanels);
+        const originalSettings = registry.settings;
+        const originalActive = buttons.activePanel;
+        const compareDisabled = compare.disabled;
+        const notesHidden = notes.classList.contains('hidden');
+        const settle = async () => {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          await registry.transition;
+          await new Promise(resolve => setTimeout(resolve, 0));
+        };
+        const measure = () => {
+          const container = document.getElementById('app-container');
+          const style = getComputedStyle(container);
+          const rect = buttons.getBoundingClientRect();
+          return {
+            display: getComputedStyle(buttons).display,
+            width: rect.width,
+            height: rect.height,
+            column: parseFloat(style.gridTemplateColumns),
+            lastRow: parseFloat(style.gridTemplateRows.split(' ').pop()),
+            contentLeft: document.querySelector('#app-container > main').getBoundingClientRect().left -
+              container.getBoundingClientRect().left,
+            paddingLeft: parseFloat(style.paddingLeft)
+          };
+        };
+        try {
+          const initial = measure();
+          const initiallyVisible = Array.from(buttons.querySelectorAll('button')).filter(button =>
+            !button.classList.contains('hidden') && !button.classList.contains('registry-disabled') &&
+            !button.classList.contains('feature-disabled')).length;
+          registry.settings = { set: async () => {} };
+          await registry.setEnabled('compare-panel', true);
+          await registry.setEnabled('notes-panel', true);
+          features.forEach(feature => root.classList.remove(feature));
+          await settle();
+          const empty = measure();
+          root.classList.add('feature-ezraCompareTranslationPanel');
+          await settle();
+          const visible = measure();
+          root.classList.remove('feature-ezraCompareTranslationPanel');
+          await settle();
+          const featureDisabled = measure();
+          root.classList.add('feature-ezraCompareTranslationPanel');
+          await settle();
+          buttons.disable('compare-panel');
+          await settle();
+          const contextualDisabled = measure();
+          buttons.enable('compare-panel');
+          await registry.setEnabled('compare-panel', false);
+          await settle();
+          const registryDisabled = measure();
+          notes.classList.add('hidden');
+          root.classList.add('feature-ezraNoteFiles');
+          await settle();
+          const notesHiddenMeasure = measure();
+          notes.classList.remove('hidden');
+          await settle();
+          const notesVisible = measure();
+          notes.classList.add('hidden');
+          await settle();
+          return { initial, initiallyVisible, empty, visible, featureDisabled, contextualDisabled, registryDisabled,
+                   notesHiddenMeasure, notesVisible, hiddenAgain: measure() };
+        } finally {
+          notes.classList.toggle('hidden', notesHidden);
+          if (compareDisabled) buttons.disable('compare-panel');
+          else buttons.enable('compare-panel');
+          await registry.setEnabled('compare-panel', !disabledPanels.has('compare-panel'));
+          await registry.setEnabled('notes-panel', !disabledPanels.has('notes-panel'));
+          registry.settings = originalSettings;
+          features.forEach(feature => root.classList.toggle(feature, originalFeatures.includes(feature)));
+          await settle();
+          if (originalActive && registry.isEnabled(originalActive)) await buttons._updatePanels(originalActive, false);
+        }
+      });
+
+      expect(result.initial.display === 'none').to.equal(result.initiallyVisible === 0);
+      for (const state of ['empty', 'featureDisabled', 'registryDisabled', 'notesHiddenMeasure', 'hiddenAgain']) {
+        expect(result[state].display, state).to.equal('none');
+        expect(result[state].width, state).to.equal(0);
+        expect(result[state].height, state).to.equal(0);
+        if (width > height) {
+          expect(result[state].column, state).to.equal(0);
+          expect(result[state].contentLeft, state).to.be.closeTo(result[state].paddingLeft, 0.1);
+        } else {
+          expect(result[state].lastRow, state).to.equal(0);
+        }
+      }
+      for (const state of ['visible', 'contextualDisabled', 'notesVisible']) {
+        expect(result[state].display, state).not.to.equal('none');
+        expect(result[state].width, state).to.be.greaterThan(0);
+        expect(result[state].height, state).to.be.greaterThan(0);
+        expect(width > height ? result[state].column : result[state].lastRow, state).to.be.greaterThan(0);
+      }
+    }
+  } finally {
+    await browser.electron.execute((electron, original) => {
+      const window = electron.BrowserWindow.getFocusedWindow();
+      window.setBounds(original.bounds);
+      if (original.maximized) window.maximize();
+    }, originalWindow);
+  }
+});
+
 Then('the tagging interface matches the bundled feature configuration', async function () {
   const result = await appHelper.getWebClient().execute(() => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');

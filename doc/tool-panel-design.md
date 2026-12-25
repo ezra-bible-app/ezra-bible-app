@@ -268,6 +268,11 @@ should therefore handle events appropriately while hidden. Feature-specific
 are independent of persistent registry enablement. The note-files panel, for
 example, also has its own feature-visibility setting.
 
+When all panel buttons are hidden, the button strip collapses so it does not
+reserve space in landscape or portrait layout. It reappears when a button
+becomes visible. Contextually disabled buttons remain visible and therefore
+keep the strip in place.
+
 Feature flags and their distributor configuration are described in the
 [feature-flag guide](feature-flags.md). They control UI visibility, not access
 to backend functionality or stored data.

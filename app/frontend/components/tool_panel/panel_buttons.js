@@ -29,6 +29,9 @@ const template = html`
     :host {
        height: 100%;
     }
+    :host(.no-visible-buttons) {
+      display: none;
+    }
     #panel-switches {
      --icon-size: 1em; 
      --button-size: calc(var(--icon-size) + 1em);
@@ -118,7 +121,26 @@ class PanelButtons extends HTMLElement {
   }
 
   connectedCallback() {
+    this._buttonObserver = new MutationObserver(mutations => {
+      if (mutations.some(mutation => mutation.target !== this || mutation.type === 'childList')) {
+        this._updateVisibility();
+      }
+    });
+    this._buttonObserver.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    this._updateVisibility();
     this._ready = this._connect();
+  }
+
+  disconnectedCallback() {
+    this._buttonObserver.disconnect();
+  }
+
+  _updateVisibility() {
+    const hasVisibleButton = Array.from(this.querySelectorAll('button')).some(button =>
+      !button.classList.contains('hidden') &&
+      !button.classList.contains('registry-disabled') &&
+      !button.classList.contains('feature-disabled'));
+    this.classList.toggle('no-visible-buttons', !hasVisibleButton);
   }
 
   async _connect() {
