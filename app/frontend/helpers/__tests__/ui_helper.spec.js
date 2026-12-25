@@ -33,6 +33,7 @@ describe('UiHelper.getDialogButtons', () => {
   afterEach(() => {
     setPlatform(originalPlatform);
     delete global.platformHelper;
+    delete window.ipcGeneral;
   });
 
   it('returns the cancel button first on non-Windows platforms', () => {
@@ -61,5 +62,71 @@ describe('UiHelper.getDialogButtons', () => {
     expect(Object.keys(buttons)).toEqual(['Save', 'Cancel']);
     expect(buttons['Cancel']).toBe(cancelHandler);
     expect(buttons['Save']).toBe(actionHandler);
+  });
+
+  describe('on Linux', () => {
+    beforeEach(() => {
+      global.platformHelper = { isElectron: () => true };
+      setPlatform('linux');
+    });
+
+    it('returns the action button first on KDE', async () => {
+      window.ipcGeneral = { getDesktopEnvironment: async () => 'kde' };
+
+      const uiHelper = new UiHelper();
+      await uiHelper.initDesktopEnvironment();
+
+      const buttons = uiHelper.getDialogButtons(
+        'Cancel', cancelHandler,
+        'Save', actionHandler
+      );
+
+      expect(Object.keys(buttons)).toEqual(['Save', 'Cancel']);
+      expect(buttons['Cancel']).toBe(cancelHandler);
+      expect(buttons['Save']).toBe(actionHandler);
+    });
+
+    it('returns the cancel button first on GNOME', async () => {
+      window.ipcGeneral = { getDesktopEnvironment: async () => 'gnome' };
+
+      const uiHelper = new UiHelper();
+      await uiHelper.initDesktopEnvironment();
+
+      const buttons = uiHelper.getDialogButtons(
+        'Cancel', cancelHandler,
+        'Save', actionHandler
+      );
+
+      expect(Object.keys(buttons)).toEqual(['Cancel', 'Save']);
+      expect(buttons['Cancel']).toBe(cancelHandler);
+      expect(buttons['Save']).toBe(actionHandler);
+    });
+
+    it('returns the cancel button first when the desktop environment is unknown', async () => {
+      window.ipcGeneral = { getDesktopEnvironment: async () => 'unknown' };
+
+      const uiHelper = new UiHelper();
+      await uiHelper.initDesktopEnvironment();
+
+      const buttons = uiHelper.getDialogButtons(
+        'Cancel', cancelHandler,
+        'Save', actionHandler
+      );
+
+      expect(Object.keys(buttons)).toEqual(['Cancel', 'Save']);
+      expect(buttons['Cancel']).toBe(cancelHandler);
+      expect(buttons['Save']).toBe(actionHandler);
+    });
+
+    it('keeps the default (cancel first) when the IPC client is not available yet', () => {
+      const buttons = new UiHelper().getDialogButtons(
+        'Cancel', cancelHandler,
+        'Save', actionHandler
+      );
+
+      expect(Object.keys(buttons)).toEqual(['Cancel', 'Save']);
+      expect(buttons['Cancel']).toBe(cancelHandler);
+      expect(buttons['Save']).toBe(actionHandler);
+    });
   });
 });
