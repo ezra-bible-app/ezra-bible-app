@@ -34,7 +34,8 @@ distribute the changed configuration.
 Startup adds `feature-<name>` to the document's `<html>` element for each
 enabled flag and removes it for each disabled flag. CSS can use selectors such
 as `html:not(.feature-ezraTaggingSystem) .tagging-option` to hide feature-specific
-content. A future flag needs a configuration entry and corresponding UI rules.
+content. These rules are in [`feature_flags.css`](../css/feature_flags.css).
+A future flag needs a configuration entry and corresponding UI rules.
 
 Tool-panel definitions can specify `featureClass: 'feature-ezraTaggingSystem'`; the
 registry checks the root class before rendering and observes later changes.
