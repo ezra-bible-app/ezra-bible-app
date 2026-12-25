@@ -39,8 +39,20 @@ as `html:not(.feature-ezraTaggingSystem) .tagging-option` to hide feature-specif
 content. These rules are in [`feature_flags.css`](../css/feature_flags.css).
 A future flag needs a configuration entry and corresponding UI rules.
 
+Some components also use a `featureObserver`: a `MutationObserver` watching the
+`class` attribute of `<html>`. Unlike CSS visibility rules, these observers
+handle runtime state changes, such as closing dialogs, cancelling pending word
+information, or stopping BibleSync. For examples, see the
+[tag selection menu](../app/frontend/components/tags/tag_selection_menu.js),
+[word study controller](../app/frontend/controllers/word_study_controller.js),
+and [BibleSync controller](../app/frontend/controllers/bible_sync_controller.js).
+Each observer checks the relevant class when notified; it is not a shared
+feature-management service.
+
 Tool-panel definitions can specify `featureClass: 'feature-ezraTaggingSystem'`; the
-registry checks the root class before rendering and observes later changes.
+registry checks the root class before rendering and its
+[`featureObserver`](../app/frontend/components/tool_panel/tool_panel_registry.js)
+updates panel availability when classes change.
 Feature availability combines with the separately persisted
 `disabledToolPanels` setting and temporary contextual state. Disabling a
 feature does not erase the user's panel settings or destroy panel instances.
