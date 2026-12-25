@@ -23,6 +23,7 @@ describe('fullscreen tool panel verse context', () => {
 
   beforeEach(() => {
     window.$ = window.jQuery;
+    document.documentElement.classList.add('feature-ezraWordStudy');
     document.body.innerHTML = `
       <div class="verse-list-rtl">
         <div class="verse-box" verse-bible-book-short="Gen">
@@ -46,6 +47,7 @@ describe('fullscreen tool panel verse context', () => {
   });
 
   afterEach(() => {
+    document.documentElement.classList.remove('feature-ezraWordStudy');
     delete window.$;
     delete window.uiHelper;
     delete window.ipcNsi;

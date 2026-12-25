@@ -5,7 +5,7 @@
    the Free Software Foundation, either version 2 of the License, or
    (at your option) any later version. */
 
-const { Then } = require('@wdio/cucumber-framework');
+const { After, Then } = require('@wdio/cucumber-framework');
 const { expect } = require('chai');
 const appHelper = require('../helpers/app_helper.js');
 
@@ -702,6 +702,11 @@ Then('changing the word study feature class updates availability and cancels pen
 
 Then('the tagged verse tab retains the normal tab layout', { timeout: 30000 }, async function () {
   const browser = appHelper.getWebClient();
+  this.originalTaggedViewTabId = await browser.execute(() => app_controller.tab_controller.getTab().elementId);
+  this.addedTaggedViewTabId = await browser.execute(async () => {
+    const tab = await app_controller.tab_controller.addTab();
+    return tab.elementId;
+  });
   await browser.execute(async () => {
     const tag = document.querySelector('.tag[tag-id]');
     await app_controller.openTaggedVerses(tag.getAttribute('tag-id'), tag.textContent);
@@ -764,6 +769,31 @@ Then('the tagged verse tab retains the normal tab layout', { timeout: 30000 }, a
     expect(state.closePaddingTop).to.be.greaterThan(0);
     expect(state.closePaddingRight).to.be.greaterThan(0);
   }
+});
+
+After({ tags: '@tagged-view-layout', timeout: 60000 }, async function () {
+  if (!this.originalTaggedViewTabId) return;
+  const browser = appHelper.getWebClient();
+  await browser.waitUntil(
+    () => browser.execute(() => app_controller.tab_controller.tabOperationsEnabled),
+    { timeout: 50000 }
+  );
+  await browser.execute((originalId, addedId) => {
+    const controller = app_controller.tab_controller;
+    const originalIndex = controller.getAllTabs().findIndex(tab => tab.elementId === originalId);
+    if (originalIndex < 0) throw new Error('The original tab was removed during the tagged view test');
+    const addedIndex = controller.getAllTabs().findIndex(tab => tab.elementId === addedId);
+    if (addedIndex >= 0) controller.removeTabByIndex(addedIndex);
+    const restoredIndex = controller.getAllTabs().findIndex(tab => tab.elementId === originalId);
+    controller.tabs.tabs('select', restoredIndex);
+  }, this.originalTaggedViewTabId, this.addedTaggedViewTabId);
+  await browser.waitUntil(
+    () => browser.execute(id => {
+      const controller = app_controller.tab_controller;
+      return controller.getTab().elementId === id && controller.tabOperationsEnabled;
+    }, this.originalTaggedViewTabId),
+    { timeout: 50000 }
+  );
 });
 
 Then('disabling tagging keeps the tagged verses visible without tagging labels', { timeout: 30000 }, async function () {

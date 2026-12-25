@@ -21,7 +21,7 @@
 Feature: Verse tagging
   In order to categorize verses I can assign tags to each individual verse.
 
-  @remove-last-tag-after-scenario
+  @remove-last-tag-after-scenario @tagged-view-layout
   Scenario: Creating and assigning a tag to one verse
     Given I open the book selection menu
     And I select the book Ephesians
