@@ -63,7 +63,7 @@ class Startup {
   }
 
   initFeatureFlags() {
-    const flags = window.ezraFeatureFlags;
+    const flags = window.featureFlags;
     if (!flags || typeof flags !== 'object' || Array.isArray(flags) ||
         typeof flags.ezraTaggingSystem !== 'boolean' ||
         typeof flags.ezraWordStudy !== 'boolean' ||

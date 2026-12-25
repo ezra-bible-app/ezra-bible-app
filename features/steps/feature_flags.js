@@ -11,7 +11,7 @@ const appHelper = require('../helpers/app_helper.js');
 
 Then('the BibleSync interface matches the bundled feature configuration', async function () {
   const result = await appHelper.getWebClient().execute(() => ({
-    configured: window.ezraFeatureFlags.ezraBibleSync,
+    configured: window.featureFlags.ezraBibleSync,
     root: document.documentElement.classList.contains('feature-ezraBibleSync'),
     option: getComputedStyle(document.getElementById('bibleSyncEnabledOption')).display !== 'none',
     setup: getComputedStyle(document.getElementById('setup-bible-sync-button').parentElement).display !== 'none',
@@ -240,7 +240,7 @@ Then('the tagging interface matches the bundled feature configuration', async fu
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const visible = selector => getComputedStyle(document.querySelector(selector)).display !== 'none';
     return {
-      configured: window.ezraFeatureFlags.ezraTaggingSystem,
+      configured: window.featureFlags.ezraTaggingSystem,
       root: document.documentElement.classList.contains('feature-ezraTaggingSystem'),
       panel: registry.isEnabled('tag-panel'),
       statistics: registry.isEnabled('tag-statistics-panel'),
@@ -264,7 +264,7 @@ Then('the word study interface matches the bundled feature configuration', async
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const button = document.querySelector('#panel-buttons [rel="word-study-panel"]');
     return {
-      configured: window.ezraFeatureFlags.ezraWordStudy,
+      configured: window.featureFlags.ezraWordStudy,
       root: document.documentElement.classList.contains('feature-ezraWordStudy'),
       panel: registry.isEnabled('word-study-panel'),
       button: getComputedStyle(button).display !== 'none',
@@ -282,7 +282,7 @@ Then('the note files interface matches the bundled feature configuration', async
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const button = document.getElementById('note-files-panel-button');
     return {
-      configured: window.ezraFeatureFlags.ezraNoteFiles,
+      configured: window.featureFlags.ezraNoteFiles,
       root: document.documentElement.classList.contains('feature-ezraNoteFiles'),
       enabled: registry.isEnabled('notes-panel'),
       featureDisabled: button.classList.contains('feature-disabled'),
@@ -300,7 +300,7 @@ Then('the dictionary panel matches the bundled feature configuration', async fun
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const button = document.querySelector('#panel-buttons [rel="dictionary-panel"]');
     return {
-      configured: window.ezraFeatureFlags.ezraDictionaryPanel,
+      configured: window.featureFlags.ezraDictionaryPanel,
       root: document.documentElement.classList.contains('feature-ezraDictionaryPanel'),
       enabled: registry.isEnabled('dictionary-panel'),
       buttonVisible: getComputedStyle(button).display !== 'none'
@@ -316,7 +316,7 @@ Then('the compare translations panel matches the bundled feature configuration',
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const button = document.querySelector('#panel-buttons [rel="compare-panel"]');
     return {
-      configured: window.ezraFeatureFlags.ezraCompareTranslationPanel,
+      configured: window.featureFlags.ezraCompareTranslationPanel,
       root: document.documentElement.classList.contains('feature-ezraCompareTranslationPanel'),
       enabled: registry.isEnabled('compare-panel'),
       buttonVisible: getComputedStyle(button).display !== 'none'
@@ -397,7 +397,7 @@ Then('the commentary panel matches the bundled feature configuration', async fun
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const button = document.querySelector('#panel-buttons [rel="commentary-panel"]');
     return {
-      configured: window.ezraFeatureFlags.ezraCommentaryPanel,
+      configured: window.featureFlags.ezraCommentaryPanel,
       root: document.documentElement.classList.contains('feature-ezraCommentaryPanel'),
       enabled: registry.isEnabled('commentary-panel'),
       buttonVisible: getComputedStyle(button).display !== 'none'
@@ -759,7 +759,7 @@ Then('disabling tagging closes the open tag selection menu', async function () {
 
 Then('invalid feature configuration is rejected', async function () {
   const result = await appHelper.getWebClient().execute(() => {
-    const original = window.ezraFeatureFlags;
+    const original = window.featureFlags;
     const loading = document.getElementById('startup-loading-indicator');
     const previousHtml = loading.innerHTML;
     const previousError = console.error;
@@ -786,7 +786,7 @@ Then('invalid feature configuration is rejected', async function () {
         { ...valid, extra: 1 },
         { ...valid, 'invalid flag': true }
       ].map(flags => {
-        window.ezraFeatureFlags = flags;
+        window.featureFlags = flags;
         try {
           window.startup.initFeatureFlags();
           return false;
@@ -795,7 +795,7 @@ Then('invalid feature configuration is rejected', async function () {
         }
       });
     } finally {
-      window.ezraFeatureFlags = original;
+      window.featureFlags = original;
       loading.innerHTML = previousHtml;
       console.error = previousError;
     }

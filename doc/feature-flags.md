@@ -4,7 +4,7 @@ Feature flags customize which parts of the interface are available. The
 distributor configuration is [`lib/feature_flags.js`](../lib/feature_flags.js):
 
 ```javascript
-window.ezraFeatureFlags = {
+window.featureFlags = {
   ezraTaggingSystem: false,
   ezraWordStudy: false,
   ezraNoteFiles: false,
