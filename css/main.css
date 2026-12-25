@@ -1414,7 +1414,7 @@ main.content {
 }
 
 .bible-sync-toggle[aria-checked='true'] .bible-sync-toggle-track {
-  background-color: #2e7d32;
+  background-color: var(--accent-color);
 }
 
 .bible-sync-toggle[aria-checked='true'] .bible-sync-toggle-track > span {

@@ -8,6 +8,8 @@ const dialogTemplate = html`
   <div id="feature-selection-list"></div>
 </div>
 `;
+let activeDialogPromise = null;
+let saving = false;
 
 /**
  * Update a feature flag and its document class.
@@ -57,18 +59,19 @@ function createFeatureRow(name, enabled) {
   const row = $('<div class="feature-selection-row">');
   const label = $('<span class="feature-selection-label">').text(i18n.t(`feature-flags.${name}`));
   const button = $('<button type="button" class="bible-sync-toggle feature-flag-toggle" role="switch">')
+    .data('featureFlag', name)
     .append('<span class="bible-sync-toggle-track" aria-hidden="true"><span></span></span>');
 
   updateToggle(button, name, enabled);
+  button.prop('disabled', saving);
   button.on('click', async () => {
-    if (button.prop('disabled')) return;
+    if (saving) return;
     const previousState = window.featureFlags[name];
     const nextState = !previousState;
     const hadPreviousOverride = Object.prototype.hasOwnProperty.call(window.featureFlagOverrides, name);
     const previousOverride = window.featureFlagOverrides[name];
-    const toggles = $('#feature-selection-list .feature-flag-toggle');
-
-    toggles.prop('disabled', true);
+    saving = true;
+    $('#feature-selection-list .feature-flag-toggle').prop('disabled', true);
     module.exports.toggleFeatureFlag(name, nextState);
     window.featureFlagOverrides[name] = nextState;
     updateToggle(button, name, nextState);
@@ -83,10 +86,14 @@ function createFeatureRow(name, enabled) {
       } else {
         delete window.featureFlagOverrides[name];
       }
-      updateToggle(button, name, previousState);
+      const currentButton = $('#feature-selection-list .feature-flag-toggle').filter(function() {
+        return $(this).data('featureFlag') === name;
+      });
+      updateToggle(currentButton, name, window.featureFlags[name]);
       reportSaveError(error);
     } finally {
-      toggles.prop('disabled', false);
+      saving = false;
+      $('#feature-selection-list .feature-flag-toggle').prop('disabled', false);
     }
   });
 
@@ -95,6 +102,11 @@ function createFeatureRow(name, enabled) {
 }
 
 module.exports.showDialog = function() {
+  if (activeDialogPromise) {
+    $('#feature-selection-box').dialog('moveToTop');
+    return activeDialogPromise;
+  }
+
   document.querySelector('#boxes').appendChild(dialogTemplate.content.cloneNode(true));
   const $dialogBox = $('#feature-selection-box');
   const list = $dialogBox.find('#feature-selection-list');
@@ -102,16 +114,17 @@ module.exports.showDialog = function() {
     list.append(createFeatureRow(name, enabled));
   });
 
-  return new Promise(resolve => {
-    const dialogOptions = uiHelper.getDialogOptions(Math.min(400, window.innerWidth - 30), null, true);
+  activeDialogPromise = new Promise(resolve => {
+    const dialogOptions = uiHelper.getDialogOptions(Math.min(350, window.innerWidth - 30), null, true);
     dialogOptions.title = i18n.t('feature-flags.title');
-    dialogOptions.modal = true;
+    dialogOptions.modal = false;
     dialogOptions.resizable = dialogOptions.draggable;
     dialogOptions.dialogClass = 'ezra-dialog feature-selection-dialog';
     dialogOptions.maxHeight = window.innerHeight - 30;
     dialogOptions.close = () => {
       $dialogBox.dialog('destroy');
       $dialogBox.remove();
+      activeDialogPromise = null;
       resolve();
     };
     if (!platformHelper.isMobile() && !platformHelper.isCordova()) {
@@ -120,4 +133,5 @@ module.exports.showDialog = function() {
     $dialogBox.dialog(dialogOptions);
     uiHelper.fixDialogCloseIconOnCordova('feature-selection-dialog');
   });
+  return activeDialogPromise;
 };
