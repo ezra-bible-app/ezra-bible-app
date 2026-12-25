@@ -35,3 +35,8 @@ html:not(.feature-ezraTaggingSystem) .verse-list-with-second-translation.verse-l
 html:not(.feature-ezraTaggingSystem) .verse-list.verse-list-notes-column .verse-notes:not(.book-notes):not(.tag-notes) {
   width: 45%;
 }
+
+html:not(.feature-ezraWordStudy) #word-study-panel,
+html:not(.feature-ezraWordStudy) #strongs-box {
+  display: none !important;
+}

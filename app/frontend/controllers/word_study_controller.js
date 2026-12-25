@@ -52,6 +52,16 @@ class WordStudyController {
 
     this.bindEvents();
     this.runAvailabilityCheck();
+    this.featureObserver = new MutationObserver(() => {
+      if (!document.documentElement.classList.contains('feature-ezraWordStudy')) {
+        this._wordInfoRequestId++;
+        this.hideStrongsBox(true);
+        this.removeHighlight();
+        this._currentWordElement = null;
+        this._lastClickedReference = null;
+      }
+    });
+    this.featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   bindEvents() {
@@ -190,12 +200,14 @@ class WordStudyController {
         let verseElement = verseTextElements[i];
 
         verseElement.addEventListener('mousemove', (event) => {
+          if (!document.documentElement.classList.contains('feature-ezraWordStudy')) return;
           var currentTab = app_controller.tab_controller.getTab();
           currentTab.tab_search.blurInputField();
           this.highlightStrongsInVerse(verseElement);
         });
 
         verseElement.addEventListener('click', (event) => {
+          if (!document.documentElement.classList.contains('feature-ezraWordStudy')) return;
           event.preventDefault();
           event.stopPropagation();
 
@@ -226,6 +238,7 @@ class WordStudyController {
         wElement.classList.remove('strongs-hl');
 
         wElement.addEventListener('mousemove', async (e) => {
+          if (!document.documentElement.classList.contains('feature-ezraWordStudy')) return;
           const reference = this.getReferenceFromVerseText(wElement.closest('.verse-text'));
 
           let currentTab = app_controller.tab_controller.getTab();
@@ -343,6 +356,7 @@ class WordStudyController {
   }
 
   async showWordInfo(strongsIds, showStrongsBox=true, morphEntries=[], wordElement=null) {
+    if (!document.documentElement.classList.contains('feature-ezraWordStudy')) return;
     const requestId = ++this._wordInfoRequestId;
     var normalizedStrongsIds = [];
 
@@ -377,7 +391,8 @@ class WordStudyController {
         shortInfos.push(currentShortInfo);
       }
 
-      if (requestId !== this._wordInfoRequestId) {
+      if (requestId !== this._wordInfoRequestId ||
+          !document.documentElement.classList.contains('feature-ezraWordStudy')) {
         return;
       }
 
@@ -411,7 +426,9 @@ class WordStudyController {
       console.log(e);
     }
 
-    if (this._currentWordElement != null) {
+    if (requestId === this._wordInfoRequestId &&
+        document.documentElement.classList.contains('feature-ezraWordStudy') &&
+        this._currentWordElement != null) {
       this._currentWordElement.bind('mouseout', () => {
         if (!this.shiftKeyPressed) {
           this.hideStrongsBox();
@@ -437,7 +454,7 @@ class WordStudyController {
   }
 
   async _handleMouseMove(event) {
-    if (!this._isDictionaryOpen) {
+    if (!this._isDictionaryOpen || !document.documentElement.classList.contains('feature-ezraWordStudy')) {
       return;
     }
 
@@ -494,7 +511,7 @@ class WordStudyController {
   }
 
   highlightStrongsInVerse(verseTextElement, force=false) {
-    if (!this._isDictionaryOpen) {
+    if (!this._isDictionaryOpen || !document.documentElement.classList.contains('feature-ezraWordStudy')) {
       return;
     }
 

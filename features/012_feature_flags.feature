@@ -10,6 +10,12 @@ Feature: Feature flags
     Then the tagging interface matches the bundled feature configuration
     And invalid feature configuration is rejected
 
+  Scenario: Bundled configuration controls word study availability at startup
+    Then the word study interface matches the bundled feature configuration
+
+  Scenario: Word study can be disabled and restored at runtime
+    Then changing the word study feature class updates availability and cancels pending word information
+
   Scenario: Shared preferences are migrated without overwriting separate values
     Then legacy tag and note preferences migrate independently
 

@@ -5,12 +5,13 @@ distributor configuration is [`lib/feature_flags.js`](../lib/feature_flags.js):
 
 ```javascript
 window.ezraFeatureFlags = {
-  ezraTaggingSystem: false
+  ezraTaggingSystem: false,
+  ezraWordStudy: true
 };
 ```
 
-Set `ezraTaggingSystem` to `true` to restore the normal interface. Reload the app after
-editing the file. The distributed default is `true`. The file is JavaScript and
+Set a flag to `false` to disable that feature, or `true` to enable it. Reload
+the app after editing the file. Both flags default to `true`. The file is JavaScript and
 must be trusted; all flag names must contain ASCII letters, digits or
 hyphens, beginning with a lowercase letter, and all values must be booleans. A missing
 or invalid configuration stops startup with an error.
@@ -47,6 +48,12 @@ related actions. It does not delete tags or notes. Existing tagged-verse views
 keep their Bible verses. Verse and book notes remain available, with separate
 tag and note preferences for indicators, text scaling and typefaces. Existing
 shared settings are copied to the new settings when the latter are absent.
+
+## Word study
+
+Disabling `ezraWordStudy` hides the word-study panel and its word-hover
+information. Inline Strong's numbers and their display option remain available
+independently. Re-enabling the flag restores the panel without deleting data.
 
 Feature flags only control the interface; they are not access controls and do
 not prevent access to data or backend functionality.

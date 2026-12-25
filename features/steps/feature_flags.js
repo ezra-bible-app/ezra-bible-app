@@ -33,6 +33,93 @@ Then('the tagging interface matches the bundled feature configuration', async fu
   expect(result.noteTypeface).to.equal(true);
 });
 
+Then('the word study interface matches the bundled feature configuration', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const button = document.querySelector('#panel-buttons [rel="word-study-panel"]');
+    return {
+      configured: window.ezraFeatureFlags.ezraWordStudy,
+      root: document.documentElement.classList.contains('feature-ezraWordStudy'),
+      panel: registry.isEnabled('word-study-panel'),
+      button: getComputedStyle(button).display !== 'none',
+      inlineOption: getComputedStyle(document.getElementById('showStrongsInlineOption')).display !== 'none'
+    };
+  });
+  expect(result.root).to.equal(result.configured);
+  expect(result.panel).to.equal(result.configured);
+  expect(result.button).to.equal(result.configured);
+  expect(result.inlineOption).to.equal(true);
+});
+
+Then('changing the word study feature class updates availability and cancels pending word information', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const root = document.documentElement;
+    const buttons = document.getElementById('panel-buttons');
+    const controller = registry.getInstance('word-study-panel');
+    const panel = controller._wordStudyPanel;
+    const previousClass = root.classList.contains('feature-ezraWordStudy');
+    const previousGetEntry = controller.getStrongsEntryWithRawKey;
+    const previousGetStrongs = controller.getJsStrongs;
+    const previousUpdate = panel.update;
+    const previousWord = controller._currentWordElement;
+    const previousSettings = Array.from(registry.disabledPanels);
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    };
+    let resolveEntry;
+    let updates = 0;
+    try {
+      root.classList.add('feature-ezraWordStudy');
+      await settle();
+      await buttons._updatePanels('word-study-panel', false);
+      controller.getJsStrongs = () => ({ H1: { lemma: 'test' } });
+      controller.getStrongsEntryWithRawKey = () => new Promise(resolve => { resolveEntry = resolve; });
+      panel.update = () => { updates++; };
+      controller._currentWordElement = $('<w class="strongs-hl">word</w>');
+      controller.strongsBox.show();
+      const pending = controller.showWordInfo(['H1']);
+      root.classList.remove('feature-ezraWordStudy');
+      await settle();
+      resolveEntry({ key: 'H1', rawKey: 'H1', transcription: 'test' });
+      await pending;
+      const disabled = {
+        enabled: registry.isEnabled('word-study-panel'),
+        active: buttons.activePanel,
+        buttonHidden: getComputedStyle(buttons.querySelector('[rel="word-study-panel"]')).display === 'none',
+        panelHidden: getComputedStyle(document.getElementById('word-study-panel')).display === 'none',
+        popupHidden: getComputedStyle(document.getElementById('strongs-box')).display === 'none',
+        inlineOptionVisible: getComputedStyle(document.getElementById('showStrongsInlineOption')).display !== 'none',
+        sameInstance: registry.getInstance('word-study-panel') === controller,
+        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
+        updates
+      };
+      root.classList.add('feature-ezraWordStudy');
+      await settle();
+      return { disabled, restored: registry.isEnabled('word-study-panel') };
+    } finally {
+      controller.getStrongsEntryWithRawKey = previousGetEntry;
+      controller.getJsStrongs = previousGetStrongs;
+      panel.update = previousUpdate;
+      controller._currentWordElement = previousWord;
+      controller.strongsBox.hide();
+      root.classList.toggle('feature-ezraWordStudy', previousClass);
+      await settle();
+    }
+  });
+  expect(result.disabled.enabled).to.equal(false);
+  expect(result.disabled.active).not.to.equal('word-study-panel');
+  expect(result.disabled.buttonHidden).to.equal(true);
+  expect(result.disabled.panelHidden).to.equal(true);
+  expect(result.disabled.popupHidden).to.equal(true);
+  expect(result.disabled.inlineOptionVisible).to.equal(true);
+  expect(result.disabled.sameInstance).to.equal(true);
+  expect(result.disabled.unchangedSettings).to.equal(true);
+  expect(result.disabled.updates).to.equal(0);
+  expect(result.restored).to.equal(true);
+});
+
 Then('disabling tagging keeps the tagged verses visible without tagging labels', { timeout: 30000 }, async function () {
   const browser = appHelper.getWebClient();
   await browser.execute(async () => {
@@ -114,9 +201,11 @@ Then('invalid feature configuration is rejected', async function () {
         undefined,
         {},
         { tagging: true },
-        { ezraTaggingSystem: 'false' },
-        { ezraTaggingSystem: true, extra: 1 },
-        { ezraTaggingSystem: true, 'invalid flag': true }
+        { ezraTaggingSystem: 'false', ezraWordStudy: true },
+        { ezraTaggingSystem: true },
+        { ezraTaggingSystem: true, ezraWordStudy: 'false' },
+        { ezraTaggingSystem: true, ezraWordStudy: true, extra: 1 },
+        { ezraTaggingSystem: true, ezraWordStudy: true, 'invalid flag': true }
       ].map(flags => {
         window.ezraFeatureFlags = flags;
         try {
@@ -132,7 +221,7 @@ Then('invalid feature configuration is rejected', async function () {
       console.error = previousError;
     }
   });
-  expect(result).to.deep.equal([true, true, true, true, true, true]);
+  expect(result).to.deep.equal([true, true, true, true, true, true, true, true]);
 });
 
 Then('legacy tag and note preferences migrate independently', async function () {

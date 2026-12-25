@@ -720,6 +720,7 @@ class WordStudyPanel {
 
 WordStudyPanel.panelDefinition = {
   id: 'word-study-panel',
+  featureClass: 'feature-ezraWordStudy',
   init() {
     const WordStudyController = require('../../../controllers/word_study_controller.js');
     return new WordStudyController();
