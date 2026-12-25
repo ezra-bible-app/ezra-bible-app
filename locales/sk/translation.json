@@ -56,7 +56,7 @@
     "module-type-commentary_instrumental": "Biblickým komentárom",
     "module-type-commentary_singular": "Biblický komentár",
     "header": "Nastaviť {{module_type, instrumental, title-case}}",
-    "intro-text": "Ezra Bible App inštaluje <b>{{module_type, accusative}}</b> pomocou internetového pripojenie. {{module_type, capitalize}} je distribuovaný <a class='external' href='http://www.crosswire.org'>CrossWire Bible Society</a> for further explanations. a bude stiahnutý z <a class='external' href='http://www.crosswire.org/sword'>the SWORD project</a> for further explanations. úložiska.",
+    "intro-text": "Ezra Bible App inštaluje <b>{{module_type, accusative}}</b> pomocou internetového pripojenie. {{module_type, capitalize}} je distribuovaný <a class='external' href='http://www.crosswire.org'>CrossWire Bible Society</a>  a bude stiahnutý z <a class='external' href='http://www.crosswire.org/sword'>the SWORD project</a>  úložiska.",
     "internet-usage-note": "<b>DÔLEŽITÁ POZNÁMKA</b><br/>Ak sa nachádzate v krajine, kde sú kresťania prenasledovaní,<br/>uvedomte si, že váš poskytovateľ internetu bude schopný zistiť,<br/>že <b>pristupujete ku kresťanským zdrojom</b>!",
     "add-modules": "Pridať {{module_type, accusative}}",
     "remove-modules": "Odstrániť {{module_type, accusative}}",
@@ -91,7 +91,7 @@
       "what-is-repository": "Úložisko je umiestnenie internetového úložiska, ktoré obsahuje sadu {{module_type}}.",
       "loading-repositories": "Nahrávam archívy ...",
       "repo-recommended": "Toto úložisko je dobrým miestom na začiatok",
-      "more-repo-information-needed": "Potrebujete viac informácií ohľadom archívov?<br/>Pozrite sa na <a class='external' href='https://wiki.crosswire.org/Official_and_Affiliated_Module_Repositories'>CrossWire Wiki</a> for further explanations.."
+      "more-repo-information-needed": "Potrebujete viac informácií ohľadom archívov?<br/>Pozrite sa na <a class='external' href='https://wiki.crosswire.org/Official_and_Affiliated_Module_Repositories'>CrossWire Wiki</a> ."
     },
     "step-modules": {
       "select-module": "Vyberte {{module_type}}, ktorý chcete nainštalovať.",
