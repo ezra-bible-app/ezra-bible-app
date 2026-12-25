@@ -22,6 +22,7 @@ class UiHelper {
   constructor() {
     this.app_container_height = null;
     this.windowWidth = window.innerWidth;
+    this._desktopEnvironment = 'unknown';
   }
 
   configureButtonStyles(context=null) {
@@ -226,6 +227,57 @@ class UiHelper {
     }
 
     return dialogOptions;
+  }
+
+  /**
+   * Loads the Linux desktop environment via IPC and caches it for later use.
+   * KDE uses the same dialogue button layout as Windows, while GNOME and most
+   * other desktop environments expect the reverse order (see issue #71).
+   * This must be called once during startup, after the IPC clients are initialized.
+   *
+   * @returns {Promise<void>}
+   */
+  async initDesktopEnvironment() {
+    this._desktopEnvironment = 'unknown';
+
+    // nodeIntegration is enabled in the Electron renderer, therefore process.platform is available there
+    if (platformHelper.isElectron() &&
+        process.platform === 'linux' &&
+        typeof window.ipcGeneral !== 'undefined') {
+      this._desktopEnvironment = await window.ipcGeneral.getDesktopEnvironment();
+    }
+  }
+
+  /**
+   * Returns the given cancel and action dialog buttons in platform-specific order.
+   * On Electron Windows and KDE Linux the action button is expected on the
+   * left side of a dialogue. On macOS, GNOME and other desktop environments,
+   * and on Cordova for Android and iOS, it is expected on the right side.
+   * See https://github.com/ezra-bible-app/ezra-bible-app/issues/71
+   *
+   * @param {string} cancelButtonLabel The label of the button cancelling the dialogue
+   * @param {Function|Object} cancelButton The cancel button click handler or button definition
+   * @param {string} actionButtonLabel The label of the button triggering the dialogue action
+   * @param {Function|Object} actionButton The action button click handler or button definition
+   * @returns {Object} The buttons object in platform-specific order
+   */
+  getDialogButtons(cancelButtonLabel, cancelButton, actionButtonLabel, actionButton) {
+    // nodeIntegration is enabled in the Electron renderer, therefore process.platform is available there
+    const isWindows = platformHelper.isElectron() && process.platform === 'win32';
+    const isKde = platformHelper.isElectron() &&
+                  process.platform === 'linux' &&
+                  this._desktopEnvironment === 'kde';
+    const buttons = {};
+
+    if (isWindows || isKde) {
+      buttons[actionButtonLabel] = actionButton;
+      buttons[cancelButtonLabel] = cancelButton;
+    } else {
+      buttons[cancelButtonLabel] = cancelButton;
+      buttons[actionButtonLabel] = actionButton;
+    }
+
+    return buttons;
   }
 
   switchToDarkTheme(docObject, mainElementId) {

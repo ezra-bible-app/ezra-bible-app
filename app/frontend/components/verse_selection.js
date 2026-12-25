@@ -175,6 +175,10 @@ class VerseSelection {
       }
     });
 
+    if (!platformHelper.isCordova()) {
+      return;
+    }
+
     const longPressUnsubscribe = longPressController.subscribe(
       verseListElement,
       (target) => {

@@ -334,23 +334,24 @@ function showDialog() {
   dialogOptions.autoOpen = true;
   dialogOptions.title = i18n.t('general.type-face.configure-typeface');
 
-  dialogOptions.buttons = {};
+  dialogOptions.buttons = uiHelper.getDialogButtons(
+    i18n.t('general.cancel'),
+    function() {
+      $(this).dialog('close');
+    },
+    i18n.t('general.save'),
+    () => {
+      // Apply content font settings
+      let selectedFontFamily = fontFamilySelect.value;
+      handleFontFamilyChange(selectedFontFamily, true, true);
 
-  dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-    $(this).dialog('close');
-  };
+      // Apply user content font settings
+      let selectedUserContentFontFamily = userContentFontFamilySelect.value;
+      handleUserContentFontFamilyChange(selectedUserContentFontFamily, true, true);
 
-  dialogOptions.buttons[i18n.t('general.save')] = () => {
-    // Apply content font settings
-    let selectedFontFamily = fontFamilySelect.value;
-    handleFontFamilyChange(selectedFontFamily, true, true);
-
-    // Apply user content font settings
-    let selectedUserContentFontFamily = userContentFontFamilySelect.value;
-    handleUserContentFontFamilyChange(selectedUserContentFontFamily, true, true);
-
-    $box.dialog('close');
-  };
+      $box.dialog('close');
+    }
+  );
 
   Mousetrap.bind('esc', () => { $box.dialog('close'); });
   $box.dialog(dialogOptions);
