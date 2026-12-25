@@ -6,6 +6,9 @@
 # (at your option) any later version.
 
 Feature: Feature flags
+  Scenario: Feature configuration is loaded from the application root
+    Then feature configuration loads from the application root
+
   Scenario: The empty panel strip releases its layout space
     Then the panel strip follows visible buttons in landscape and portrait
 

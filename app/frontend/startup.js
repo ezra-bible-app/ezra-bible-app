@@ -73,7 +73,7 @@ class Startup {
         typeof flags.ezraCompareTranslationPanel !== 'boolean' ||
         typeof flags.ezraBibleSync !== 'boolean' ||
         Object.entries(flags).some(([name, value]) => !/^[a-z][a-zA-Z0-9-]*$/.test(name) || typeof value !== 'boolean')) {
-      const message = 'Invalid or missing feature configuration: lib/feature_flags.js';
+      const message = 'Invalid or missing feature configuration: feature_flags.js';
       console.error(message);
       document.getElementById('startup-loading-indicator').textContent = message;
       throw new Error(message);

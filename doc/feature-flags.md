@@ -1,7 +1,7 @@
 # Feature flags
 
 Feature flags customize which parts of the interface are available. The
-distributor configuration is [`lib/feature_flags.js`](../lib/feature_flags.js):
+distributor configuration is [`feature_flags.js`](../feature_flags.js):
 
 ```javascript
 window.featureFlags = {
@@ -25,8 +25,9 @@ The file is loaded separately from the frontend bundle. Distributors can
 change it before packaging. In an unpacked, writable desktop installation it
 can also be edited in place. Some packages put application files in read-only
 or archived resources; edit the source before building those packages instead.
-Cordova builds copy `lib/` as a web asset: edit the file before packaging and
-rebuild the mobile app to distribute the changed configuration.
+For Cordova builds, include `feature_flags.js` next to `index.html` in the
+web assets. Edit the file before packaging and rebuild the mobile app to
+distribute the changed configuration.
 
 ## Feature classes
 

@@ -23,6 +23,18 @@ Then('the BibleSync interface matches the bundled feature configuration', async 
   expect(result.enabled).to.equal(false);
 });
 
+Then('feature configuration loads from the application root', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const scripts = Array.from(document.querySelectorAll('script[src]'));
+    return {
+      rootScript: scripts.some(script => script.getAttribute('src') === 'feature_flags.js'),
+      oldScript: scripts.some(script => script.getAttribute('src') === 'lib/feature_flags.js'),
+      loaded: typeof window.featureFlags === 'object'
+    };
+  });
+  expect(result).to.deep.equal({ rootScript: true, oldScript: false, loaded: true });
+});
+
 Then('changing the BibleSync feature class stops sessions and preserves settings', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const controller = require('./app/frontend/controllers/bible_sync_controller.js');
@@ -849,7 +861,7 @@ Then('invalid feature configuration is rejected', async function () {
           window.startup.initFeatureFlags();
           return false;
         } catch (error) {
-          return error.message.includes('Invalid or missing feature configuration');
+          return error.message === 'Invalid or missing feature configuration: feature_flags.js';
         }
       });
     } finally {
