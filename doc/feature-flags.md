@@ -31,8 +31,10 @@ distribute the changed configuration.
 
 ## Feature classes
 
-Startup adds `feature-<name>` to the document's `<html>` element for each
-enabled flag and removes it for each disabled flag. CSS can use selectors such
+At the start of `initApplication()`, `Startup.initFeatureFlags()` in
+[`startup.js`](../app/frontend/startup.js) validates the configuration and
+adds `feature-<name>` to the document's `<html>` element for each enabled flag,
+removing it for each disabled flag. CSS can use selectors such
 as `html:not(.feature-ezraTaggingSystem) .tagging-option` to hide feature-specific
 content. These rules are in [`feature_flags.css`](../css/feature_flags.css).
 A future flag needs a configuration entry and corresponding UI rules.
