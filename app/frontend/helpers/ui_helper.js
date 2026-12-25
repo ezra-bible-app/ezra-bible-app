@@ -250,9 +250,9 @@ class UiHelper {
 
   /**
    * Returns the given cancel and action dialog buttons in platform-specific order.
-   * On Windows and on KDE Linux the action button is expected on the left side
-   * of a dialogue, while on macOS, GNOME and other desktop environments it is
-   * expected on the right side.
+   * On Electron Windows and KDE Linux the action button is expected on the
+   * left side of a dialogue. On macOS, GNOME and other desktop environments,
+   * and on Cordova for Android and iOS, it is expected on the right side.
    * See https://github.com/ezra-bible-app/ezra-bible-app/issues/71
    *
    * @param {string} cancelButtonLabel The label of the button cancelling the dialogue
