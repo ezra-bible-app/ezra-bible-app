@@ -16,6 +16,12 @@ Feature: Feature flags
   Scenario: Word study can be disabled and restored at runtime
     Then changing the word study feature class updates availability and cancels pending word information
 
+  Scenario: Bundled configuration controls note files availability at startup
+    Then the note files interface matches the bundled feature configuration
+
+  Scenario: Note files can be disabled and restored at runtime
+    Then changing the note files feature class preserves settings and closes open dialogs
+
   Scenario: Shared preferences are migrated without overwriting separate values
     Then legacy tag and note preferences migrate independently
 

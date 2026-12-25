@@ -51,6 +51,96 @@ Then('the word study interface matches the bundled feature configuration', async
   expect(result.inlineOption).to.equal(true);
 });
 
+Then('the note files interface matches the bundled feature configuration', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const button = document.getElementById('note-files-panel-button');
+    return {
+      configured: window.ezraFeatureFlags.ezraNoteFiles,
+      root: document.documentElement.classList.contains('feature-ezraNoteFiles'),
+      enabled: registry.isEnabled('notes-panel'),
+      featureDisabled: button.classList.contains('feature-disabled'),
+      notesVisible: getComputedStyle(document.getElementById('showNotesOption')).display !== 'none'
+    };
+  });
+  expect(result.root).to.equal(result.configured);
+  expect(result.enabled).to.equal(result.configured);
+  expect(result.featureDisabled).to.equal(!result.configured);
+  expect(result.notesVisible).to.equal(true);
+});
+
+Then('changing the note files feature class preserves settings and closes open dialogs', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const root = document.documentElement;
+    const buttons = document.getElementById('panel-buttons');
+    const button = document.getElementById('note-files-panel-button');
+    const panel = registry.getInstance('notes-panel');
+    const previousClass = root.classList.contains('feature-ezraNoteFiles');
+    const previousHidden = button.classList.contains('hidden');
+    const previousActive = buttons.activePanel;
+    const previousActiveNoteFile = panel._activeNoteFileId;
+    const previousSettings = Array.from(registry.disabledPanels);
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    };
+    try {
+      root.classList.add('feature-ezraNoteFiles');
+      button.classList.remove('hidden');
+      await settle();
+      await buttons._updatePanels('notes-panel', false);
+      const dialog = panel.showAddNoteFileDialog();
+      root.classList.remove('feature-ezraNoteFiles');
+      await settle();
+      await dialog;
+      const disabled = {
+        enabled: registry.isEnabled('notes-panel'),
+        active: buttons.activePanel,
+        buttonHidden: getComputedStyle(button).display === 'none',
+        panelHidden: getComputedStyle(document.getElementById('notes-panel')).display === 'none',
+        dialogClosed: !document.getElementById('add-note-file-dialog'),
+        notesVisible: getComputedStyle(document.getElementById('showNotesOption')).display !== 'none',
+        sameInstance: registry.getInstance('notes-panel') === panel,
+        sameNoteFile: panel._activeNoteFileId === previousActiveNoteFile,
+        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels))
+      };
+      const otherDialogsClosed = [];
+      for (const [open, id] of [
+        [() => panel.showEditNoteFileDialog(1, 'Example'), 'edit-note-file-dialog'],
+        [() => panel.showDeleteNoteFileConfirmationDialog(1, 'Example'), 'delete-note-file-confirmation-dialog']
+      ]) {
+        root.classList.add('feature-ezraNoteFiles');
+        await settle();
+        const pending = open();
+        root.classList.remove('feature-ezraNoteFiles');
+        await settle();
+        await pending;
+        otherDialogsClosed.push(!document.getElementById(id));
+      }
+      root.classList.add('feature-ezraNoteFiles');
+      await settle();
+      return { disabled, otherDialogsClosed, restored: registry.isEnabled('notes-panel') };
+    } finally {
+      button.classList.toggle('hidden', previousHidden);
+      root.classList.toggle('feature-ezraNoteFiles', previousClass);
+      await settle();
+      if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
+    }
+  });
+  expect(result.disabled.enabled).to.equal(false);
+  expect(result.disabled.active).not.to.equal('notes-panel');
+  expect(result.disabled.buttonHidden).to.equal(true);
+  expect(result.disabled.panelHidden).to.equal(true);
+  expect(result.disabled.dialogClosed).to.equal(true);
+  expect(result.disabled.notesVisible).to.equal(true);
+  expect(result.disabled.sameInstance).to.equal(true);
+  expect(result.disabled.sameNoteFile).to.equal(true);
+  expect(result.disabled.unchangedSettings).to.equal(true);
+  expect(result.otherDialogsClosed).to.deep.equal([true, true]);
+  expect(result.restored).to.equal(true);
+});
+
 Then('changing the word study feature class updates availability and cancels pending word information', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
@@ -201,11 +291,13 @@ Then('invalid feature configuration is rejected', async function () {
         undefined,
         {},
         { tagging: true },
-        { ezraTaggingSystem: 'false', ezraWordStudy: true },
+        { ezraTaggingSystem: 'false', ezraWordStudy: true, ezraNoteFiles: true },
         { ezraTaggingSystem: true },
-        { ezraTaggingSystem: true, ezraWordStudy: 'false' },
-        { ezraTaggingSystem: true, ezraWordStudy: true, extra: 1 },
-        { ezraTaggingSystem: true, ezraWordStudy: true, 'invalid flag': true }
+        { ezraTaggingSystem: true, ezraWordStudy: 'false', ezraNoteFiles: true },
+        { ezraTaggingSystem: true, ezraWordStudy: true },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: 'false' },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, extra: 1 },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, 'invalid flag': true }
       ].map(flags => {
         window.ezraFeatureFlags = flags;
         try {
@@ -221,7 +313,7 @@ Then('invalid feature configuration is rejected', async function () {
       console.error = previousError;
     }
   });
-  expect(result).to.deep.equal([true, true, true, true, true, true, true, true]);
+  expect(result).to.deep.equal(Array(10).fill(true));
 });
 
 Then('legacy tag and note preferences migrate independently', async function () {

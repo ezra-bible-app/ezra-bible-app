@@ -40,3 +40,7 @@ html:not(.feature-ezraWordStudy) #word-study-panel,
 html:not(.feature-ezraWordStudy) #strongs-box {
   display: none !important;
 }
+
+html:not(.feature-ezraNoteFiles) #notes-panel {
+  display: none !important;
+}

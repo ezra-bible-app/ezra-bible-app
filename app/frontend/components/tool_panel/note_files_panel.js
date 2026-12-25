@@ -88,6 +88,16 @@ class NoteFilesPanel {
     eventController.subscribe('on-db-refresh', () => {
       this.refreshNoteFiles();
     });
+
+    this.featureObserver = new MutationObserver(() => {
+      if (!document.documentElement.classList.contains('feature-ezraNoteFiles')) {
+        ['add-note-file-dialog', 'edit-note-file-dialog', 'delete-note-file-confirmation-dialog'].forEach(id => {
+          const dialog = $(`#${id}`);
+          if (dialog.hasClass('ui-dialog-content')) dialog.dialog('close');
+        });
+      }
+    });
+    this.featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   async init() {
@@ -435,6 +445,7 @@ class NoteFilesPanel {
 
 NoteFilesPanel.panelDefinition = {
   id: 'notes-panel',
+  featureClass: 'feature-ezraNoteFiles',
   init() {
     return new NoteFilesPanel();
   },

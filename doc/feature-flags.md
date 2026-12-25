@@ -6,12 +6,13 @@ distributor configuration is [`lib/feature_flags.js`](../lib/feature_flags.js):
 ```javascript
 window.ezraFeatureFlags = {
   ezraTaggingSystem: false,
-  ezraWordStudy: true
+  ezraWordStudy: false,
+  ezraNoteFiles: true
 };
 ```
 
 Set a flag to `false` to disable that feature, or `true` to enable it. Reload
-the app after editing the file. Both flags default to `true`. The file is JavaScript and
+the app after editing the file. The file is JavaScript and
 must be trusted; all flag names must contain ASCII letters, digits or
 hyphens, beginning with a lowercase letter, and all values must be booleans. A missing
 or invalid configuration stops startup with an error.
@@ -54,6 +55,13 @@ shared settings are copied to the new settings when the latter are absent.
 Disabling `ezraWordStudy` hides the word-study panel and its word-hover
 information. Inline Strong's numbers and their display option remain available
 independently. Re-enabling the flag restores the panel without deleting data.
+
+## Note files
+
+Disabling `ezraNoteFiles` hides the note-files management panel without deleting
+note files or changing the active note file. Verse and book notes remain
+available. When enabled, the panel remains subject to its existing
+`enableNoteFilesPanel` setting and other panel availability settings.
 
 Feature flags only control the interface; they are not access controls and do
 not prevent access to data or backend functionality.
