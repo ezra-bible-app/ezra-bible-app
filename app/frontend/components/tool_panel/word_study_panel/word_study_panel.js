@@ -18,6 +18,7 @@
 
 const eventController = require('../../../controllers/event_controller.js');
 const { html, getPlatform } = require('../../../helpers/ezra_helper.js');
+const WordStudyEventHandler = require('./word_study_event_handler.js');
 const RobinsonGreekMorphologyParser = require('./robinson_greek_morphology_parser.js');
 const PackardGreekMorphologyParser = require('./packard_greek_morphology_parser.js');
 const OpenScripturesHebrewMorphologyParser = require('./oshm_morphology_parser.js');
@@ -54,8 +55,7 @@ const template = html`
  * @category Component
  */
 class WordStudyPanel {
-  constructor(wordStudyController) {
-    this.wordStudyController = wordStudyController;
+  constructor() {
     this.wordStudyPanel = $('#word-study-panel');
     this.wordStudyPanelWrapper = $('#word-study-panel-wrapper');
     this.wordStudyPanelHeader = $('#word-study-panel-header');
@@ -102,6 +102,7 @@ class WordStudyPanel {
       }
     });
 
+    this.wordStudyEventHandler = new WordStudyEventHandler(this);
     this.clear();
   }
 
@@ -120,7 +121,7 @@ class WordStudyPanel {
     this.currentStrongsEntry = null;
     this.wordStudyPanelCopyButton.hide();
 
-    var strongsAvailable = this.wordStudyController.strongsAvailable;
+    var strongsAvailable = this.wordStudyEventHandler.strongsAvailable;
     var dictionaryInstallStatus = i18n.t("general.installed");
     var dictionaryInstallStatusClass = 'dict-installed';
 
@@ -388,7 +389,7 @@ class WordStudyPanel {
         key = this.currentFirstStrongsEntry.rawKey;
       }
 
-      this.currentStrongsEntry = await this.wordStudyController.getStrongsEntryWithRawKey(key);
+      this.currentStrongsEntry = await this.wordStudyEventHandler.getStrongsEntryWithRawKey(key);
       this.currentLemma = this.getJsStrongs()[this.currentStrongsEntry.key].lemma;
     }
 
@@ -396,7 +397,7 @@ class WordStudyPanel {
   }
 
   async updateWithKey(strongsKey, firstUpdate=false) {
-    var strongsEntry = await this.wordStudyController.getStrongsEntryWithRawKey(strongsKey);
+    var strongsEntry = await this.wordStudyEventHandler.getStrongsEntryWithRawKey(strongsKey);
 
     if (strongsEntry == null) {
       console.log("WordStudyPanel.updateWithKey: Got null strongsEntry for key " + strongsKey);
@@ -596,7 +597,7 @@ class WordStudyPanel {
         } else {
           // Otherwise push on the stack
 
-          var strongsEntry = await this.wordStudyController.getStrongsEntryWithRawKey(key);
+          var strongsEntry = await this.wordStudyEventHandler.getStrongsEntryWithRawKey(key);
 
           if (strongsEntry == null) {
             console.log("WordStudyPanel.openStrongsReference: Got null strongsEntry for key " + key);
@@ -722,8 +723,7 @@ WordStudyPanel.panelDefinition = {
   id: 'word-study-panel',
   featureClass: 'feature-ezraWordStudy',
   init() {
-    const WordStudyController = require('../../../controllers/word_study_controller.js');
-    return new WordStudyController();
+    return new WordStudyPanel();
   },
   event: 'on-word-study-panel-switched',
   title: 'bible-browser.show-wordstudy',

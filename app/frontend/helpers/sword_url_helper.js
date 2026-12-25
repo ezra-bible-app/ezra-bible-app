@@ -163,8 +163,7 @@ async function handleStrongsReference(moduleName, key, sourceElement=null) {
 
   let strongsKey = prefix + strongsNumber;
 
-  const wordStudyController = getToolPanel('word-study-panel');
-  let wordStudyPanel = wordStudyController._wordStudyPanel;
+  const wordStudyPanel = getToolPanel('word-study-panel');
 
   // If the link was clicked from within the word study panel, use stacking
   // so the user can navigate back to the previous content via breadcrumbs.

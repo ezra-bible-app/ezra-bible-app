@@ -17,26 +17,24 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 const Mousetrap = require('mousetrap');
-const WordStudyPanel = require('../components/tool_panel/word_study_panel/word_study_panel.js');
-const eventController = require('./event_controller.js');
-const verseListController = require('./verse_list_controller.js');
-const VerseBox = require('../ui_models/verse_box.js');
+const eventController = require('../../../controllers/event_controller.js');
+const verseListController = require('../../../controllers/verse_list_controller.js');
+const VerseBox = require('../../../ui_models/verse_box.js');
 
 let jsStrongs = null;
 
 
 /**
- * The WordStudyController handles functionality for the lookup of dictionary information based on Strong's keys.
+ * The WordStudyEventHandler handles functionality for the lookup of dictionary information based on Strong's keys.
  * It handles the mouse move events when the user is hovering individual words in the text while holding SHIFT.
  * It handles the state of the word study panel.
  * 
- * Like other controllers it is only initialized once. It is accessible at the
- * tool panel registry under the `word-study-panel` ID.
+ * The registry-owned word study panel creates and exposes this handler.
  * 
- * @category Controller
+ * @category Component
  */
-class WordStudyController {
-  constructor() {
+class WordStudyEventHandler {
+  constructor(wordStudyPanel) {
     this._isDictionaryOpen = false;
     this._currentStrongsIds = null;
     this._currentWordElement = null;
@@ -46,7 +44,7 @@ class WordStudyController {
     this.strongsBox = $('#strongs-box');
     this.shiftKeyPressed = false;
     this.strongsAvailable = false;
-    this._wordStudyPanel = new WordStudyPanel(this);
+    this._wordStudyPanel = wordStudyPanel;
     this._lastSelection = null;
     this._lastClickedReference = null;
 
@@ -182,7 +180,7 @@ class WordStudyController {
     
     const currentBibleTranslationId = currentTab.getBibleTranslationId();
     const secondBibleTranslationId = currentTab.getSecondBibleTranslationId();
-    const swordModuleHelper = require('../helpers/sword_module_helper.js');
+    const swordModuleHelper = require('../../../helpers/sword_module_helper.js');
 
     const firstTranslationHasStrongs = await swordModuleHelper.moduleHasStrongs(currentBibleTranslationId);
     const secondTranslationHasStrongs = await swordModuleHelper.moduleHasStrongs(secondBibleTranslationId);
@@ -307,7 +305,7 @@ class WordStudyController {
 
       strongsEntry['rawKey'] = rawKey;
     } catch (e) {
-      console.log("WordStudyController.getStrongsEntryWithRawKey: Got exception when getting strongs entry for key " + normalizedKey);
+      console.log("WordStudyEventHandler.getStrongsEntryWithRawKey: Got exception when getting strongs entry for key " + normalizedKey);
     }
 
     return strongsEntry;
@@ -552,4 +550,4 @@ class WordStudyController {
   }
 }
 
-module.exports = WordStudyController;
+module.exports = WordStudyEventHandler;

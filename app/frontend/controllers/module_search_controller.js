@@ -501,8 +501,8 @@ class ModuleSearchController {
   }
 
   validateStrongsKey() {
-    const wordStudyController = getToolPanel('word-study-panel');
-    if (!wordStudyController.isValidStrongsKey(this.getSearchTerm())) {
+    const wordStudyEventHandler = getToolPanel('word-study-panel').wordStudyEventHandler;
+    if (!wordStudyEventHandler.isValidStrongsKey(this.getSearchTerm())) {
       $('#module-search-validation-message').css('visibility', 'visible');
       $('#module-search-validation-message').prop('title', i18n.t('bible-browser.strongs-number-not-valid'));
       $('#start-module-search-button').addClass('ui-state-disabled');
@@ -654,13 +654,13 @@ class ModuleSearchController {
         const useExtendedVerseBoundaries = currentTab.getSearchOptions()['extendedVerseBoundaries'];
 
         if (searchType == "strongsNumber" && event != null) {
-          const wordStudyController = getToolPanel('word-study-panel');
-          if (!wordStudyController.isValidStrongsKey(this.currentSearchTerm)) {
+          const wordStudyEventHandler = getToolPanel('word-study-panel').wordStudyEventHandler;
+          if (!wordStudyEventHandler.isValidStrongsKey(this.currentSearchTerm)) {
             this.isSearchInProgress = false;
             return;
           }
 
-          wordStudyController.showWordInfo(this.currentSearchTerm, false /* do not show strongs box */);
+          wordStudyEventHandler.showWordInfo(this.currentSearchTerm, false /* do not show strongs box */);
         }
 
         if (!showSearchResultsInPopup) {

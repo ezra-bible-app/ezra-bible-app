@@ -56,6 +56,12 @@ The registry creates the button and section markup, loads panel stylesheets,
 initializes components, and stores their instances. It does not itself
 implement panel behavior.
 
+The word study definition returns a `WordStudyPanel`, which owns and exposes
+its `wordStudyEventHandler`. Code needing handler operations can obtain it
+through `registry.getInstance('word-study-panel').wordStudyEventHandler`; code
+working with panel content can use the returned panel directly. The handler
+and panel live together in the word-study panel directory.
+
 [`panel-buttons`](../app/frontend/components/tool_panel/panel_buttons.js)
 manages selection, button states, and panel-switch events. Sections are
 displayed inside `#tool-panel`; [tool_panel.css](../css/tool_panel.css) supplies

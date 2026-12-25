@@ -11,7 +11,7 @@ jest.mock('dropbox', () => ({ DropboxAuth: jest.fn() }));
 
 const { renderVerseContext } = require('../verse_context.js');
 const WordStudyPanel = require('../word_study_panel/word_study_panel.js');
-const WordStudyController = require('../../../controllers/word_study_controller.js');
+const WordStudyEventHandler = require('../word_study_panel/word_study_event_handler.js');
 const CommentaryPanel = require('../commentary_panel.js');
 const i18nHelper = require('../../../helpers/i18n_helper.js');
 const OptionsMenu = require('../../options_menu/options_menu.js');
@@ -269,20 +269,20 @@ describe('fullscreen tool panel verse context', () => {
   });
 
   it('passes the actual source word to the word study panel', async () => {
-    const controller = Object.create(WordStudyController.prototype);
-    controller.getJsStrongs = () => ({ H1: { lemma: 'lemma' } });
-    controller.getStrongsEntryWithRawKey = async () => ({ key: 'H1', rawKey: 'H1', transcription: '' });
-    controller.strongsBox = $('<div>');
-    controller._currentWordElement = null;
-    controller._wordInfoRequestId = 0;
-    controller._wordStudyPanel = { update: jest.fn() };
+    const handler = Object.create(WordStudyEventHandler.prototype);
+    handler.getJsStrongs = () => ({ H1: { lemma: 'lemma' } });
+    handler.getStrongsEntryWithRawKey = async () => ({ key: 'H1', rawKey: 'H1', transcription: '' });
+    handler.strongsBox = $('<div>');
+    handler._currentWordElement = null;
+    handler._wordInfoRequestId = 0;
+    handler._wordStudyPanel = { update: jest.fn() };
     const word = document.querySelector('.second-bible-text w');
 
-    await controller.showWordInfo(['H1'], false, [], word);
-    expect(controller._wordStudyPanel.update).toHaveBeenCalledWith(
+    await handler.showWordInfo(['H1'], false, [], word);
+    expect(handler._wordStudyPanel.update).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'H1' }), [], true, {}, word);
-    await controller.showWordInfo(['H1'], false);
-    expect(controller._wordStudyPanel.update).toHaveBeenLastCalledWith(
+    await handler.showWordInfo(['H1'], false);
+    expect(handler._wordStudyPanel.update).toHaveBeenLastCalledWith(
       expect.objectContaining({ key: 'H1' }), [], true, {}, null);
   });
 
@@ -314,25 +314,25 @@ describe('fullscreen tool panel verse context', () => {
   });
 
   it('ignores a slower word lookup after a newer word has been chosen', async () => {
-    const controller = Object.create(WordStudyController.prototype);
-    controller.getJsStrongs = () => ({ H1: { lemma: 'first' }, H2: { lemma: 'second' } });
-    controller._wordInfoRequestId = 0;
-    controller._currentWordElement = null;
-    controller.strongsBox = $('<div>');
-    controller._wordStudyPanel = { update: jest.fn() };
+    const handler = Object.create(WordStudyEventHandler.prototype);
+    handler.getJsStrongs = () => ({ H1: { lemma: 'first' }, H2: { lemma: 'second' } });
+    handler._wordInfoRequestId = 0;
+    handler._currentWordElement = null;
+    handler.strongsBox = $('<div>');
+    handler._wordStudyPanel = { update: jest.fn() };
     let finishFirst;
-    controller.getStrongsEntryWithRawKey = rawKey => rawKey === 'H1'
+    handler.getStrongsEntryWithRawKey = rawKey => rawKey === 'H1'
       ? new Promise(resolve => { finishFirst = resolve; })
       : Promise.resolve({ key: 'H2', rawKey: 'H2', transcription: '' });
     const words = document.querySelectorAll('.verse-box w');
 
-    const first = controller.showWordInfo(['H1'], false, [], words[0]);
-    await controller.showWordInfo(['H2'], false, [], words[1]);
+    const first = handler.showWordInfo(['H1'], false, [], words[0]);
+    await handler.showWordInfo(['H2'], false, [], words[1]);
     finishFirst({ key: 'H1', rawKey: 'H1', transcription: '' });
     await first;
 
-    expect(controller._wordStudyPanel.update).toHaveBeenCalledTimes(1);
-    expect(controller._wordStudyPanel.update).toHaveBeenCalledWith(
+    expect(handler._wordStudyPanel.update).toHaveBeenCalledTimes(1);
+    expect(handler._wordStudyPanel.update).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'H2' }), [], true, {}, words[1]);
   });
 

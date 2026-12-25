@@ -315,19 +315,23 @@ Then('panel definitions are registered from their initialized components', async
       [require('./app/frontend/components/tool_panel/tag_statistics.js'), registry.getInstance('tag-statistics-panel')],
       [require('./app/frontend/components/tool_panel/note_files_panel.js'), registry.getInstance('notes-panel')],
       [require('./app/frontend/components/tool_panel/commentary_panel.js'), registry.getInstance('commentary-panel')],
-      [require('./app/frontend/components/tool_panel/word_study_panel/word_study_panel.js'), registry.getInstance('word-study-panel')._wordStudyPanel],
+      [require('./app/frontend/components/tool_panel/word_study_panel/word_study_panel.js'), registry.getInstance('word-study-panel')],
       [require('./app/frontend/components/tool_panel/dictionary_panel.js'), registry.getInstance('dictionary-panel')],
       [require('./app/frontend/components/tool_panel/translation_comparison.js'), registry.getInstance('compare-panel')]
     ];
+    const WordStudyEventHandler = require('./app/frontend/components/tool_panel/word_study_panel/word_study_event_handler.js');
     return components.map(([Component, instance], index) => ({
       id: Component.panelDefinition.id,
       registered: registry.panels[index] === Component.panelDefinition,
-      initialized: instance instanceof Component
+      initialized: instance instanceof Component,
+      handlerConnected: Component.panelDefinition.id !== 'word-study-panel' ||
+        (instance.wordStudyEventHandler instanceof WordStudyEventHandler && instance.wordStudyEventHandler._wordStudyPanel === instance)
     }));
   });
   for (const component of result) {
     expect(component.registered, component.id).to.equal(true);
     expect(component.initialized, component.id).to.equal(true);
+    expect(component.handlerConnected, component.id).to.equal(true);
   }
 });
 
@@ -451,7 +455,7 @@ Then('panel instances are available only after successful initialization', async
 
 Then('word study links invoke their panel actions', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
-    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel')._wordStudyPanel;
+    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
     const saved = {
       update: panel.updateWithKey, rewind: panel.rewindStack, reference: panel.openStrongsReference,
       stack: panel.wordStudyPanelStack, first: panel.currentFirstStrongsEntry, current: panel.currentStrongsEntry,

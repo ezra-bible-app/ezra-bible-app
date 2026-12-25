@@ -97,8 +97,8 @@ class VerseSearch {
 
     for (let i = 0; i < wElements.length; i++) {
       var currentElement = wElements[i];
-      const wordStudyController = getToolPanel('word-study-panel');
-      var currentStrongsIds = wordStudyController.getStrongsIdsFromWordElement(currentElement);
+      const wordStudyEventHandler = getToolPanel('word-study-panel').wordStudyEventHandler;
+      var currentStrongsIds = wordStudyEventHandler.getStrongsIdsFromWordElement(currentElement);
 
       for (let j = 0; j < currentStrongsIds.length; j++) {
         if (currentStrongsIds[j] == searchString) {
