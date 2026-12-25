@@ -56,7 +56,7 @@
     "module-type-commentary_instrumental": "Comentários bíblicos",
     "module-type-commentary_singular": "Comentário bíblico",
     "header": "Configurar {{module_type, instrumental, title-case}}",
-    "intro-text": "A Bíblia Esdras instala <b>{{module_type, accusative}}</b> utilizando sua conexão de internet. {{module_type, capitalize}} são distribuídas pela <a class='external' href='http://www.crosswire.org'>CrossWire Bible Society</a> for further explanations. e serão baixada(o)s dos repositórios do <a class='external' href='http://www.crosswire.org/sword'>projeto The SWORD</a> for further explanations..",
+    "intro-text": "A Bíblia Esdras instala <b>{{module_type, accusative}}</b> utilizando sua conexão de internet. {{module_type, capitalize}} são distribuídas pela <a class='external' href='http://www.crosswire.org'>CrossWire Bible Society</a>  e serão baixada(o)s dos repositórios do <a class='external' href='http://www.crosswire.org/sword'>projeto The SWORD</a> .",
     "internet-usage-note": "<b>NOTA IMPORTANTE</b><br/>Se você estiver em um país onde cristãos são perseguidos, <br/>esteja ciente de que seu provedor de Internet será capaz de detectar<br/> que <b>você está acessando recursos cristãos</b>!",
     "add-modules": "Adicionar {{module_type, accusative}}",
     "remove-modules": "Remover {{module_type, accusative}}",
@@ -91,7 +91,7 @@
       "what-is-repository": "Um repositório é um local de armazenamento na Internet que contém um conjunto de {{module_type}}.",
       "loading-repositories": "Carregando repositórios ...",
       "repo-recommended": "Este repositório é um bom lugar para começar",
-      "more-repo-information-needed": "Se precisar de mais informação sobre esses repositórios, dê uma olhada no <a class='external' href='https://wiki.crosswire.org/Official_and_Affiliated_Module_Repositories'>CrossWire Wiki</a> for further explanations.."
+      "more-repo-information-needed": "Se precisar de mais informação sobre esses repositórios, dê uma olhada no <a class='external' href='https://wiki.crosswire.org/Official_and_Affiliated_Module_Repositories'>CrossWire Wiki</a> ."
     },
     "step-modules": {
       "select-module": "Por favor, escolha {{module_type}} para instalar.",
