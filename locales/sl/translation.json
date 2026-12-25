@@ -692,5 +692,19 @@
     "resume-error": "BibleSync se ni mogel nadaljevati, ker podatkovna zbirka aplikacije ni na voljo.",
     "alternate-reference": "Izvirni sklic ni na voljo; prikazan je nadomestni sklic.",
     "invalid-settings": "Vnesite prikazano ime brez kontrolnih znakov."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Select app features",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging",
+    "ezraWordStudy": "Word study",
+    "ezraNoteFiles": "Note files",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync"
   }
 }

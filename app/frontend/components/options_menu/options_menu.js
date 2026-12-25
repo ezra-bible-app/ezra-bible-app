@@ -28,6 +28,7 @@ const moduleUpdateController = require('../../controllers/module_update_controll
 const customRepoController = require('../../controllers/custom_repo_controller.js');
 const typeFaceSettings = require('../type_face_settings.js');
 const bibleSyncController = require('../../controllers/bible_sync_controller.js');
+const featureSelectionDialog = require('../feature_selection.js');
 
 /**
  * The OptionsMenu component handles all event handling related to the options menu.
@@ -91,6 +92,11 @@ class OptionsMenu {
     $('#setup-bible-sync-button').bind('click', async () => {
       this.hideDisplayMenu();
       await bibleSyncController.showDialog();
+    });
+
+    $('#select-app-features-button').bind('click', async () => {
+      this.hideDisplayMenu();
+      await featureSelectionDialog.showDialog();
     });
 
     $('#install-cloud-zip-button').bind('click', async () => {

@@ -687,5 +687,19 @@
     "resume-error": "BibleSync konnte nicht fortgesetzt werden, da die App-Datenbank nicht verfügbar ist.",
     "alternate-reference": "Die ursprüngliche Referenz ist nicht verfügbar; ihre alternative Referenz wird angezeigt.",
     "invalid-settings": "Geben Sie einen Anzeigenamen ohne Steuerzeichen ein."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Select app features",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging",
+    "ezraWordStudy": "Word study",
+    "ezraNoteFiles": "Note files",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync"
   }
 }

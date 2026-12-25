@@ -692,5 +692,19 @@
     "resume-error": "BibleSync nu a putut continua deoarece baza de date a aplicației nu este disponibilă.",
     "alternate-reference": "Referința inițială nu este disponibilă; se afișează referința alternativă.",
     "invalid-settings": "Introduceți un nume afișat fără caractere de control."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Select app features",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging",
+    "ezraWordStudy": "Word study",
+    "ezraNoteFiles": "Note files",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync"
   }
 }

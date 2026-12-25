@@ -1,8 +1,8 @@
-// Distributor configuration. Changes take effect when the app is reloaded.
+// Distributor configuration.
 window.featureFlags = {
   ezraTaggingSystem: true,
   ezraWordStudy: true,
-  ezraNoteFiles: true,
+  ezraNoteFiles: false,
   ezraDictionaryPanel: true,
   ezraCommentaryPanel: true,
   ezraCompareTranslationPanel: true,

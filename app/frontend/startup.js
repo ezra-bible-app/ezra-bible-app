@@ -31,6 +31,7 @@ const eventController = require('./controllers/event_controller.js');
 const cacheController = require('./controllers/cache_controller.js');
 const verseListController = require('./controllers/verse_list_controller.js');
 const syncAndroidStatusBar = require('./helpers/android_status_bar.js');
+const featureSelectionDialog = require('./components/feature_selection.js');
 const { showDialog } = require('./helpers/ezra_helper.js');
 
 // UI Helper
@@ -81,6 +82,24 @@ class Startup {
 
     Object.entries(flags).forEach(([name, enabled]) => {
       document.documentElement.classList.toggle(`feature-${name}`, enabled);
+    });
+  }
+
+  async loadFeatureFlagOverrides() {
+    const overrides = await ipcSettings.get('featureFlags', {});
+    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides) ||
+        Object.entries(overrides).some(([name, enabled]) =>
+          !Object.prototype.hasOwnProperty.call(window.featureFlags, name) || typeof enabled !== 'boolean')) {
+      const message = 'Invalid saved feature flag settings';
+      console.error(message);
+      document.getElementById('startup-loading-indicator').textContent = message;
+      throw new Error(message);
+    }
+
+    window.featureFlagOverrides = { ...overrides };
+    Object.entries(window.featureFlags).forEach(([name, defaultValue]) => {
+      const enabled = Object.prototype.hasOwnProperty.call(overrides, name) ? overrides[name] : defaultValue;
+      featureSelectionDialog.toggleFeatureFlag(name, enabled);
     });
   }
 
@@ -440,6 +459,7 @@ class Startup {
     await ipcSettings.preloadAll();
     await ipcSettings.preloadAll('html-cache');
     await this.migrateTagNotePreferences();
+    await this.loadFeatureFlagOverrides();
 
     console.log("Initializing i18n ...");
 

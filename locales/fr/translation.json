@@ -712,5 +712,19 @@
     "resume-error": "BibleSync n'a pas pu reprendre, car la base de données de l'application n'est pas disponible.",
     "alternate-reference": "La référence d'origine n'est pas disponible ; sa référence alternative est affichée.",
     "invalid-settings": "Saisissez un nom affiché sans caractères de contrôle."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Select app features",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging",
+    "ezraWordStudy": "Word study",
+    "ezraNoteFiles": "Note files",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync"
   }
 }

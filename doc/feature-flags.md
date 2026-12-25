@@ -15,8 +15,7 @@ window.featureFlags = {
 };
 ```
 
-Set a flag to `false` to disable that feature, or `true` to enable it. Reload
-the app after editing the file. The file is JavaScript and
+Set a flag to `false` to disable that feature, or `true` to enable it. The file is JavaScript and
 must be trusted; all flag names must contain ASCII letters, digits or
 hyphens, beginning with a lowercase letter, and all values must be booleans. A missing
 or invalid configuration stops startup with an error.
@@ -58,9 +57,20 @@ Feature availability combines with the separately persisted
 feature does not erase the user's panel settings or destroy panel instances.
 See the [tool-panel guide](tool-panel-design.md) for panel details.
 
-The current release has no feature-management UI and does not persist runtime
-class changes. Toggling a class directly can be used to exercise runtime
-behavior, but the configuration is reapplied at the next startup.
+Use **Toggle app features** in the options menu to enable or disable features.
+Changes apply immediately and are saved as per-flag overrides in the app
+settings. On startup, saved overrides take precedence over the distributor
+configuration; flags without a saved override continue to use their configured
+default. This allows distributor defaults for untouched flags to change without
+overriding the user's selections.
+
+From the Electron renderer's DevTools console, call
+`window.toggleFeatureFlag('ezraWordStudy')` to invert a flag, or
+`window.toggleFeatureFlag('ezraWordStudy', false)` to set it explicitly. This
+updates `window.featureFlags` and the matching root class, so existing feature
+observers respond immediately. It returns the new boolean state and throws an
+error for an unknown flag or invalid state. Console changes are temporary; use
+the options-menu dialog to persist selections.
 
 ## Tagging and notes
 

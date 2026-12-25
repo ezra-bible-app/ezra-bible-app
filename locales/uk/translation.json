@@ -693,5 +693,19 @@
     "resume-error": "BibleSync не вдалося відновити, оскільки база даних застосунку недоступна.",
     "alternate-reference": "Оригінальне посилання недоступне; показано його альтернативне посилання.",
     "invalid-settings": "Введіть ім’я для показу без керівних символів."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Select app features",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging",
+    "ezraWordStudy": "Word study",
+    "ezraNoteFiles": "Note files",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync"
   }
 }

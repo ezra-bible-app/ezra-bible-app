@@ -695,5 +695,19 @@
     "resume-error": "Не удалось возобновить работу BibleSync: база данных приложения недоступна.",
     "alternate-reference": "Исходная ссылка недоступна; отображается её альтернативная ссылка.",
     "invalid-settings": "Введите отображаемое имя без управляющих символов."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Select app features",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging",
+    "ezraWordStudy": "Word study",
+    "ezraNoteFiles": "Note files",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync"
   }
 }
