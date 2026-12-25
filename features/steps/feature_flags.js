@@ -69,6 +69,83 @@ Then('the note files interface matches the bundled feature configuration', async
   expect(result.notesVisible).to.equal(true);
 });
 
+Then('the dictionary panel matches the bundled feature configuration', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const button = document.querySelector('#panel-buttons [rel="dictionary-panel"]');
+    return {
+      configured: window.ezraFeatureFlags.ezraDictionaryPanel,
+      root: document.documentElement.classList.contains('feature-ezraDictionaryPanel'),
+      enabled: registry.isEnabled('dictionary-panel'),
+      buttonVisible: getComputedStyle(button).display !== 'none'
+    };
+  });
+  expect(result.root).to.equal(result.configured);
+  expect(result.enabled).to.equal(result.configured);
+  expect(result.buttonVisible).to.equal(result.configured);
+});
+
+Then('changing the dictionary panel feature class preserves settings and blocks dictionary links', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const helper = require('./app/frontend/helpers/sword_url_helper.js');
+    const root = document.documentElement;
+    const buttons = document.getElementById('panel-buttons');
+    const panel = registry.getInstance('dictionary-panel');
+    const previousClass = root.classList.contains('feature-ezraDictionaryPanel');
+    const previousActive = buttons.activePanel;
+    const previousSettings = Array.from(registry.disabledPanels);
+    const oldNotify = registry.notifyDisabled;
+    const oldModule = ipcNsi.getLocalModule;
+    const oldOpen = panel.openModuleEntry;
+    let notifications = 0;
+    let opened = 0;
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    };
+    try {
+      root.classList.add('feature-ezraDictionaryPanel');
+      await settle();
+      await buttons._updatePanels('dictionary-panel', false);
+      registry.notifyDisabled = () => { notifications++; };
+      ipcNsi.getLocalModule = async () => ({ name: 'Test', type: 'DICTIONARY' });
+      panel.openModuleEntry = async () => { opened++; };
+      root.classList.remove('feature-ezraDictionaryPanel');
+      await settle();
+      await helper.handleSwordUrl('sword://Test/entry');
+      const disabled = {
+        enabled: registry.isEnabled('dictionary-panel'),
+        active: buttons.activePanel,
+        buttonHidden: getComputedStyle(buttons.querySelector('[rel="dictionary-panel"]')).display === 'none',
+        panelHidden: getComputedStyle(document.getElementById('dictionary-panel')).display === 'none',
+        sameInstance: registry.getInstance('dictionary-panel') === panel,
+        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
+        notifications, opened
+      };
+      root.classList.add('feature-ezraDictionaryPanel');
+      await settle();
+      return { disabled, restored: registry.isEnabled('dictionary-panel') };
+    } finally {
+      registry.notifyDisabled = oldNotify;
+      ipcNsi.getLocalModule = oldModule;
+      panel.openModuleEntry = oldOpen;
+      root.classList.toggle('feature-ezraDictionaryPanel', previousClass);
+      await settle();
+      if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
+    }
+  });
+  expect(result.disabled.enabled).to.equal(false);
+  expect(result.disabled.active).not.to.equal('dictionary-panel');
+  expect(result.disabled.buttonHidden).to.equal(true);
+  expect(result.disabled.panelHidden).to.equal(true);
+  expect(result.disabled.sameInstance).to.equal(true);
+  expect(result.disabled.unchangedSettings).to.equal(true);
+  expect(result.disabled.notifications).to.equal(1);
+  expect(result.disabled.opened).to.equal(0);
+  expect(result.restored).to.equal(true);
+});
+
 Then('changing the note files feature class preserves settings and closes open dialogs', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
@@ -291,13 +368,15 @@ Then('invalid feature configuration is rejected', async function () {
         undefined,
         {},
         { tagging: true },
-        { ezraTaggingSystem: 'false', ezraWordStudy: true, ezraNoteFiles: true },
+        { ezraTaggingSystem: 'false', ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true },
         { ezraTaggingSystem: true },
-        { ezraTaggingSystem: true, ezraWordStudy: 'false', ezraNoteFiles: true },
+        { ezraTaggingSystem: true, ezraWordStudy: 'false', ezraNoteFiles: true, ezraDictionaryPanel: true },
         { ezraTaggingSystem: true, ezraWordStudy: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: 'false' },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, extra: 1 },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, 'invalid flag': true }
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: 'false', ezraDictionaryPanel: true },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: 'false' },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, extra: 1 },
+        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, 'invalid flag': true }
       ].map(flags => {
         window.ezraFeatureFlags = flags;
         try {
@@ -313,7 +392,7 @@ Then('invalid feature configuration is rejected', async function () {
       console.error = previousError;
     }
   });
-  expect(result).to.deep.equal(Array(10).fill(true));
+  expect(result).to.deep.equal(Array(12).fill(true));
 });
 
 Then('legacy tag and note preferences migrate independently', async function () {

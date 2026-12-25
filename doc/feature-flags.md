@@ -7,7 +7,8 @@ distributor configuration is [`lib/feature_flags.js`](../lib/feature_flags.js):
 window.ezraFeatureFlags = {
   ezraTaggingSystem: false,
   ezraWordStudy: false,
-  ezraNoteFiles: true
+  ezraNoteFiles: false,
+  ezraDictionaryPanel: true
 };
 ```
 
@@ -62,6 +63,13 @@ Disabling `ezraNoteFiles` hides the note-files management panel without deleting
 note files or changing the active note file. Verse and book notes remain
 available. When enabled, the panel remains subject to its existing
 `enableNoteFilesPanel` setting and other panel availability settings.
+
+## Dictionary panel
+
+Disabling `ezraDictionaryPanel` hides the dictionary panel and prevents
+dictionary links from opening it. Installed dictionaries and the separate word
+study panel are unaffected. Re-enabling the flag restores availability, subject
+to the panel's existing settings.
 
 Feature flags only control the interface; they are not access controls and do
 not prevent access to data or backend functionality.

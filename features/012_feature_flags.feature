@@ -22,6 +22,12 @@ Feature: Feature flags
   Scenario: Note files can be disabled and restored at runtime
     Then changing the note files feature class preserves settings and closes open dialogs
 
+  Scenario: Bundled configuration controls dictionary panel availability at startup
+    Then the dictionary panel matches the bundled feature configuration
+
+  Scenario: Dictionary panel availability responds to runtime feature changes
+    Then changing the dictionary panel feature class preserves settings and blocks dictionary links
+
   Scenario: Shared preferences are migrated without overwriting separate values
     Then legacy tag and note preferences migrate independently
 

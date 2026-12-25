@@ -44,3 +44,7 @@ html:not(.feature-ezraWordStudy) #strongs-box {
 html:not(.feature-ezraNoteFiles) #notes-panel {
   display: none !important;
 }
+
+html:not(.feature-ezraDictionaryPanel) #dictionary-panel {
+  display: none !important;
+}
