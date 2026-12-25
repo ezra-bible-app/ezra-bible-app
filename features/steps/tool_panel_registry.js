@@ -25,7 +25,7 @@ Then('changing the tagging feature class updates availability without changing p
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const root = document.documentElement;
     const buttons = document.getElementById('panel-buttons');
-    const previousClass = root.classList.contains('feature-tagging');
+    const previousClass = root.classList.contains('feature-ezraTaggingSystem');
     const before = Array.from(registry.disabledPanels);
     const instance = registry.getInstance('tag-panel');
     const settle = async () => {
@@ -33,10 +33,10 @@ Then('changing the tagging feature class updates availability without changing p
       await registry.transition;
     };
     try {
-      root.classList.add('feature-tagging');
+      root.classList.add('feature-ezraTaggingSystem');
       await settle();
       await buttons._updatePanels('tag-panel', false);
-      root.classList.remove('feature-tagging');
+      root.classList.remove('feature-ezraTaggingSystem');
       await settle();
       const disabled = {
         tagPanel: registry.isEnabled('tag-panel'),
@@ -49,7 +49,7 @@ Then('changing the tagging feature class updates availability without changing p
         unchangedSettings: JSON.stringify(before) === JSON.stringify(Array.from(registry.disabledPanels)),
         sameInstance: registry.getInstance('tag-panel') === instance
       };
-      root.classList.add('feature-tagging');
+      root.classList.add('feature-ezraTaggingSystem');
       await settle();
       return {
         disabled,
@@ -57,7 +57,7 @@ Then('changing the tagging feature class updates availability without changing p
         tagOptionVisible: getComputedStyle(document.getElementById('showTagsOption')).display !== 'none'
       };
     } finally {
-      root.classList.toggle('feature-tagging', previousClass);
+      root.classList.toggle('feature-ezraTaggingSystem', previousClass);
       await settle();
     }
   });
@@ -78,19 +78,19 @@ Then('feature changes preserve a persistently disabled panel', async function ()
   const result = await appHelper.getWebClient().execute(async () => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const root = document.documentElement;
-    const previousClass = root.classList.contains('feature-tagging');
+    const previousClass = root.classList.contains('feature-ezraTaggingSystem');
     const wasDisabled = registry.disabledPanels.has('tag-statistics-panel');
     const settle = async () => {
       await new Promise(resolve => setTimeout(resolve, 0));
       await registry.transition;
     };
     try {
-      root.classList.add('feature-tagging');
+      root.classList.add('feature-ezraTaggingSystem');
       await settle();
       await registry.setEnabled('tag-statistics-panel', false);
-      root.classList.remove('feature-tagging');
+      root.classList.remove('feature-ezraTaggingSystem');
       await settle();
-      root.classList.add('feature-tagging');
+      root.classList.add('feature-ezraTaggingSystem');
       await settle();
       return {
         enabled: registry.isEnabled('tag-statistics-panel'),
@@ -99,7 +99,7 @@ Then('feature changes preserve a persistently disabled panel', async function ()
       };
     } finally {
       await registry.setEnabled('tag-statistics-panel', !wasDisabled);
-      root.classList.toggle('feature-tagging', previousClass);
+      root.classList.toggle('feature-ezraTaggingSystem', previousClass);
       await settle();
     }
   });
@@ -368,15 +368,21 @@ Then('the panel registry rejects invalid registrations and retries failed initia
     let duplicateError;
     let invalidError;
     let initializationError;
+    const featureRegistry = new Registry();
+    featureRegistry.register({ ...panel, featureClass: 'feature-ezraTaggingSystem' });
+    const invalidFeatureErrors = ['feature-Tagging', 'feature-tagging system', 'tagging', 42].map(featureClass => {
+      try { new Registry().register({ ...panel, featureClass }); return null; } catch (error) { return error.message; }
+    });
     try { registry.register(panel); } catch (error) { duplicateError = error.message; }
     try { registry.register({ id: 'invalid' }); } catch (error) { invalidError = error.message; }
     registry.render(document.createElement('div'), document.createElement('div'));
     try { await registry.initialize({}); } catch (error) { initializationError = error.message; }
     await registry.initialize({});
-    return { duplicateError, invalidError, initializationError, attempts };
+    return { duplicateError, invalidError, initializationError, attempts, invalidFeatureErrors };
   });
   expect(result.duplicateError).to.include('already registered');
   expect(result.invalidError).to.equal('Invalid tool panel definition');
+  expect(result.invalidFeatureErrors).to.deep.equal(Array(4).fill('Invalid tool panel definition'));
   expect(result.initializationError).to.equal('Initialization failed');
   expect(result.attempts).to.equal(2);
 });

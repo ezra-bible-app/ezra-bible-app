@@ -35,7 +35,7 @@ class TagSelectionMenu {
     this.bindUserEvents();
     this.subscribeAppEvents();
     this.featureObserver = new MutationObserver(() => {
-      if (!document.documentElement.classList.contains('feature-tagging')) {
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
         this.hideTagMenu().catch(error => console.error('Could not close tag selection menu:', error));
         const dialogClasses = [
           'new-tag-dialog', 'add-tags-to-group-dialog', 'edit-tag-dialog',
@@ -201,7 +201,7 @@ class TagSelectionMenu {
   }
 
   async handleTagMenuClick(event) {
-    if (!document.documentElement.classList.contains('feature-tagging')) return;
+    if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) return;
     var currentVerseListMenu = app_controller.getCurrentVerseListMenu();
     var tagSelectButton = currentVerseListMenu.find('.tag-select-button');
 
@@ -237,12 +237,12 @@ class TagSelectionMenu {
       this.tag_menu_is_opened = true;
 
       await waitUntilIdle();
-      if (!document.documentElement.classList.contains('feature-tagging')) {
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
         await this.hideTagMenu();
         return;
       }
       await this.updateTagSelectionMenu();
-      if (!document.documentElement.classList.contains('feature-tagging')) {
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
         await this.hideTagMenu();
         return;
       }

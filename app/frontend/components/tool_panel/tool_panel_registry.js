@@ -73,7 +73,7 @@ class ToolPanelRegistry {
         (panel.buttonId !== undefined && (typeof panel.buttonId !== 'string' || !panel.buttonId)) ||
         (panel.defaultOpen !== undefined && typeof panel.defaultOpen !== 'boolean') ||
         (panel.hidden !== undefined && typeof panel.hidden !== 'boolean') ||
-        (panel.featureClass !== undefined && (typeof panel.featureClass !== 'string' || !/^feature-[a-z][a-z0-9-]*$/.test(panel.featureClass))) ||
+        (panel.featureClass !== undefined && (typeof panel.featureClass !== 'string' || !/^feature-[a-z][a-zA-Z0-9-]*$/.test(panel.featureClass))) ||
         typeof panel.init !== 'function') {
       throw new Error('Invalid tool panel definition');
     }

@@ -65,8 +65,8 @@ class Startup {
   initFeatureFlags() {
     const flags = window.ezraFeatureFlags;
     if (!flags || typeof flags !== 'object' || Array.isArray(flags) ||
-        typeof flags.tagging !== 'boolean' ||
-        Object.entries(flags).some(([name, value]) => !/^[a-z][a-z0-9-]*$/.test(name) || typeof value !== 'boolean')) {
+        typeof flags.ezraTaggingSystem !== 'boolean' ||
+        Object.entries(flags).some(([name, value]) => !/^[a-z][a-zA-Z0-9-]*$/.test(name) || typeof value !== 'boolean')) {
       const message = 'Invalid or missing feature configuration: lib/feature_flags.js';
       console.error(message);
       document.getElementById('startup-loading-indicator').textContent = message;

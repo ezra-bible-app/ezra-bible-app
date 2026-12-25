@@ -5,14 +5,14 @@ distributor configuration is [`lib/feature_flags.js`](../lib/feature_flags.js):
 
 ```javascript
 window.ezraFeatureFlags = {
-  tagging: false
+  ezraTaggingSystem: false
 };
 ```
 
-Set `tagging` to `true` to restore the normal interface. Reload the app after
+Set `ezraTaggingSystem` to `true` to restore the normal interface. Reload the app after
 editing the file. The distributed default is `true`. The file is JavaScript and
-must be trusted; all flag names must contain lowercase letters, digits or
-hyphens, beginning with a letter, and all values must be booleans. A missing
+must be trusted; all flag names must contain ASCII letters, digits or
+hyphens, beginning with a lowercase letter, and all values must be booleans. A missing
 or invalid configuration stops startup with an error.
 
 The file is loaded separately from the frontend bundle. Distributors can
@@ -26,10 +26,10 @@ rebuild the mobile app to distribute the changed configuration.
 
 Startup adds `feature-<name>` to the document's `<html>` element for each
 enabled flag and removes it for each disabled flag. CSS can use selectors such
-as `html:not(.feature-tagging) .tagging-option` to hide feature-specific
+as `html:not(.feature-ezraTaggingSystem) .tagging-option` to hide feature-specific
 content. A future flag needs a configuration entry and corresponding UI rules.
 
-Tool-panel definitions can specify `featureClass: 'feature-tagging'`; the
+Tool-panel definitions can specify `featureClass: 'feature-ezraTaggingSystem'`; the
 registry checks the root class before rendering and observes later changes.
 Feature availability combines with the separately persisted
 `disabledToolPanels` setting and temporary contextual state. Disabling a

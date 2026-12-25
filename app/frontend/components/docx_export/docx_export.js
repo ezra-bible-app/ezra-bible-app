@@ -39,7 +39,7 @@ class DocxExport {
     exportButton.unbind('click');
     exportButton.bind('click', (event) => {
       if (!event.target.closest('.fg-button').classList.contains('ui-state-disabled') &&
-          (type === 'BOOK_NOTES' || document.documentElement.classList.contains('feature-tagging'))) {
+          (type === 'BOOK_NOTES' || document.documentElement.classList.contains('feature-ezraTaggingSystem'))) {
         this._runExport(type);
       }
     });

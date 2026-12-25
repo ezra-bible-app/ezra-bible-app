@@ -14,8 +14,8 @@ Then('the tagging interface matches the bundled feature configuration', async fu
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const visible = selector => getComputedStyle(document.querySelector(selector)).display !== 'none';
     return {
-      configured: window.ezraFeatureFlags.tagging,
-      root: document.documentElement.classList.contains('feature-tagging'),
+      configured: window.ezraFeatureFlags.ezraTaggingSystem,
+      root: document.documentElement.classList.contains('feature-ezraTaggingSystem'),
       panel: registry.isEnabled('tag-panel'),
       statistics: registry.isEnabled('tag-statistics-panel'),
       tagOption: visible('#showTagsOption'),
@@ -47,7 +47,7 @@ Then('disabling tagging keeps the tagged verses visible without tagging labels',
     const root = document.documentElement;
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     try {
-      root.classList.remove('feature-tagging');
+      root.classList.remove('feature-ezraTaggingSystem');
       await new Promise(resolve => setTimeout(resolve, 0));
       await registry.transition;
       const verse = document.querySelector('.verse-list .verse-box');
@@ -59,7 +59,7 @@ Then('disabling tagging keeps the tagged verses visible without tagging labels',
         titleHidden: getComputedStyle(document.querySelector('.ui-tabs-selected .tagging-enabled-label')).display === 'none'
       };
     } finally {
-      root.classList.add('feature-tagging');
+      root.classList.add('feature-ezraTaggingSystem');
       await new Promise(resolve => setTimeout(resolve, 0));
       await registry.transition;
       await document.getElementById('panel-buttons')._updatePanels('tag-panel', false);
@@ -76,7 +76,7 @@ Then('disabling tagging closes the open tag selection menu', async function () {
   try {
     const result = await browser.execute(async () => {
       const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-      document.documentElement.classList.remove('feature-tagging');
+      document.documentElement.classList.remove('feature-ezraTaggingSystem');
       await new Promise(resolve => setTimeout(resolve, 0));
       await registry.transition;
       return {
@@ -91,7 +91,7 @@ Then('disabling tagging closes the open tag selection menu', async function () {
   } finally {
     await browser.execute(async () => {
       const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-      document.documentElement.classList.add('feature-tagging');
+      document.documentElement.classList.add('feature-ezraTaggingSystem');
       await new Promise(resolve => setTimeout(resolve, 0));
       await registry.transition;
       await document.getElementById('panel-buttons')._updatePanels('tag-panel', false);
@@ -110,7 +110,14 @@ Then('invalid feature configuration is rejected', async function () {
     const previousError = console.error;
     try {
       console.error = () => {};
-      return [undefined, {}, { tagging: 'false' }, { tagging: true, extra: 1 }].map(flags => {
+      return [
+        undefined,
+        {},
+        { tagging: true },
+        { ezraTaggingSystem: 'false' },
+        { ezraTaggingSystem: true, extra: 1 },
+        { ezraTaggingSystem: true, 'invalid flag': true }
+      ].map(flags => {
         window.ezraFeatureFlags = flags;
         try {
           window.startup.initFeatureFlags();
@@ -125,7 +132,7 @@ Then('invalid feature configuration is rejected', async function () {
       console.error = previousError;
     }
   });
-  expect(result).to.deep.equal([true, true, true, true]);
+  expect(result).to.deep.equal([true, true, true, true, true, true]);
 });
 
 Then('legacy tag and note preferences migrate independently', async function () {

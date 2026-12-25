@@ -1,37 +1,37 @@
-html:not(.feature-tagging) #tag-selection-menu,
-html:not(.feature-tagging) .tag-select-button,
-html:not(.feature-tagging) .assign-last-tag-button,
-html:not(.feature-tagging) .assign-tag-button,
-html:not(.feature-tagging) .tagging-option,
-html:not(.feature-tagging) #showTagsOption,
-html:not(.feature-tagging) #useTagsColumnOption,
-html:not(.feature-tagging) #useTagGroupFilterOption,
-html:not(.feature-tagging) #tag-panel,
-html:not(.feature-tagging) #tag-statistics-panel,
-html:not(.feature-tagging) #tag-filter-menu,
-html:not(.feature-tagging) .tag-box,
-html:not(.feature-tagging) .tag-info,
-html:not(.feature-tagging) .tag-notes,
-html:not(.feature-tagging) .tag-distribution-matrix-wrapper,
-html:not(.feature-tagging) .tagging-enabled-label,
-html.feature-tagging .tagging-disabled-label {
+html:not(.feature-ezraTaggingSystem) #tag-selection-menu,
+html:not(.feature-ezraTaggingSystem) .tag-select-button,
+html:not(.feature-ezraTaggingSystem) .assign-last-tag-button,
+html:not(.feature-ezraTaggingSystem) .assign-tag-button,
+html:not(.feature-ezraTaggingSystem) .tagging-option,
+html:not(.feature-ezraTaggingSystem) #showTagsOption,
+html:not(.feature-ezraTaggingSystem) #useTagsColumnOption,
+html:not(.feature-ezraTaggingSystem) #useTagGroupFilterOption,
+html:not(.feature-ezraTaggingSystem) #tag-panel,
+html:not(.feature-ezraTaggingSystem) #tag-statistics-panel,
+html:not(.feature-ezraTaggingSystem) #tag-filter-menu,
+html:not(.feature-ezraTaggingSystem) .tag-box,
+html:not(.feature-ezraTaggingSystem) .tag-info,
+html:not(.feature-ezraTaggingSystem) .tag-notes,
+html:not(.feature-ezraTaggingSystem) .tag-distribution-matrix-wrapper,
+html:not(.feature-ezraTaggingSystem) .tagging-enabled-label,
+html.feature-ezraTaggingSystem .tagging-disabled-label {
   display: none !important;
 }
 
-html:not(.feature-tagging) .verse-list-tags-column .verse-text-and-tags {
+html:not(.feature-ezraTaggingSystem) .verse-list-tags-column .verse-text-and-tags {
   flex-direction: column;
 }
 
-html:not(.feature-tagging) .verse-list-tags-column.limit-width:not(.verse-list-with-second-translation) .verse-text-container {
+html:not(.feature-ezraTaggingSystem) .verse-list-tags-column.limit-width:not(.verse-list-with-second-translation) .verse-text-container {
   flex-basis: auto;
   max-width: 60ch;
 }
 
-html:not(.feature-tagging) .verse-list-tags-column:not(.limit-width) .verse-text-container,
-html:not(.feature-tagging) .verse-list-with-second-translation.verse-list-tags-column .verse-text-container {
+html:not(.feature-ezraTaggingSystem) .verse-list-tags-column:not(.limit-width) .verse-text-container,
+html:not(.feature-ezraTaggingSystem) .verse-list-with-second-translation.verse-list-tags-column .verse-text-container {
   flex-basis: auto;
 }
 
-html:not(.feature-tagging) .verse-list.verse-list-notes-column .verse-notes:not(.book-notes):not(.tag-notes) {
+html:not(.feature-ezraTaggingSystem) .verse-list.verse-list-notes-column .verse-notes:not(.book-notes):not(.tag-notes) {
   width: 45%;
 }

@@ -544,7 +544,7 @@ class TagAssignmentPanel {
 
 TagAssignmentPanel.panelDefinition = {
   id: 'tag-panel',
-  featureClass: 'feature-tagging',
+  featureClass: 'feature-ezraTaggingSystem',
   init() {
     return new TagAssignmentPanel();
   },
