@@ -9,18 +9,44 @@ file.
 
 ## Architecture
 
+The registry assembles the panels during startup:
+
 ```mermaid
 flowchart LR
-  Startup[Frontend startup] --> Registry[Tool panel registry]
-  Definitions[Panel definitions and components] --> Registry
-  Registry --> Buttons[panel-buttons]
-  Registry --> Container["#tool-panel sections"]
-  Buttons --> Events[Event controller]
-  Events --> Components[Panel components]
-  Components --> IPC[Frontend IPC clients]
-  IPC --> Backend[Backend services]
-  Registry --> Settings[Settings IPC]
+  Definitions["Panel definitions<br/>markup, button metadata,<br/>stylesheet and initializer"]
+  List["Ordered registration list<br/>tool_panels.js"]
+  Startup["Frontend startup<br/>and AppController"]
+  Registry["Tool panel registry<br/>(singleton)"]
+  Buttons["Buttons inside<br/>panel-buttons"]
+  Sections["Panel sections inside<br/>#tool-panel"]
+  Styles["Panel stylesheets"]
+  Instances["Panel component<br/>instances"]
+
+  Definitions -->|"imported by"| List
+  List -->|"registers definitions"| Registry
+  Startup -->|"loads configuration, renders<br/>and initializes panels"| Registry
+  Registry -->|"creates"| Buttons
+  Registry -->|"renders markup"| Sections
+  Registry -->|"loads"| Styles
+  Registry -->|"calls initializers<br/>and stores results"| Instances
 ```
+
+At runtime, the generated buttons and initialized components work together:
+
+```mermaid
+flowchart LR
+  User["User"] -->|"clicks"| Buttons["panel-buttons"]
+  Buttons -->|"shows or hides"| Sections["Panel sections<br/>in #tool-panel"]
+  Buttons -->|"publishes panel-switch events"| Events["Event controller"]
+  Events -->|"notifies subscribers"| Components["Panel components"]
+  Components -->|"updates content"| Sections
+  Components -->|"requests data and services"| IPC["Frontend IPC clients"]
+  IPC --> Backend["Backend services<br/>SWORD, database, settings"]
+```
+
+These diagrams show relationships, not the exact order of every startup call.
+The registry also uses settings IPC to persist panel availability, while
+`panel-buttons` persists the active selection.
 
 The [registration list](../app/frontend/components/tool_panel/tool_panels.js)
 imports each panel definition in a fixed order and registers it with the
