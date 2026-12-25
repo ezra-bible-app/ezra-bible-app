@@ -18,6 +18,7 @@
 
 const eventController = require('../../../controllers/event_controller.js');
 const { html, getPlatform } = require('../../../helpers/ezra_helper.js');
+const WordStudyController = require('./word_study_controller.js');
 const RobinsonGreekMorphologyParser = require('./robinson_greek_morphology_parser.js');
 const PackardGreekMorphologyParser = require('./packard_greek_morphology_parser.js');
 const OpenScripturesHebrewMorphologyParser = require('./oshm_morphology_parser.js');
@@ -54,8 +55,7 @@ const template = html`
  * @category Component
  */
 class WordStudyPanel {
-  constructor(wordStudyController) {
-    this.wordStudyController = wordStudyController;
+  constructor() {
     this.wordStudyPanel = $('#word-study-panel');
     this.wordStudyPanelWrapper = $('#word-study-panel-wrapper');
     this.wordStudyPanelHeader = $('#word-study-panel-header');
@@ -102,6 +102,7 @@ class WordStudyPanel {
       }
     });
 
+    this.wordStudyController = new WordStudyController(this);
     this.clear();
   }
 
@@ -721,8 +722,7 @@ class WordStudyPanel {
 WordStudyPanel.panelDefinition = {
   id: 'word-study-panel',
   init() {
-    const WordStudyController = require('../../../controllers/word_study_controller.js');
-    return new WordStudyController();
+    return new WordStudyPanel();
   },
   event: 'on-word-study-panel-switched',
   title: 'bible-browser.show-wordstudy',

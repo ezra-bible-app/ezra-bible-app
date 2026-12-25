@@ -4,7 +4,7 @@
 
 require('../../../../lib/jquery/jquery.js');
 const fullscreenController = require('../fullscreen_controller.js');
-const WordStudyController = require('../word_study_controller.js');
+const WordStudyController = require('../../components/tool_panel/word_study_panel/word_study_controller.js');
 const eventController = require('../event_controller.js');
 
 describe('word study fullscreen', () => {

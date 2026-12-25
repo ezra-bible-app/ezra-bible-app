@@ -583,7 +583,7 @@ class VerseListPopup {
 
     const verseList = document.getElementById('verse-list-popup-verse-list');
     app_controller.sword_notes.initForContainer(verseList);
-    const wordStudyController = getToolPanel('word-study-panel');
+    const wordStudyController = getToolPanel('word-study-panel').wordStudyController;
     wordStudyController.initStrongsForContainer(verseList);
     initTransChangeTitlesForContainer(verseList);
 

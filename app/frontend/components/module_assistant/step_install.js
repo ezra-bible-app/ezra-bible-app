@@ -270,7 +270,7 @@ class StepInstall extends HTMLElement {
     }
 
     if (strongsInstallSuccessful) {
-      const wordStudyController = getToolPanel('word-study-panel');
+      const wordStudyController = getToolPanel('word-study-panel').wordStudyController;
       wordStudyController.runAvailabilityCheck();
       this._setInstallationInfoStatus();
     } else {

@@ -11,7 +11,7 @@ jest.mock('dropbox', () => ({ DropboxAuth: jest.fn() }));
 
 const { renderVerseContext } = require('../verse_context.js');
 const WordStudyPanel = require('../word_study_panel/word_study_panel.js');
-const WordStudyController = require('../../../controllers/word_study_controller.js');
+const WordStudyController = require('../word_study_panel/word_study_controller.js');
 const CommentaryPanel = require('../commentary_panel.js');
 const i18nHelper = require('../../../helpers/i18n_helper.js');
 const OptionsMenu = require('../../options_menu/options_menu.js');

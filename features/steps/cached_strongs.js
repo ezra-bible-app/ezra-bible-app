@@ -120,7 +120,7 @@ After('@cached-strongs', async function() {
 
 async function assertStrongsMouseover() {
   const result = await browser.execute(async () => {
-    const controller = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
+    const controller = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel').wordStudyController;
     const verseList = require('./app/frontend/controllers/verse_list_controller.js').getCurrentVerseList()[0];
     const word = verseList.querySelector('w.strongsInitDone');
     if (!word) {
