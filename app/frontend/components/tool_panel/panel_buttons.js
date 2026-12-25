@@ -91,7 +91,8 @@ const template = html`
      opacity: 0.8;
    }
 
-   ::slotted(button.registry-disabled) {
+   ::slotted(button.registry-disabled),
+   ::slotted(button.feature-disabled) {
      display: none !important;
    }
   </style>
@@ -184,7 +185,7 @@ class PanelButtons extends HTMLElement {
 
   _isAvailable(button) {
     return button && !button.disabled && !button.classList.contains('hidden') &&
-      !button.classList.contains('registry-disabled');
+      !button.classList.contains('registry-disabled') && !button.classList.contains('feature-disabled');
   }
 
   _firstAvailable() {
@@ -192,12 +193,21 @@ class PanelButtons extends HTMLElement {
   }
 
   async setPanelEnabled(panelId, enabled) {
+    return this._setPanelAvailability(panelId, enabled, 'registry-disabled');
+  }
+
+  async setPanelFeatureEnabled(panelId, enabled) {
+    return this._setPanelAvailability(panelId, enabled, 'feature-disabled');
+  }
+
+  async _setPanelAvailability(panelId, enabled, disabledClass) {
     await this._ready;
     const button = this._getButtonForPanel(panelId);
     if (!button || !this.panelEvents[panelId]) {
       throw new Error(`Tool panel button "${panelId}" is not available`);
     }
-    button.classList.toggle('registry-disabled', !enabled);
+    const previouslyDisabled = button.classList.contains(disabledClass);
+    button.classList.toggle(disabledClass, !enabled);
     if (!enabled && this._activePanel === panelId) {
       try {
         this._activePanel = '';
@@ -212,7 +222,7 @@ class PanelButtons extends HTMLElement {
         }
         await ipcSettings.set(SETTINGS_KEY, this._activePanel);
       } catch (error) {
-        button.classList.remove('registry-disabled');
+        button.classList.toggle(disabledClass, previouslyDisabled);
         const selected = this._activePanel;
         this._activePanel = panelId;
         this.toolPanelElement.classList.remove('hidden');
@@ -226,7 +236,9 @@ class PanelButtons extends HTMLElement {
   async _updatePanels(targetPanel, hideIfActive=true) {
     if (!targetPanel) return;
     const button = this._getButtonForPanel(targetPanel);
-    if (button && button.classList.contains('registry-disabled')) {
+    if (button && (button.classList.contains('registry-disabled') ||
+        button.classList.contains('feature-disabled') ||
+        !require('./tool_panels.js').isEnabled(targetPanel))) {
       require('./tool_panels.js').notifyDisabled(targetPanel);
       return;
     }

@@ -55,6 +55,7 @@ class ToolPanelRegistry {
    * @param {string} [panel.buttonId] - Unique button element ID
    * @param {boolean} [panel.defaultOpen] - Whether the panel is selected by default
    * @param {boolean} [panel.hidden] - Whether the button is initially feature-hidden
+   * @param {string} [panel.featureClass] - Root class required for availability
    * @param {Function} panel.init - Sync or async initializer returning an instance, called with the app controller
    * @throws {Error} If already rendered or stylesheet loading started, or the definition conflicts with another panel or is invalid
    */
@@ -72,6 +73,7 @@ class ToolPanelRegistry {
         (panel.buttonId !== undefined && (typeof panel.buttonId !== 'string' || !panel.buttonId)) ||
         (panel.defaultOpen !== undefined && typeof panel.defaultOpen !== 'boolean') ||
         (panel.hidden !== undefined && typeof panel.hidden !== 'boolean') ||
+        (panel.featureClass !== undefined && (typeof panel.featureClass !== 'string' || !/^feature-[a-z][a-z0-9-]*$/.test(panel.featureClass))) ||
         typeof panel.init !== 'function') {
       throw new Error('Invalid tool panel definition');
     }
@@ -155,18 +157,23 @@ class ToolPanelRegistry {
   }
 
   /**
-   * Check registry availability, independently of feature visibility or
+   * Check persisted registry and feature availability, independently of
    * temporary contextual button disabling.
    *
    * @param {string} id - Registered panel ID
-   * @returns {boolean} Whether the panel is enabled in the registry
+   * @returns {boolean} Whether the panel is enabled and its feature is available
    * @throws {Error} If the panel is not registered
    */
   isEnabled(id) {
     if (!this.panels.some(panel => panel.id === id)) {
       throw new Error(`Unknown tool panel "${id}"`);
     }
-    return !this.disabledPanels.has(id);
+    const panel = this.panels.find(candidate => candidate.id === id);
+    return !this.disabledPanels.has(id) && this.isFeatureAvailable(panel);
+  }
+
+  isFeatureAvailable(panel) {
+    return !panel.featureClass || document.documentElement.classList.contains(panel.featureClass);
   }
 
   /**
@@ -216,7 +223,10 @@ class ToolPanelRegistry {
     if (!this.configurationLoaded || !this.rendered) {
       throw new Error('Tool panel configuration is not ready');
     }
-    if (this.isEnabled(id) === enabled) return;
+    if (!this.panels.some(panel => panel.id === id)) {
+      throw new Error(`Unknown tool panel "${id}"`);
+    }
+    if ((!this.disabledPanels.has(id)) === enabled) return;
     const previous = new Set(this.disabledPanels);
     const next = new Set(previous);
     if (enabled) next.delete(id);
@@ -289,6 +299,7 @@ class ToolPanelRegistry {
       if (panel.buttonId) button.id = panel.buttonId;
       if (panel.hidden) button.classList.add('hidden');
       if (this.disabledPanels.has(panel.id)) button.classList.add('registry-disabled');
+      if (!this.isFeatureAvailable(panel)) button.classList.add('feature-disabled');
       const icon = document.createElement('i');
       icon.className = panel.icon;
       button.appendChild(icon);
@@ -300,6 +311,26 @@ class ToolPanelRegistry {
     container.appendChild(panelFragment);
     this.buttons = buttons;
     this.rendered = true;
+    this.featureObserver = new MutationObserver(() => {
+      this.panels.forEach(panel => {
+        if (panel.featureClass) {
+          const button = this.buttons.querySelector(`button[rel="${panel.id}"]`);
+          button.classList.toggle('feature-disabled', !this.isFeatureAvailable(panel));
+        }
+      });
+      const operation = this.transition.then(async () => {
+        await customElements.whenDefined('panel-buttons');
+        for (const panel of this.panels) {
+          if (panel.featureClass) {
+            await this.buttons.setPanelFeatureEnabled(panel.id, this.isFeatureAvailable(panel));
+          }
+        }
+      });
+      this.transition = operation.catch(error => {
+        console.error('Could not update tool panel feature availability:', error);
+      });
+    });
+    this.featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   /**

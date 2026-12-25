@@ -52,7 +52,7 @@ defineParameterType({
       case 'notes':
         return '#showNotesOption';
       case 'indicators':
-        return '#showUserDataIndicatorOption';
+        return '#showNoteIndicatorOption';
       case 'xrefs':
         return '#showXrefsOption';
       case 'footnotes':

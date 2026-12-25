@@ -47,6 +47,9 @@ To generate the API documentation locally, initialize the wiki submodule with
 `git submodule update --init wiki`, then run `npm run doc`. The wiki design
 page is used as the generated documentation's landing page.
 
+Distributors can customize available interface features using the
+[feature-flag configuration](doc/feature-flags.md).
+
 ### Building Ezra Bible App
 
 Have a look at the build instructions [here][build].

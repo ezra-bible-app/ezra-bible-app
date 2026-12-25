@@ -34,10 +34,12 @@ class DocxExport {
     var currentVerseListMenu = app_controller.getCurrentVerseListMenu(tabIndex);
     var exportButton = currentVerseListMenu.find('.export-docx-button');
 
+    exportButton.toggleClass('tagging-option', type === 'TAGGED_VERSES' || type === 'TAGGED_VERSES_WITH_NOTES');
     exportButton.removeClass('ui-state-disabled');
     exportButton.unbind('click');
     exportButton.bind('click', (event) => {
-      if (!event.target.closest('.fg-button').classList.contains('ui-state-disabled')) {
+      if (!event.target.closest('.fg-button').classList.contains('ui-state-disabled') &&
+          (type === 'BOOK_NOTES' || document.documentElement.classList.contains('feature-tagging'))) {
         this._runExport(type);
       }
     });

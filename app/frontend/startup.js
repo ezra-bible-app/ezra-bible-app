@@ -62,6 +62,41 @@ class Startup {
     }
   }
 
+  initFeatureFlags() {
+    const flags = window.ezraFeatureFlags;
+    if (!flags || typeof flags !== 'object' || Array.isArray(flags) ||
+        typeof flags.tagging !== 'boolean' ||
+        Object.entries(flags).some(([name, value]) => !/^[a-z][a-z0-9-]*$/.test(name) || typeof value !== 'boolean')) {
+      const message = 'Invalid or missing feature configuration: lib/feature_flags.js';
+      console.error(message);
+      document.getElementById('startup-loading-indicator').textContent = message;
+      throw new Error(message);
+    }
+
+    Object.entries(flags).forEach(([name, enabled]) => {
+      document.documentElement.classList.toggle(`feature-${name}`, enabled);
+    });
+  }
+
+  async migrateTagNotePreferences() {
+    const migrations = [
+      ['adjustTagsNotesTextSize', 'adjustTagsTextSize', 'adjustNotesTextSize'],
+      ['showUserDataIndicators', 'showTagIndicators', 'showNoteIndicators'],
+      ['userContentTextFontFamily', 'tagTextFontFamily', 'noteTextFontFamily'],
+      ['userContentTextSystemFont', 'tagTextSystemFont', 'noteTextSystemFont']
+    ];
+    for (const [legacy, ...destinations] of migrations) {
+      if (await ipcSettings.has(legacy)) {
+        const value = await ipcSettings.get(legacy);
+        for (const destination of destinations) {
+          if (!await ipcSettings.has(destination)) {
+            await ipcSettings.set(destination, value);
+          }
+        }
+      }
+    }
+  }
+
   async initTest() {
     if (app.commandLine.hasSwitch('install-kjv')) {
       var kjvModule = await ipcNsi.getLocalModule('KJV');
@@ -350,6 +385,7 @@ class Startup {
 
   async initApplication(initDbResult=0) {
     console.time("application-startup");
+    this.initFeatureFlags();
 
     // Wait for the UI to render
     await waitForRenderedFrame();
@@ -397,6 +433,7 @@ class Startup {
     console.log("Preloading settings ...");
     await ipcSettings.preloadAll();
     await ipcSettings.preloadAll('html-cache');
+    await this.migrateTagNotePreferences();
 
     console.log("Initializing i18n ...");
 

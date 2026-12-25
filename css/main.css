@@ -718,8 +718,8 @@ a.chapter-nav:hover {
   display: none;
 }
 
-.verse-list-without-user-data-indicators .notes-info,
-.verse-list-without-user-data-indicators .tag-info {
+.verse-list-without-note-indicators .notes-info,
+.verse-list-without-tag-indicators .tag-info {
   display: none;
 }
 

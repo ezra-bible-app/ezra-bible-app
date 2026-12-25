@@ -30,3 +30,4 @@ Feature: Verse tagging
     When I assign the tag "God's love" to the current verse selection
     Then the tag "God's love" is assigned to "Ephesians 2:4" in the database
     And the tag "God's love" is visible in the bible browser at the selected verse
+    And disabling tagging keeps the tagged verses visible without tagging labels

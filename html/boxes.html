@@ -134,7 +134,7 @@
     <div class="typeface-row" style="display: flex;">
       <!-- User Content Settings -->
       <div class="typeface-settings" style="flex: 1; padding-right: 1em;">
-        <h3 i18n="general.type-face.user-content-heading">Tags & Notes</h3>
+        <h3 i18n="general.type-face.notes-heading">Notes</h3>
         
         <label for="user-content-font-family-select"
                style="width: 18em; display: inline-block; position: relative; top: -0.3em; left: 1.2em;"
@@ -143,7 +143,7 @@
         
         <select is="select-option"
                 id="user-content-font-family-select"
-                settingsKey="userContentTextFontFamily"
+                settingsKey="noteTextFontFamily"
                 width="20em">
           <option value="sans-serif" label="general.type-face.sans-serif"></option>
           <option value="serif" label="general.type-face.serif"></option>
@@ -160,7 +160,7 @@
 
           <select is="select-option"
                   id="user-content-system-font-select"
-                  settingsKey="userContentTextSystemFont"
+                  settingsKey="noteTextSystemFont"
                   autoLoad="false"
                   autoSave="false"
                   width="20em"
@@ -178,6 +178,36 @@
                     border-radius: 3px;
                     background-color: var(--background-color-lighter);
                     font-size: 110%;">
+        </div>
+      </div>
+    </div>
+
+    <div class="typeface-row tagging-option" style="display: flex;">
+      <div class="typeface-settings" style="flex: 1; padding-right: 1em;">
+        <h3 i18n="general.type-face.tags-heading">Tags</h3>
+        <label for="tag-font-family-select"
+               style="width: 18em; display: inline-block; position: relative; top: -0.3em; left: 1.2em;"
+               i18n="general.type-face.content-font-family"></label>
+        <select is="select-option" id="tag-font-family-select" settingsKey="tagTextFontFamily" width="20em">
+          <option value="sans-serif" label="general.type-face.sans-serif"></option>
+          <option value="serif" label="general.type-face.serif"></option>
+          <option id="custom-tag-font-family-option" value="custom" label="general.type-face.custom"></option>
+          <option value="same-as-content" label="general.type-face.same-as-content"></option>
+        </select>
+        <br/>
+        <div id="tag-system-font-select-box">
+          <label for="tag-system-font-select"
+                 style="width: 18em; display: inline-block; position: relative; top: -0.3em; left: 1.2em;"
+                 i18n="general.type-face.custom-content-font"></label>
+          <select is="select-option" id="tag-system-font-select" settingsKey="tagTextSystemFont"
+                  autoLoad="false" autoSave="false" width="20em" disabled="disabled"></select>
+        </div>
+      </div>
+      <div class="typeface-preview" style="flex: 1;">
+        <div id="tag-sample-text"
+             style="margin-top: 3.5em; padding: 1em; border: 1px solid lightgray;
+                    border-radius: 3px; background-color: var(--background-color-lighter); font-size: 110%;">
+          <span i18n="menu.tags">Tags</span>
         </div>
       </div>
     </div>

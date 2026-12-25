@@ -179,6 +179,7 @@ Each registered definition is an object with these fields:
 | `buttonId` | Optional nonempty, unique HTML ID for the button. |
 | `defaultOpen` | Optional boolean. At most one registered panel may set it to `true`. |
 | `hidden` | Optional boolean for a button initially hidden by a feature-specific condition. |
+| `featureClass` | Optional root class of the form `feature-name`; the panel is available only while that class is present on `<html>`. |
 
 Invalid or duplicate definitions are rejected during registration. Root
 markup is validated during rendering. Initialization errors and invalid
@@ -238,8 +239,8 @@ event and the generic `on-panel-switched` event. Selection is persisted as
 available button. Mobile startup closes the tool area, and adding a tab in
 mobile portrait layout closes an open panel.
 
-Registry enablement is separate from selection and from temporary contextual
-button disabling. After configuration is loaded and the registry has rendered,
+Registry enablement is separate from selection, feature availability, and
+temporary contextual button disabling. After configuration is loaded and the registry has rendered,
 use its asynchronous API:
 
 ```javascript
@@ -251,7 +252,10 @@ await toolPanels.setEnabled('example-panel', true);
 
 Changes are serialized and saved as disabled IDs in `disabledToolPanels`.
 Unknown saved IDs are retained, and newly registered panels are enabled by
-default. Disabling hides the button and prevents opening the panel. If it was
+default. `isEnabled()` also checks the panel's feature class, when specified.
+Feature class changes are observed without changing the saved disabled IDs;
+re-enabling a feature does not override a persistently disabled panel.
+Disabling hides the button and prevents opening the panel. If it was
 active, the first available panel is selected, or the tool area closes when
 none remain. A request to open a registry-disabled panel displays a
 notification. Failures are reported to the caller, with rollback attempted
@@ -263,6 +267,10 @@ should therefore handle events appropriately while hidden. Feature-specific
 `hidden` buttons and contextual `panel-buttons.disable()`/`enable()` states
 are independent of persistent registry enablement. The note-files panel, for
 example, also has its own feature-visibility setting.
+
+Feature flags and their distributor configuration are described in the
+[feature-flag guide](feature-flags.md). They control UI visibility, not access
+to backend functionality or stored data.
 
 For panel-specific fullscreen controls, follow existing markup using
 `panel-fullscreen-button`; the

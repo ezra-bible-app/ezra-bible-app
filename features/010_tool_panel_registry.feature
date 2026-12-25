@@ -33,3 +33,7 @@ Feature: Tool panel registration
     And disabled panel links show a notification without opening the panel
     And startup ignores unavailable saved panel selections
     And contextual availability respects disabled panels
+
+  Scenario: Tagging feature classes control panels and tagging controls
+    Then changing the tagging feature class updates availability without changing panel settings
+    And feature changes preserve a persistently disabled panel
