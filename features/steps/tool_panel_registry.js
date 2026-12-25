@@ -231,19 +231,19 @@ Then('panel definitions are registered from their initialized components', async
       [require('./app/frontend/components/tool_panel/dictionary_panel.js'), registry.getInstance('dictionary-panel')],
       [require('./app/frontend/components/tool_panel/translation_comparison.js'), registry.getInstance('compare-panel')]
     ];
-    const WordStudyController = require('./app/frontend/components/tool_panel/word_study_panel/word_study_controller.js');
+    const WordStudyEventHandler = require('./app/frontend/components/tool_panel/word_study_panel/word_study_event_handler.js');
     return components.map(([Component, instance], index) => ({
       id: Component.panelDefinition.id,
       registered: registry.panels[index] === Component.panelDefinition,
       initialized: instance instanceof Component,
-      controllerConnected: Component.panelDefinition.id !== 'word-study-panel' ||
-        (instance.wordStudyController instanceof WordStudyController && instance.wordStudyController._wordStudyPanel === instance)
+      handlerConnected: Component.panelDefinition.id !== 'word-study-panel' ||
+        (instance.wordStudyEventHandler instanceof WordStudyEventHandler && instance.wordStudyEventHandler._wordStudyPanel === instance)
     }));
   });
   for (const component of result) {
     expect(component.registered, component.id).to.equal(true);
     expect(component.initialized, component.id).to.equal(true);
-    expect(component.controllerConnected, component.id).to.equal(true);
+    expect(component.handlerConnected, component.id).to.equal(true);
   }
 });
 

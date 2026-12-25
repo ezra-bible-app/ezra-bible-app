@@ -25,15 +25,15 @@ let jsStrongs = null;
 
 
 /**
- * The WordStudyController handles functionality for the lookup of dictionary information based on Strong's keys.
+ * The WordStudyEventHandler handles functionality for the lookup of dictionary information based on Strong's keys.
  * It handles the mouse move events when the user is hovering individual words in the text while holding SHIFT.
  * It handles the state of the word study panel.
  * 
- * The registry-owned word study panel creates and exposes this controller.
+ * The registry-owned word study panel creates and exposes this handler.
  * 
- * @category Controller
+ * @category Component
  */
-class WordStudyController {
+class WordStudyEventHandler {
   constructor(wordStudyPanel) {
     this._isDictionaryOpen = false;
     this._currentStrongsIds = null;
@@ -292,7 +292,7 @@ class WordStudyController {
 
       strongsEntry['rawKey'] = rawKey;
     } catch (e) {
-      console.log("WordStudyController.getStrongsEntryWithRawKey: Got exception when getting strongs entry for key " + normalizedKey);
+      console.log("WordStudyEventHandler.getStrongsEntryWithRawKey: Got exception when getting strongs entry for key " + normalizedKey);
     }
 
     return strongsEntry;
@@ -533,4 +533,4 @@ class WordStudyController {
   }
 }
 
-module.exports = WordStudyController;
+module.exports = WordStudyEventHandler;

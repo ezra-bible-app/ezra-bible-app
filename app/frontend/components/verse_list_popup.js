@@ -583,8 +583,8 @@ class VerseListPopup {
 
     const verseList = document.getElementById('verse-list-popup-verse-list');
     app_controller.sword_notes.initForContainer(verseList);
-    const wordStudyController = getToolPanel('word-study-panel').wordStudyController;
-    wordStudyController.initStrongsForContainer(verseList);
+    const wordStudyEventHandler = getToolPanel('word-study-panel').wordStudyEventHandler;
+    wordStudyEventHandler.initStrongsForContainer(verseList);
     initTransChangeTitlesForContainer(verseList);
 
     $('#verse-list-popup-verse-list').show();

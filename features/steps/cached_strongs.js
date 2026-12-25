@@ -120,41 +120,41 @@ After('@cached-strongs', async function() {
 
 async function assertStrongsMouseover() {
   const result = await browser.execute(async () => {
-    const controller = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel').wordStudyController;
+    const handler = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel').wordStudyEventHandler;
     const verseList = require('./app/frontend/controllers/verse_list_controller.js').getCurrentVerseList()[0];
     const word = verseList.querySelector('w.strongsInitDone');
     if (!word) {
       throw new Error('The restored tab has no initialized Strong\'s word');
     }
 
-    const previousAvailability = controller.strongsAvailable;
-    const previousShowWordInfo = controller.showWordInfo;
+    const previousAvailability = handler.strongsAvailable;
+    const previousShowWordInfo = handler.showWordInfo;
     const selected = word.closest('.verse-text-container');
     const wasSelected = selected.classList.contains('ui-selected');
     let ids = null;
     try {
-      controller.strongsAvailable = true;
-      controller.showWordInfo = async keys => { ids = keys; };
-      controller._currentWordElement = null;
+      handler.strongsAvailable = true;
+      handler.showWordInfo = async keys => { ids = keys; };
+      handler._currentWordElement = null;
       selected.classList.add('ui-selected');
       word.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
       await Promise.resolve();
       return {
         cached: app_controller.tab_controller.getTab().cachedText != null,
-        panelOpen: controller._isDictionaryOpen,
+        panelOpen: handler._isDictionaryOpen,
         highlighted: word.classList.contains('strongs-hl'),
         ids
       };
     } finally {
-      controller.strongsAvailable = previousAvailability;
-      controller.showWordInfo = previousShowWordInfo;
+      handler.strongsAvailable = previousAvailability;
+      handler.showWordInfo = previousShowWordInfo;
       selected.classList.toggle('ui-selected', wasSelected);
       word.classList.remove('strongs-hl');
-      controller._currentWordElement = null;
+      handler._currentWordElement = null;
     }
   });
   assert.isTrue(result.cached, 'The tab must have been loaded from cache');
-  assert.isTrue(result.panelOpen, 'The word study controller must see the panel as open');
+  assert.isTrue(result.panelOpen, 'The word study handler must see the panel as open');
   assert.isTrue(result.highlighted, 'The hovered Strong\'s word should be highlighted');
   assert.isNotEmpty(result.ids, 'The hovered Strong\'s word should be looked up');
 }

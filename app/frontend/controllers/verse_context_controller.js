@@ -122,8 +122,8 @@ class VerseContextController {
     app_controller.verse_selection.setVerseAsSelection(currentVerseText);
 
     verseListController.bindEventsAfterBibleTextLoaded(undefined, true);
-    const wordStudyController = getToolPanel('word-study-panel').wordStudyController;
-    wordStudyController.bindAfterBibleTextLoaded();
+    const wordStudyEventHandler = getToolPanel('word-study-panel').wordStudyEventHandler;
+    wordStudyEventHandler.bindAfterBibleTextLoaded();
   }
 
   getButton() {
