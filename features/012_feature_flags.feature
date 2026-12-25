@@ -34,6 +34,12 @@ Feature: Feature flags
   Scenario: Commentary panel availability responds to runtime feature changes
     Then changing the commentary panel feature class closes its settings and blocks commentary links
 
+  Scenario: Bundled configuration controls compare translations availability at startup
+    Then the compare translations panel matches the bundled feature configuration
+
+  Scenario: Compare translations availability responds to runtime feature changes
+    Then changing the compare translations feature class preserves panel settings
+
   Scenario: Shared preferences are migrated without overwriting separate values
     Then legacy tag and note preferences migrate independently
 

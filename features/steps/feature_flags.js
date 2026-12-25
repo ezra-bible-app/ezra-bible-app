@@ -85,6 +85,87 @@ Then('the dictionary panel matches the bundled feature configuration', async fun
   expect(result.buttonVisible).to.equal(result.configured);
 });
 
+Then('the compare translations panel matches the bundled feature configuration', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const button = document.querySelector('#panel-buttons [rel="compare-panel"]');
+    return {
+      configured: window.ezraFeatureFlags.ezraCompareTranslationPanel,
+      root: document.documentElement.classList.contains('feature-ezraCompareTranslationPanel'),
+      enabled: registry.isEnabled('compare-panel'),
+      buttonVisible: getComputedStyle(button).display !== 'none'
+    };
+  });
+  expect(result.root).to.equal(result.configured);
+  expect(result.enabled).to.equal(result.configured);
+  expect(result.buttonVisible).to.equal(result.configured);
+});
+
+Then('changing the compare translations feature class preserves panel settings', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const root = document.documentElement;
+    const buttons = document.getElementById('panel-buttons');
+    const panel = registry.getInstance('compare-panel');
+    const previousClass = root.classList.contains('feature-ezraCompareTranslationPanel');
+    const previousActive = buttons.activePanel;
+    const previousSettings = Array.from(registry.disabledPanels);
+    const previousRegistrySettings = registry.settings;
+    const previousNotify = registry.notifyDisabled;
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    };
+    let notifications = 0;
+    try {
+      root.classList.add('feature-ezraCompareTranslationPanel');
+      await settle();
+      await buttons._updatePanels('compare-panel', false);
+      registry.notifyDisabled = () => { notifications++; };
+      root.classList.remove('feature-ezraCompareTranslationPanel');
+      await settle();
+      await buttons._updatePanels('compare-panel', false);
+      const disabled = {
+        enabled: registry.isEnabled('compare-panel'),
+        active: buttons.activePanel,
+        buttonHidden: getComputedStyle(buttons.querySelector('[rel="compare-panel"]')).display === 'none',
+        panelHidden: getComputedStyle(document.getElementById('compare-panel')).display === 'none',
+        sameInstance: registry.getInstance('compare-panel') === panel,
+        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
+        notifications
+      };
+      root.classList.add('feature-ezraCompareTranslationPanel');
+      await settle();
+      const restored = registry.isEnabled('compare-panel');
+      registry.settings = { set: async () => {} };
+      await registry.setEnabled('compare-panel', false);
+      root.classList.remove('feature-ezraCompareTranslationPanel');
+      await settle();
+      root.classList.add('feature-ezraCompareTranslationPanel');
+      await settle();
+      return { disabled, restored, persistentlyDisabled: !registry.isEnabled('compare-panel') };
+    } finally {
+      if (registry.settings !== previousRegistrySettings) {
+        await registry.setEnabled('compare-panel', !previousSettings.includes('compare-panel'));
+      }
+      registry.settings = previousRegistrySettings;
+      registry.notifyDisabled = previousNotify;
+      root.classList.toggle('feature-ezraCompareTranslationPanel', previousClass);
+      await settle();
+      if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
+    }
+  });
+  expect(result.disabled.enabled).to.equal(false);
+  expect(result.disabled.active).not.to.equal('compare-panel');
+  expect(result.disabled.buttonHidden).to.equal(true);
+  expect(result.disabled.panelHidden).to.equal(true);
+  expect(result.disabled.sameInstance).to.equal(true);
+  expect(result.disabled.unchangedSettings).to.equal(true);
+  expect(result.disabled.notifications).to.equal(1);
+  expect(result.restored).to.equal(true);
+  expect(result.persistentlyDisabled).to.equal(true);
+});
+
 Then('the commentary panel matches the bundled feature configuration', async function () {
   const result = await appHelper.getWebClient().execute(() => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
@@ -458,21 +539,25 @@ Then('invalid feature configuration is rejected', async function () {
     const previousError = console.error;
     try {
       console.error = () => {};
+      const valid = {
+        ezraTaggingSystem: true,
+        ezraWordStudy: true,
+        ezraNoteFiles: true,
+        ezraDictionaryPanel: true,
+        ezraCommentaryPanel: true,
+        ezraCompareTranslationPanel: true
+      };
       return [
         undefined,
         {},
         { tagging: true },
-        { ezraTaggingSystem: 'false', ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: true },
-        { ezraTaggingSystem: true },
-        { ezraTaggingSystem: true, ezraWordStudy: 'false', ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: 'false', ezraDictionaryPanel: true, ezraCommentaryPanel: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: 'false', ezraCommentaryPanel: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: 'false' },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: true, extra: 1 },
-        { ezraTaggingSystem: true, ezraWordStudy: true, ezraNoteFiles: true, ezraDictionaryPanel: true, ezraCommentaryPanel: true, 'invalid flag': true }
+        ...Object.keys(valid).flatMap(name => {
+          const missing = { ...valid };
+          delete missing[name];
+          return [missing, { ...valid, [name]: 'false' }];
+        }),
+        { ...valid, extra: 1 },
+        { ...valid, 'invalid flag': true }
       ].map(flags => {
         window.ezraFeatureFlags = flags;
         try {
@@ -488,7 +573,7 @@ Then('invalid feature configuration is rejected', async function () {
       console.error = previousError;
     }
   });
-  expect(result).to.deep.equal(Array(14).fill(true));
+  expect(result).to.deep.equal(Array(17).fill(true));
 });
 
 Then('legacy tag and note preferences migrate independently', async function () {

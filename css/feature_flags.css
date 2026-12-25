@@ -52,3 +52,7 @@ html:not(.feature-ezraDictionaryPanel) #dictionary-panel {
 html:not(.feature-ezraCommentaryPanel) #commentary-panel {
   display: none !important;
 }
+
+html:not(.feature-ezraCompareTranslationPanel) #compare-panel {
+  display: none !important;
+}

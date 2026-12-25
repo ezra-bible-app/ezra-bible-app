@@ -9,7 +9,8 @@ window.ezraFeatureFlags = {
   ezraWordStudy: false,
   ezraNoteFiles: false,
   ezraDictionaryPanel: false,
-  ezraCommentaryPanel: true
+  ezraCommentaryPanel: false,
+  ezraCompareTranslationPanel: true
 };
 ```
 
@@ -77,6 +78,12 @@ to the panel's existing settings.
 Disabling `ezraCommentaryPanel` hides the commentary panel, closes its settings
 dialog, and prevents commentary links from opening the panel. Installed
 commentaries and their settings are preserved.
+
+## Compare translations panel
+
+Disabling `ezraCompareTranslationPanel` hides the compare translations panel.
+Installed translations and other translation display options are unaffected.
+Re-enabling the flag restores availability, subject to the panel's settings.
 
 Feature flags only control the interface; they are not access controls and do
 not prevent access to data or backend functionality.
