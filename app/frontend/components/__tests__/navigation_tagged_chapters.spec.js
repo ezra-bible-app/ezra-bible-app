@@ -7,6 +7,7 @@ jest.mock('../tool_panel/tool_panels.js', () => ({ getInstance: jest.fn() }));
 const toolPanels = require('../tool_panel/tool_panels.js');
 const NavigationPane = require('../navigation_pane.js');
 const verseListController = require('../../controllers/verse_list_controller.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 
 describe('chapter tag indicators', () => {
   let pane;
@@ -24,6 +25,7 @@ describe('chapter tag indicators', () => {
     pane.getCurrentNavigationPane = () => navigationView;
     pane.platformHelper = { isMobile: jest.fn().mockReturnValue(false) };
     pane.deferredTagIndicatorPanes = new WeakSet();
+    pane.deferredChapterPanes = new WeakSet();
     tagPanel = {
       tagGroupUsed: jest.fn().mockReturnValue(false),
       currentTagGroupId: 7,
@@ -33,6 +35,10 @@ describe('chapter tag indicators', () => {
     currentTab = {
       getBibleTranslationId: () => 'module',
       getBook: () => 'book',
+      getTextType: () => 'book',
+      getTagTitleList: () => null,
+      getXrefs: () => null,
+      getChapter: () => 1,
       isBookUnchanged: jest.fn().mockReturnValue(false)
     };
     window.app_controller = {
@@ -53,6 +59,7 @@ describe('chapter tag indicators', () => {
     delete window.app_controller;
     delete window.ipcDb;
     delete window.ipcNsi;
+    delete window.i18n;
     jest.restoreAllMocks();
   });
 
@@ -171,5 +178,115 @@ describe('chapter tag indicators', () => {
     expect(app_controller.text_controller.loadBook).toHaveBeenCalledWith('book', 'Book', 'Book', false, 2);
     expect(app_controller.book_selection_menu.updateRecentPassages).toHaveBeenCalledWith('book', 2);
     expect(ipcDb.getBibleBook).not.toHaveBeenCalled();
+  });
+
+  it('defers chapter pane initialization and construction while mobile navigation is disabled', async () => {
+    pane.platformHelper.isMobile.mockReturnValue(true);
+    app_controller.optionsMenu._bookChapterNavOption.isChecked = false;
+    app_controller.optionsMenu._headerNavOption = { isChecked: false };
+    await pane.initNavigationPaneForCurrentView(0);
+    await pane.updateChapterNavigation(0);
+    expect(pane.deferredChapterPanes.has(navigation)).toBe(true);
+    expect(ipcNsi.getBookChapterCount).not.toHaveBeenCalled();
+    expect(navigation.children).toHaveLength(3);
+  });
+
+  it('rebuilds deferred chapter links and indicators when the pane is shown', async () => {
+    pane.deferredChapterPanes.add(navigation);
+    pane.deferredTagIndicatorPanes.add(navigation);
+    const init = jest.spyOn(pane, 'initNavigationPaneForCurrentView').mockResolvedValue();
+    const chapters = jest.spyOn(pane, 'updateChapterNavigation').mockResolvedValue();
+    const indicators = jest.spyOn(pane, 'updateChapterTagIndicators').mockResolvedValue();
+    pane.highlightNavElement = jest.fn();
+    jest.spyOn(verseListController, 'getCurrentVerseListFrame').mockReturnValue({ removeClass: jest.fn() });
+    await pane.show(0);
+    expect(init).toHaveBeenCalledWith(0);
+    expect(chapters).toHaveBeenCalledWith(0, true);
+    expect(indicators).toHaveBeenCalledWith(0, true);
+    expect(pane.highlightNavElement).toHaveBeenCalledWith(0, 1, false);
+    expect(pane.deferredChapterPanes.has(navigation)).toBe(false);
+  });
+
+  it('uses the current chapter rather than stale hidden links when changing chapters', async () => {
+    pane.deferredChapterPanes.add(navigation);
+    pane.getHighlightedChapter = jest.fn().mockReturnValue(2);
+    pane.highlightNavElement = jest.fn();
+    app_controller.translation_controller = { isInstantLoadingBook: jest.fn().mockResolvedValue(false) };
+    app_controller.text_controller = { loadBook: jest.fn().mockResolvedValue() };
+    app_controller.book_selection_menu = { updateRecentPassages: jest.fn().mockResolvedValue() };
+    currentTab.getSecondBibleTranslationId = () => null;
+    currentTab.getBookTitle = () => 'Book';
+    currentTab.getReferenceBookTitle = () => 'Book';
+    await pane.goToChapter(2, false, false);
+    expect(app_controller.text_controller.loadBook).toHaveBeenCalledWith('book', 'Book', 'Book', false, 2);
+    expect(pane.getHighlightedChapter).not.toHaveBeenCalled();
+  });
+
+  it('constructs the real chapter links and indicators when a deferred pane is enabled', async () => {
+    pane.platformHelper.isMobile.mockReturnValue(true);
+    app_controller.optionsMenu._bookChapterNavOption.isChecked = false;
+    app_controller.optionsMenu._headerNavOption = { isChecked: false };
+    app_controller.verse_context_controller = { hide_verse_expand_box: jest.fn() };
+    window.i18n = { t: () => 'Chapters' };
+    navigationView.addClass = jest.fn();
+    navigationView.removeClass = jest.fn();
+    navigationView.bind = jest.fn();
+    navigationView.append = value => {
+      if (typeof value === 'string') navigation.insertAdjacentHTML('beforeend', value);
+      else navigation.append(value);
+    };
+    pane.resetNavigationPane = jest.fn(() => { navigation.innerHTML = ''; });
+    pane.getCachedVerseListTabId = jest.fn().mockReturnValue(null);
+    pane.highlightNavElement = jest.fn();
+    jest.spyOn(swordModuleHelper, 'bookHasHeaders').mockResolvedValue(false);
+    jest.spyOn(verseListController, 'getCurrentVerseListFrame').mockReturnValue({ removeClass: jest.fn() });
+
+    await pane.initNavigationPaneForCurrentView(0);
+    await pane.updateChapterNavigation(0);
+    await pane.updateChapterTagIndicators(0);
+    expect(swordModuleHelper.bookHasHeaders).not.toHaveBeenCalled();
+    expect(ipcNsi.getBookChapterCount).not.toHaveBeenCalled();
+
+    app_controller.optionsMenu._bookChapterNavOption.isChecked = true;
+    await pane.show(0);
+    expect([...navigation.querySelectorAll('.chapter-link')].map(link => link.textContent)).toEqual(['1', '2', '3']);
+    expect([...navigation.querySelectorAll('.tag-indicator')].map(indicator => indicator.style.visibility))
+      .toEqual(['visible', 'hidden', 'visible']);
+    expect(pane.highlightNavElement).toHaveBeenCalledWith(0, 1, false);
+  });
+
+  it('keeps reconstruction deferred if the pane is disabled during initialization', async () => {
+    pane.deferredChapterPanes.add(navigation);
+    let finishInitialization;
+    jest.spyOn(pane, 'initNavigationPaneForCurrentView').mockImplementation(() => new Promise(resolve => {
+      finishInitialization = resolve;
+    }));
+    const chapters = jest.spyOn(pane, 'updateChapterNavigation').mockResolvedValue();
+    jest.spyOn(verseListController, 'getCurrentVerseListFrame').mockReturnValue({ removeClass: jest.fn() });
+
+    const restoration = pane.show(0);
+    app_controller.optionsMenu._bookChapterNavOption.isChecked = false;
+    finishInitialization();
+    await restoration;
+    expect(chapters).not.toHaveBeenCalled();
+    expect(pane.deferredChapterPanes.has(navigation)).toBe(true);
+  });
+
+  it('restarts reconstruction if the book changes during initialization', async () => {
+    pane.deferredChapterPanes.add(navigation);
+    let book = 'book';
+    currentTab.getBook = () => book;
+    jest.spyOn(pane, 'initNavigationPaneForCurrentView').mockImplementationOnce(async () => {
+      book = 'other';
+    }).mockResolvedValue();
+    const chapters = jest.spyOn(pane, 'updateChapterNavigation').mockResolvedValue();
+    jest.spyOn(pane, 'updateChapterTagIndicators').mockResolvedValue();
+    pane.highlightNavElement = jest.fn();
+    jest.spyOn(verseListController, 'getCurrentVerseListFrame').mockReturnValue({ removeClass: jest.fn() });
+
+    await pane.show(0);
+    expect(pane.initNavigationPaneForCurrentView).toHaveBeenCalledTimes(2);
+    expect(chapters).toHaveBeenCalledTimes(1);
+    expect(pane.deferredChapterPanes.has(navigation)).toBe(false);
   });
 });
