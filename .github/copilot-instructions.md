@@ -79,6 +79,12 @@ if (obj?.property) {  // Don't use optional chaining
 
 ## General Guidelines
 
+### Options Menu Buttons
+When adding an options-menu button, match the styling and full-width sizing of
+the existing buttons in `html/display_options_menu.html` and the shared
+button rules in `css/main.css`. Verify the rendered result alongside neighboring
+buttons in desktop and mobile layouts.
+
 ### License Headers
 **Do not** update or reformat license headers in existing files when making changes.
 

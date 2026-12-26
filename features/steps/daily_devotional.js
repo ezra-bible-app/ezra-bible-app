@@ -261,3 +261,56 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
     expect(layout.overflow).to.be.at.most(2);
   });
 });
+
+Then('the devotional configuration button matches the other module configuration buttons', async function () {
+  const results = await appHelper.getWebClient().execute(async () => {
+    const root = document.documentElement;
+    const optionsMenu = app_controller.optionsMenu;
+    const previouslyEnabled = root.classList.contains('feature-ezraDailyDevotional');
+    const previousWidth = window.outerWidth;
+    const previousHeight = window.outerHeight;
+    const wasOpen = optionsMenu.menuIsOpened;
+    try {
+      root.classList.add('feature-ezraDailyDevotional');
+      if (!wasOpen) await optionsMenu.handleMenuClick({ stopPropagation() {} });
+      const measurements = [];
+      for (const [width, height] of [[1280, 800], [390, 800]]) {
+        window.resizeTo(width, height);
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const devotional = document.getElementById('show-devotional-settings-button');
+        const commentary = document.getElementById('show-commentary-settings-button');
+        const commentaryLabel = commentary.textContent;
+        try {
+          commentary.textContent = devotional.textContent;
+          measurements.push([devotional, commentary].map(button => {
+            const style = getComputedStyle(button);
+            return {
+              display: style.display,
+              width: button.getBoundingClientRect().width,
+              height: button.getBoundingClientRect().height,
+              parentWidth: button.parentElement.getBoundingClientRect().width,
+              padding: style.padding,
+              fontSize: style.fontSize,
+              fontFamily: style.fontFamily,
+              border: style.border,
+              boxSizing: style.boxSizing
+            };
+          }));
+        } finally {
+          commentary.textContent = commentaryLabel;
+        }
+      }
+      return measurements;
+    } finally {
+      if (!wasOpen) optionsMenu.hideDisplayMenu();
+      root.classList.toggle('feature-ezraDailyDevotional', previouslyEnabled);
+      window.resizeTo(previousWidth, previousHeight);
+    }
+  });
+  results.forEach(([devotional, commentary]) => {
+    expect(devotional.display).to.equal('block');
+    expect(devotional.width).to.be.greaterThan(0);
+    expect(devotional.width).to.be.closeTo(devotional.parentWidth, 1);
+    expect(devotional).to.deep.equal(commentary);
+  });
+});
