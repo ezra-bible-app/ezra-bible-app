@@ -1,3 +1,21 @@
+/* This file is part of Ezra Bible App.
+
+   Copyright (C) 2019 - 2026 Ezra Bible App Development Team <contact@ezrabibleapp.net>
+
+   Ezra Bible App is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 2 of the License, or
+   (at your option) any later version.
+
+   Ezra Bible App is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with Ezra Bible App. See the file LICENSE.
+   If not, see <http://www.gnu.org/licenses/>. */
+
 const { html, getPlatform } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 const i18nController = require('../../controllers/i18n_controller.js');
@@ -5,44 +23,6 @@ const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
 const { isDevotional } = require('../../../lib/devotional_modules.js');
 const ReferenceBoxHelper = require('./reference_box_helper.js');
-
-const REFERENCE_SELECTOR = 'reference, scripref, .sword-scripref, ref';
-
-function escapeHtmlAttr(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-function buildClipboardHtml(heading, contentElement) {
-  const clone = contentElement.cloneNode(true);
-
-  clone.querySelectorAll(REFERENCE_SELECTOR).forEach(refEl => {
-    const anchor = document.createElement('a');
-    const osisRef = refEl.getAttribute('osisref') || refEl.getAttribute('data-osisref') || refEl.getAttribute('href');
-    if (osisRef) {
-      const href = osisRef.startsWith('sword://') ? osisRef : `sword://${osisRef}`;
-      anchor.setAttribute('href', href);
-    }
-    anchor.className = 'sword-scripref';
-    anchor.append(...Array.from(refEl.childNodes));
-    refEl.replaceWith(anchor);
-  });
-
-  // Normalize any non-anchor elements that carry sword:// links
-  clone.querySelectorAll('[href^="sword://"]:not(a)').forEach(el => {
-    const anchor = document.createElement('a');
-    anchor.setAttribute('href', el.getAttribute('href'));
-    anchor.append(...Array.from(el.childNodes));
-    el.replaceWith(anchor);
-  });
-
-  const headingElement = document.createElement('b');
-  headingElement.textContent = heading;
-  return `${headingElement.outerHTML}<br/><br/>${clone.innerHTML}`;
-}
 
 const template = html`
 <section id="devotional-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons" tabindex="0">
@@ -81,6 +61,36 @@ const template = html`
   </div>
 </section>
 `;
+
+const REFERENCE_SELECTOR = 'reference, scripref, .sword-scripref, ref';
+
+function buildClipboardHtml(heading, contentElement) {
+  const clone = contentElement.cloneNode(true);
+
+  clone.querySelectorAll(REFERENCE_SELECTOR).forEach(refEl => {
+    const anchor = document.createElement('a');
+    const osisRef = refEl.getAttribute('osisref') || refEl.getAttribute('data-osisref') || refEl.getAttribute('href');
+    if (osisRef) {
+      const href = osisRef.startsWith('sword://') ? osisRef : `sword://${osisRef}`;
+      anchor.setAttribute('href', href);
+    }
+    anchor.className = 'sword-scripref';
+    anchor.append(...Array.from(refEl.childNodes));
+    refEl.replaceWith(anchor);
+  });
+
+  // Normalize any non-anchor elements that carry sword:// links
+  clone.querySelectorAll('[href^="sword://"]:not(a)').forEach(el => {
+    const anchor = document.createElement('a');
+    anchor.setAttribute('href', el.getAttribute('href'));
+    anchor.append(...Array.from(el.childNodes));
+    el.replaceWith(anchor);
+  });
+
+  const headingElement = document.createElement('b');
+  headingElement.textContent = heading;
+  return `${headingElement.outerHTML}<br/><br/>${clone.innerHTML}`;
+}
 
 function localDate(date = new Date()) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
