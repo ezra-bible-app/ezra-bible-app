@@ -39,6 +39,46 @@ Feature: Bible browsing
     When I click on chapter 3
     Then Ephesians chapter 3 is opened in the current tab
 
+  @chapter-scroll-reset @reset-book-loading-mode-after-scenario
+  Scenario: Chapter navigation ignores a previously saved scroll position
+    Given I open the options dialog
+    And I set the book loading option to "Open all books chapter-wise"
+    And I open the book selection menu
+    And I select the book Ephesians
+    And I click on chapter 3
+    And I remember a scroll position within the current chapter
+    When I click on chapter 2
+    And the old chapter scroll position is persisted
+    And I click on chapter 3
+    Then Ephesians chapter 3 is opened in the current tab
+    And the current chapter starts at the top
+    When I click on chapter 2
+    And the old chapter scroll position is persisted
+    And I focus the primary translation selector
+    And I press the right arrow with the translation selector focused
+    Then Ephesians chapter 3 is open in the KJV
+    And the current chapter starts at the top
+
+  @chapter-scroll-reset @inline-book-menu @reset-book-loading-mode-after-scenario
+  Scenario: Selecting a chapter in a fully loaded book opens that chapter
+    Given chapter selection before loading is disabled
+    And I open the options dialog
+    And I set the book loading option to "Open books completely"
+    And I open the book selection menu
+    And I select the book Ephesians
+    And the book of Ephesians is opened in the current tab
+    And I remember a scroll position within the current chapter
+    And chapter selection before loading is enabled
+    When I open the book selection menu
+    And I select the book Ephesians
+    And the old chapter scroll position is persisted
+    And I select chapter 3 from the regular chapter menu
+    Then the fully loaded book is positioned at chapter 3
+    When I click on chapter 2
+    And the old chapter scroll position is persisted
+    And I click on chapter 3
+    Then the fully loaded book is positioned at chapter 3
+
   @inline-book-menu
   Scenario: Toggle the book menu in empty tabs
     Given the empty tab book menu is disabled

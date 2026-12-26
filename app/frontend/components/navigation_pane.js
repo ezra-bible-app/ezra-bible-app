@@ -44,12 +44,13 @@ class NavigationPane {
     this.deferredChapterPanes = new WeakSet();
 
     eventController.subscribe('on-bible-text-loaded', async (context) => {
-      await this.updateNavigation(context.tabIndex);
+      await this.updateNavigation(context.tabIndex, false, !!context.chapterNavigation);
 
       var currentTab = app_controller.tab_controller.getTab(context.tabIndex);
 
       if (currentTab != null && currentTab.getTextType() != 'search_results') {
-        this.scrollToTop(context.tabIndex);
+        const chapter = context.chapterNavigation ? context.chapterNavigation.chapter : 1;
+        this.scrollToTop(context.tabIndex, chapter);
       }
     });
 
@@ -557,7 +558,7 @@ class NavigationPane {
     }
   }
 
-  async updateNavigation(tabIndex=undefined, force=false) {
+  async updateNavigation(tabIndex=undefined, force=false, explicitChapterNavigation=false) {
     if (tabIndex === undefined) {
       tabIndex = app_controller.tab_controller.getSelectedTabIndex();
     }
@@ -589,7 +590,7 @@ class NavigationPane {
       const isInstantLoadingBook = await app_controller.translation_controller.isInstantLoadingBook(currentTranslationId, secondBibleTranslationId, currentTab.getBook());
       const selectChapterBeforeLoadingOption = app_controller.optionsMenu._selectChapterBeforeLoadingOption;
 
-      if (isInstantLoadingBook && selectChapterBeforeLoadingOption.isChecked) {
+      if (isInstantLoadingBook && selectChapterBeforeLoadingOption.isChecked && !explicitChapterNavigation) {
         this.goToChapter(currentTab.getChapter(), true, false);
       } else {
         this.highlightNavElement(tabIndex, currentTab.getChapter(), currentTab.isBookChanged());
@@ -659,13 +660,17 @@ class NavigationPane {
                                                     currentTab.getBookTitle(),
                                                     currentTab.getReferenceBookTitle(),
                                                     false,
-                                                    chapter);
+                                                    chapter,
+                                                    true);
 
       // Update recent passages
       const bookSelectionMenu = app_controller.book_selection_menu;
       await bookSelectionMenu.updateRecentPassages(currentTab.getBook(), chapter);
     } else {
-      this.scrollToTop(undefined, chapter);
+      if (broadcast) {
+        currentTab.setLocation(null);
+      }
+      this.scrollToTop(undefined, isInstantLoadingBook ? chapter : 1);
     }
     if (broadcast) {
       await require('../controllers/bible_sync_controller.js').sendNavigation(
@@ -678,8 +683,8 @@ class NavigationPane {
     const currentVerseListFrame = verseListController.getCurrentVerseListFrame(tabIndex)[0];
     if (chapter > 1) {
       const cachedVerseListTabId = this.getCachedVerseListTabId(tabIndex);
-      reference = '#' + cachedVerseListTabId + ' ' + chapter;
-      uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame(tabIndex)[0], reference.substring(1));
+      const reference = cachedVerseListTabId + ' ' + chapter;
+      uiHelper.scrollToAnchor(currentVerseListFrame, reference);
     } else {
       currentVerseListFrame.scrollTop = 0;
     }

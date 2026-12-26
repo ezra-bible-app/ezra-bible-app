@@ -433,6 +433,71 @@ When('I click on chapter {int}', async function (chapter) {
   await uiHelper.waitUntilGlobalLoaderIsHidden();
 });
 
+Given('I remember a scroll position within the current chapter', async function() {
+  const result = await browser.execute(() => {
+    const frame = document.querySelector('#verse-list-tabs-1 .verse-list-frame');
+    const boxes = frame.querySelectorAll('.verse-box');
+    const anchor = boxes[boxes.length - 1].querySelector('a.nav').name;
+    uiHelper.scrollToAnchor(frame, anchor);
+    return { anchor, scrollTop: frame.scrollTop };
+  });
+  assert.isAbove(result.scrollTop, 0, 'The chapter must be scrollable for this test');
+  this.savedChapterScrollPosition = result.anchor;
+});
+
+When('the old chapter scroll position is persisted', async function() {
+  await browser.execute(anchor => {
+    app_controller.tab_controller.getTab().setLocation(anchor);
+  }, this.savedChapterScrollPosition);
+});
+
+Then('the current chapter starts at the top', async function() {
+  await browser.waitUntil(() => browser.execute(() => !app_controller.text_controller.isTextUpdateInProgress()), {
+    timeout: 20000,
+    timeoutMsg: 'The chapter did not finish loading'
+  });
+  await browser.pause(300);
+  const result = await browser.execute(() => {
+    const controller = app_controller.tab_controller;
+    const frame = document.querySelector('#verse-list-tabs-1 .verse-list-frame');
+    const beforeRestore = frame.scrollTop;
+    controller.restoreScrollPosition();
+    return { beforeRestore, afterRestore: frame.scrollTop, location: controller.getTab().getLocation() };
+  });
+  assert.strictEqual(result.beforeRestore, 0, 'Chapter navigation should scroll to the top');
+  assert.notStrictEqual(result.location, this.savedChapterScrollPosition, 'The old position should no longer be saved');
+  assert.strictEqual(result.afterRestore, 0, 'Restoring the tab should not return to the old position');
+});
+
+When('I select chapter {int} from the regular chapter menu', async function(chapter) {
+  const links = await browser.$$('#chapter-list-chapters a');
+  await links[chapter - 1].click();
+  await browser.waitUntil(() => browser.execute(expectedChapter =>
+    app_controller.tab_controller.getTab().getChapter() === expectedChapter &&
+    !app_controller.text_controller.isTextUpdateInProgress(), chapter
+  ), { timeout: 20000, timeoutMsg: 'The selected chapter did not finish loading' });
+});
+
+Then('the fully loaded book is positioned at chapter {int}', async function(chapter) {
+  await browser.pause(300);
+  const result = await browser.execute(chapterNumber => {
+    const controller = app_controller.tab_controller;
+    const frame = document.querySelector('#verse-list-tabs-1 .verse-list-frame');
+    const tabId = app_controller.navigation_pane.getCachedVerseListTabId();
+    const anchor = frame.querySelector(`[name="${CSS.escape(tabId + ' ' + chapterNumber)}"]`);
+    const beforeRestore = anchor.getBoundingClientRect().top - frame.getBoundingClientRect().top;
+    controller.restoreScrollPosition();
+    return {
+      beforeRestore,
+      afterRestore: anchor.getBoundingClientRect().top - frame.getBoundingClientRect().top,
+      location: controller.getTab().getLocation()
+    };
+  }, chapter);
+  assert.closeTo(result.beforeRestore, 0, 2, 'The selected chapter should start at the top');
+  assert.notStrictEqual(result.location, this.savedChapterScrollPosition, 'The old position should no longer be saved');
+  assert.closeTo(result.afterRestore, 0, 200, 'Restoring the tab should remain near the selected chapter');
+});
+
 Given('I select the verse {string}', async function (selectedVerse) {
   var splittedSelectedVerse = selectedVerse.split(' ');
   var book = splittedSelectedVerse[0];
