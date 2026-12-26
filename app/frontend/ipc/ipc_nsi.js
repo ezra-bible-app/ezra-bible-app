@@ -25,6 +25,8 @@ class IpcNsi {
     this._ipcRenderer = new IpcRenderer();
     var platformHelper = new PlatformHelper();
     this._isCordova = platformHelper.isCordova();
+    this._hasNativeBackend = platformHelper.isSupportedPlatform();
+    this._warnedNoModuleBackend = false;
     this._bookChapterCountCache = new HierarchicalObjectCache();
     this._chapterVerseCountCache = new HierarchicalObjectCache();
     this._bookVerseCountCache = new HierarchicalObjectCache();
@@ -113,18 +115,40 @@ class IpcNsi {
   }
 
   async getAllLocalModules(moduleType='BIBLE') {
+    if (!this._hasNativeBackend) {
+      this.warnNoModuleBackend();
+      return [];
+    }
+
     var returnValue = this._ipcRenderer.call('nsi_getAllLocalModules', moduleType);
     return returnValue;
   }
 
   getAllLocalModulesSync(moduleType='BIBLE') {
+    if (!this._hasNativeBackend) {
+      this.warnNoModuleBackend();
+      return [];
+    }
+
     var returnValue = this._ipcRenderer.callSync('nsi_getAllLocalModulesSync', moduleType);
     return returnValue;
   }
 
   async getAllLocalModuleIds(moduleType='BIBLE') {
+    if (!this._hasNativeBackend) {
+      this.warnNoModuleBackend();
+      return [];
+    }
+
     var returnValue = this._ipcRenderer.call('nsi_getAllLocalModuleIds', moduleType);
     return returnValue;
+  }
+
+  warnNoModuleBackend() {
+    if (!this._warnedNoModuleBackend) {
+      console.warn('SWORD modules are unavailable without a native backend.');
+      this._warnedNoModuleBackend = true;
+    }
   }
 
   async getAllLanguageModuleCount(selectedRepos, languageCodeArray, moduleType='BIBLE') {

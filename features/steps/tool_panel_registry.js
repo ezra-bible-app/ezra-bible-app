@@ -590,6 +590,117 @@ Then('disabling panels preserves controllers and chooses an available panel', as
   expect(result.retained).to.equal(true);
 });
 
+Then('panel configuration uses defaults when no settings backend is available', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const Registry = require('./app/frontend/components/tool_panel/tool_panel_registry.js');
+    const Settings = require('./app/frontend/ipc/ipc_settings.js');
+    const originalIsTest = platformHelper.isTest;
+    const originalIsSupportedPlatform = platformHelper.isSupportedPlatform;
+    try {
+      platformHelper.isTest = () => false;
+      platformHelper.isSupportedPlatform = () => false;
+      const settings = new Settings();
+      settings._ipcRenderer.call = async () => { throw new Error('Unexpected IPC request'); };
+      const registry = new Registry(settings);
+      await registry.loadConfiguration();
+      const fallback = await settings.get('missing', null);
+
+      platformHelper.isSupportedPlatform = () => true;
+      settings._ipcRenderer.call = async () => undefined;
+      let invalidError;
+      try {
+        await new Registry(settings).loadConfiguration();
+      } catch (error) {
+        invalidError = error.message;
+      }
+      return { loaded: registry.configurationLoaded, disabled: Array.from(registry.disabledPanels), fallback, invalidError };
+    } finally {
+      platformHelper.isTest = originalIsTest;
+      platformHelper.isSupportedPlatform = originalIsSupportedPlatform;
+    }
+  });
+  expect(result).to.deep.equal({
+    loaded: true, disabled: [], fallback: null, invalidError: 'Invalid disabledToolPanels setting'
+  });
+});
+
+Then('tag retrieval handles an unavailable database backend', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const IpcDb = require('./app/frontend/ipc/ipc_db.js');
+    const db = new IpcDb();
+    const previousWarn = console.warn;
+    const warnings = [];
+    try {
+      console.warn = message => warnings.push(message);
+      db._platformHelper.isSupportedPlatform = () => false;
+      db._ipcRenderer.callWithTimeout = async () => { throw new Error('Unexpected IPC request'); };
+      const first = await db.getAllTags();
+      const second = await db.getAllTags();
+
+      db._platformHelper.isSupportedPlatform = () => true;
+      db._ipcRenderer.callWithTimeout = async () => ['native-tag'];
+      const native = await db.getAllTags();
+      db._ipcRenderer.callWithTimeout = async () => { throw new Error('database failed'); };
+      let nativeError;
+      try {
+        await db.getAllTags();
+      } catch (error) {
+        nativeError = error.message;
+      }
+      return { first, second, warnings, native, nativeError };
+    } finally {
+      console.warn = previousWarn;
+    }
+  });
+  expect(result).to.deep.equal({
+    first: [], second: [], warnings: ['Tags are unavailable without a database backend.'],
+    native: ['native-tag'], nativeError: 'database failed'
+  });
+});
+
+Then('local module retrieval handles an unavailable native backend', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const IpcNsi = require('./app/frontend/ipc/ipc_nsi.js');
+    const nsi = new IpcNsi();
+    const previousWarn = console.warn;
+    const warnings = [];
+    try {
+      console.warn = message => warnings.push(message);
+      nsi._hasNativeBackend = false;
+      nsi._ipcRenderer.call = async () => { throw new Error('Unexpected IPC request'); };
+      nsi._ipcRenderer.callSync = () => { throw new Error('Unexpected IPC request'); };
+      const modules = await nsi.getAllLocalModules('COMMENTARY');
+      const synchronous = nsi.getAllLocalModulesSync();
+      const ids = await nsi.getAllLocalModuleIds('DICT');
+
+      nsi._hasNativeBackend = true;
+      nsi._ipcRenderer.call = async (name, type) => [{ name, type }];
+      nsi._ipcRenderer.callSync = (name, type) => [{ name, type }];
+      const nativeModules = await nsi.getAllLocalModules('COMMENTARY');
+      const nativeSynchronous = nsi.getAllLocalModulesSync('DICT');
+      const nativeIds = await nsi.getAllLocalModuleIds('BIBLE');
+      nsi._ipcRenderer.call = async () => { throw new Error('SWORD backend failed'); };
+      let nativeError;
+      try {
+        await nsi.getAllLocalModules('COMMENTARY');
+      } catch (error) {
+        nativeError = error.message;
+      }
+      return { modules, synchronous, ids, warnings, nativeModules, nativeSynchronous, nativeIds, nativeError };
+    } finally {
+      console.warn = previousWarn;
+    }
+  });
+  expect(result).to.deep.equal({
+    modules: [], synchronous: [], ids: [],
+    warnings: ['SWORD modules are unavailable without a native backend.'],
+    nativeModules: [{ name: 'nsi_getAllLocalModules', type: 'COMMENTARY' }],
+    nativeSynchronous: [{ name: 'nsi_getAllLocalModulesSync', type: 'DICT' }],
+    nativeIds: [{ name: 'nsi_getAllLocalModuleIds', type: 'BIBLE' }],
+    nativeError: 'SWORD backend failed'
+  });
+});
+
 Then('registry settings preserve unknown panels and serialize changes', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const Registry = require('./app/frontend/components/tool_panel/tool_panel_registry.js');

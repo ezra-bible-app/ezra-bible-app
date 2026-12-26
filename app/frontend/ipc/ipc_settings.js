@@ -49,7 +49,7 @@ class IpcSettings {
   }
 
   async get(settingsKey, defaultValue=false, configName='config') {
-    if (platformHelper.isTest()) {
+    if (platformHelper.isTest() || !platformHelper.isSupportedPlatform()) {
       return defaultValue;
     }
 

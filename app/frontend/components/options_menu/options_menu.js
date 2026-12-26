@@ -258,6 +258,11 @@ class OptionsMenu {
   }
 
   async adjustOptionsMenuForPlatform() {
+    if (!this.platformHelper.isSupportedPlatform()) {
+      $(this._bibleSyncEnabledOption).hide();
+      $('#setup-bible-sync-button').parent().hide();
+    }
+
     if (!this.platformHelper.isCordova()) {
       // On the desktop (Electron) we do not need the screen-awake option!
       $(this._keepScreenAwakeOption).hide();
@@ -547,6 +552,10 @@ class OptionsMenu {
       element.classList.toggle('verse-list-without-user-data-indicators',
                                !this._tagIndicatorOption.isChecked && !this._noteIndicatorOption.isChecked);
     });
+    this.toggleCssClassBasedOnOption([currentNavigationPane[0]],
+                                     this._tagIndicatorOption,
+                                     'with-tag-indicators',
+                                     true);
   }
 
   showOrHideVerseTagsBasedOnOption(tabIndex=undefined) {

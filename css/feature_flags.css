@@ -11,11 +11,20 @@ html:not(.feature-ezraTaggingSystem) #tag-statistics-panel,
 html:not(.feature-ezraTaggingSystem) #tag-filter-menu,
 html:not(.feature-ezraTaggingSystem) .tag-box,
 html:not(.feature-ezraTaggingSystem) .tag-info,
+html:not(.feature-ezraTaggingSystem) .navigation-pane .tag-indicator,
 html:not(.feature-ezraTaggingSystem) .tag-notes,
 html:not(.feature-ezraTaggingSystem) .tag-distribution-matrix-wrapper,
 html:not(.feature-ezraTaggingSystem) .tagging-enabled-label,
 html.feature-ezraTaggingSystem .tagging-disabled-label {
   display: none !important;
+}
+
+html:not(.feature-ezraTaggingSystem) .navigation-pane-chapters.with-tag-indicators {
+  width: 3.2em;
+}
+
+html:not(.feature-ezraTaggingSystem) .navigation-pane-headers.with-tag-indicators {
+  min-width: 15em;
 }
 
 html:not(.feature-ezraTaggingSystem) .verse-list-tags-column .verse-text-and-tags {

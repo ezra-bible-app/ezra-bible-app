@@ -103,7 +103,7 @@
     "marked": "^4.0.8",
     "mousetrap": "^1.6.5",
     "node-bible-sync": "^0.5.0",
-    "node-sword-interface": "^1.0.136",
+    "node-sword-interface": "^1.0.137",
     "pug": "^3.0.0",
     "remove-markdown": "^0.3.0",
     "sanitize-html": "^2.13.0",

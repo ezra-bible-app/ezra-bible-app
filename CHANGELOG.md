@@ -16,6 +16,7 @@ All notable changes to Ezra Bible App are documented in this file.
 * Support eBible.org and STEP Bible repositories on Android and iOS. ([#1421][i1421])
 * Show verse context in fullscreen tool panels. ([#1431][i1431])
 * Copy multiple verses from search results. ([#1404][i1404])
+* Use platform-specific order of dialogue buttons on Windows and Linux/KDE. ([#71][i71])
 
 ### Fixes
 
@@ -32,6 +33,7 @@ All notable changes to Ezra Bible App are documented in this file.
 * Add Linux Flatpak packaging. ([#1428][i1428])
 * Add Arabic as a new user interface locale. ([#1432][i1432])
 
+[i71]: https://github.com/ezra-bible-app/ezra-bible-app/issues/71
 [i1186]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1186
 [i1395]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1395
 [i1403]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1403

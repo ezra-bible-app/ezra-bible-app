@@ -1,3 +1,7 @@
+/**
+ * @jest-environment node
+ */
+
 /* This file is part of Ezra Bible App.
    Copyright (C) 2026 Ezra Bible App Development Team <contact@ezrabibleapp.net>
    Licensed under the GNU General Public License, version 2 or later. */
