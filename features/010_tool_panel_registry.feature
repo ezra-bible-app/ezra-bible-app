@@ -33,3 +33,7 @@ Feature: Tool panel registration
     And disabled panel links show a notification without opening the panel
     And startup ignores unavailable saved panel selections
     And contextual availability respects disabled panels
+
+  Scenario: Panel startup without a native backend
+    Then panel configuration uses defaults when no settings backend is available
+    And tag retrieval handles an unavailable database backend

@@ -34,6 +34,7 @@ class IpcDb {
     this._cachedBookTitleTranslations = {};
     this._cachedTagList = [];
     this._getAllTagsLock = new Mutex();
+    this._warnedNoTagBackend = false;
   }
 
   async closeDatabase() {
@@ -110,6 +111,14 @@ class IpcDb {
   }
 
   async getAllTags(bibleBookId=0, lastUsed=false, onlyStats=false) {
+    if (!this._platformHelper.isSupportedPlatform()) {
+      if (!this._warnedNoTagBackend) {
+        console.warn('Tags are unavailable without a database backend.');
+        this._warnedNoTagBackend = true;
+      }
+      return [];
+    }
+
     // We use a semaphore/lock here to ensure that the caching functionality is working properly during startup.
     // Before introducing this lock we observed some parallel getAllTags calls during startup, specifically on Android.
     // Those parallel calls are valid, but we want to ensure that the retrieval of the tag list

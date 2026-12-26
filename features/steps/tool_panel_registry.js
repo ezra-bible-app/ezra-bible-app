@@ -496,6 +496,74 @@ Then('disabling panels preserves controllers and chooses an available panel', as
   expect(result.retained).to.equal(true);
 });
 
+Then('panel configuration uses defaults when no settings backend is available', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const Registry = require('./app/frontend/components/tool_panel/tool_panel_registry.js');
+    const Settings = require('./app/frontend/ipc/ipc_settings.js');
+    const originalIsTest = platformHelper.isTest;
+    const originalIsSupportedPlatform = platformHelper.isSupportedPlatform;
+    try {
+      platformHelper.isTest = () => false;
+      platformHelper.isSupportedPlatform = () => false;
+      const settings = new Settings();
+      settings._ipcRenderer.call = async () => { throw new Error('Unexpected IPC request'); };
+      const registry = new Registry(settings);
+      await registry.loadConfiguration();
+      const fallback = await settings.get('missing', null);
+
+      platformHelper.isSupportedPlatform = () => true;
+      settings._ipcRenderer.call = async () => undefined;
+      let invalidError;
+      try {
+        await new Registry(settings).loadConfiguration();
+      } catch (error) {
+        invalidError = error.message;
+      }
+      return { loaded: registry.configurationLoaded, disabled: Array.from(registry.disabledPanels), fallback, invalidError };
+    } finally {
+      platformHelper.isTest = originalIsTest;
+      platformHelper.isSupportedPlatform = originalIsSupportedPlatform;
+    }
+  });
+  expect(result).to.deep.equal({
+    loaded: true, disabled: [], fallback: null, invalidError: 'Invalid disabledToolPanels setting'
+  });
+});
+
+Then('tag retrieval handles an unavailable database backend', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const IpcDb = require('./app/frontend/ipc/ipc_db.js');
+    const db = new IpcDb();
+    const previousWarn = console.warn;
+    const warnings = [];
+    try {
+      console.warn = message => warnings.push(message);
+      db._platformHelper.isSupportedPlatform = () => false;
+      db._ipcRenderer.callWithTimeout = async () => { throw new Error('Unexpected IPC request'); };
+      const first = await db.getAllTags();
+      const second = await db.getAllTags();
+
+      db._platformHelper.isSupportedPlatform = () => true;
+      db._ipcRenderer.callWithTimeout = async () => ['native-tag'];
+      const native = await db.getAllTags();
+      db._ipcRenderer.callWithTimeout = async () => { throw new Error('database failed'); };
+      let nativeError;
+      try {
+        await db.getAllTags();
+      } catch (error) {
+        nativeError = error.message;
+      }
+      return { first, second, warnings, native, nativeError };
+    } finally {
+      console.warn = previousWarn;
+    }
+  });
+  expect(result).to.deep.equal({
+    first: [], second: [], warnings: ['Tags are unavailable without a database backend.'],
+    native: ['native-tag'], nativeError: 'database failed'
+  });
+});
+
 Then('registry settings preserve unknown panels and serialize changes', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const Registry = require('./app/frontend/components/tool_panel/tool_panel_registry.js');
