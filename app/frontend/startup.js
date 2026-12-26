@@ -73,6 +73,7 @@ class Startup {
         typeof flags.ezraCommentaryPanel !== 'boolean' ||
         typeof flags.ezraCompareTranslationPanel !== 'boolean' ||
         typeof flags.ezraBibleSync !== 'boolean' ||
+        typeof flags.ezraCloudSync !== 'boolean' ||
         Object.entries(flags).some(([name, value]) => !/^[a-z][a-zA-Z0-9-]*$/.test(name) || typeof value !== 'boolean')) {
       const message = 'Invalid or missing feature configuration: feature_flags.js';
       console.error(message);
@@ -101,6 +102,7 @@ class Startup {
       const enabled = Object.prototype.hasOwnProperty.call(overrides, name) ? overrides[name] : defaultValue;
       featureSelectionDialog.toggleFeatureFlag(name, enabled);
     });
+    await ipcSettings.set('cloudSyncFeatureEnabled', window.featureFlags.ezraCloudSync);
   }
 
   async migrateTagNotePreferences() {
@@ -559,7 +561,7 @@ class Startup {
     app_controller.tab_controller.restoreScrollPosition(0);
     // FIXME: Also highlight the last navigation element in the navigation pane and scroll to it
 
-    cloudSyncController.init();
+    await cloudSyncController.init();
 
     // Wait for the first fully settled and correctly-scrolled frame before recording T2.
     await waitForRenderedFrame();

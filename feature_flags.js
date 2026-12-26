@@ -6,5 +6,6 @@ window.featureFlags = {
   ezraDictionaryPanel: true,
   ezraCommentaryPanel: true,
   ezraCompareTranslationPanel: true,
-  ezraBibleSync: true
+  ezraBibleSync: true,
+  ezraCloudSync: true
 };

@@ -45,6 +45,14 @@ html:not(.feature-ezraBibleSync) .bible-sync-option {
   display: none !important;
 }
 
+html:not(.feature-ezraCloudSync) .cloud-sync-option {
+  display: none !important;
+}
+
+html:not(.feature-ezraCloudSync) #info-popup-cloud-sync {
+  display: none !important;
+}
+
 html:not(.feature-ezraNoteFiles) #notes-panel {
   display: none !important;
 }

@@ -33,6 +33,7 @@ const cloudSyncController = require('./cloud_sync_controller.js');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 
 module.exports.showCloudZipInstallDialog = async function() {
+  if (!document.documentElement.classList.contains('feature-ezraCloudSync')) return;
   const cloudSyncInitDone = await cloudSyncController.isInitDone();
   if (!cloudSyncInitDone) {
     await cloudSyncController.init();

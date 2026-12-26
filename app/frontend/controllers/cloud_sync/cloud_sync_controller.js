@@ -43,6 +43,7 @@ const DROPBOX_TOKEN_SETTINGS_KEY = 'dropboxToken';
 const CLOUD_SYNC_ONLY_WIFI_SETTINGS_KEY = 'cloudSyncOnlyWifi';
 const CLOUD_SYNC_ENABLE_BACKGROUND_SYNC_KEY = 'cloudSyncEnableBackgroundSync';
 const CLOUD_SYNC_AFTER_CHANGES_KEY = 'cloudSyncAfterChanges';
+const CLOUD_SYNC_FEATURE_ENABLED_KEY = 'cloudSyncFeatureEnabled';
 const USE_CUSTOM_MODULE_REPO_SETTINGS_KEY = 'cloudSyncUseCustomModuleRepo';
 const CUSTOM_MODULE_REPO_SETTINGS_KEY = 'cloudSyncCustomModuleRepo';
 const CLOUD_SYNC_FIRST_SYNC_DONE_KEY = 'firstCloudSyncDone';
@@ -57,6 +58,26 @@ let cloudSyncCustomModuleRepo = null;
 let cloudSyncFirstSyncDone = false;
 let lastConnectionType = undefined;
 let activeCloudSyncProvider = null;
+let cloudSyncFeatureObserver = null;
+let lastCloudSyncFeatureState = null;
+let cloudSyncFeatureStateUpdate = Promise.resolve();
+
+function isCloudSyncEnabled() {
+  return document.documentElement.classList.contains('feature-ezraCloudSync');
+}
+
+async function updateCloudSyncFeatureState() {
+  const enabled = isCloudSyncEnabled();
+  if (!enabled) {
+    const dialog = $('#cloud-sync-box');
+    if (dialog.dialog('instance') && dialog.dialog('isOpen')) {
+      dialog.dialog('close');
+    }
+  }
+
+  await ipcSettings.set(CLOUD_SYNC_FEATURE_ENABLED_KEY, enabled);
+  lastCloudSyncFeatureState = enabled;
+}
 
 const dropboxAdapterContext = {
   redirectHandled: false,
@@ -91,9 +112,33 @@ module.exports.isInitDone = function() {
   return cloudSyncInitDone;
 };
 
-window.handleOpenURL = url => dropboxAdapter.handleRedirect(url);
+window.handleOpenURL = url => {
+  if (isCloudSyncEnabled()) {
+    return dropboxAdapter.handleRedirect(url);
+  }
+};
 
-module.exports.init = function() {
+module.exports.init = async function() {
+  await updateCloudSyncFeatureState();
+
+  if (!cloudSyncFeatureObserver) {
+    cloudSyncFeatureObserver = new MutationObserver(() => {
+      cloudSyncFeatureStateUpdate = cloudSyncFeatureStateUpdate
+        .then(async () => {
+          const enabled = isCloudSyncEnabled();
+          if (enabled === lastCloudSyncFeatureState) return;
+          await updateCloudSyncFeatureState();
+        })
+        .catch(error => {
+          console.error('Could not update cloud sync feature availability:', error);
+        });
+    });
+    cloudSyncFeatureObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
+
   if (platformHelper.isElectron()) {
 
     require('electron').ipcRenderer.on('cloud-storage-synced', () => {
@@ -121,6 +166,7 @@ module.exports.init = function() {
     setInterval(() => {
 
       if (cloudSyncOnlyWifi &&
+          isCloudSyncEnabled() &&
           lastConnectionType !== undefined &&
           lastConnectionType != 'wifi' &&
           navigator.connection.type == 'wifi') {
@@ -164,6 +210,7 @@ module.exports.init = function() {
 };
 
 module.exports.showCloudSyncConfigDialog = async function() {
+  if (!isCloudSyncEnabled()) return;
   await initCloudSync();
 
   Mousetrap.bind('esc', () => { $('#cloud-sync-box').dialog("close"); });
@@ -197,6 +244,7 @@ module.exports.getActiveProviderDisplayName = async function() {
 };
 
 module.exports.showSyncResultMessage = async function() {
+  if (!isCloudSyncEnabled()) return;
   const provider = await module.exports.getActiveCloudSyncProvider();
   const adapter = providerRegistry.get(provider);
 

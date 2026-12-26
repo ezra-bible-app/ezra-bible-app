@@ -11,7 +11,8 @@ window.featureFlags = {
   ezraDictionaryPanel: false,
   ezraCommentaryPanel: false,
   ezraCompareTranslationPanel: true,
-  ezraBibleSync: true
+  ezraBibleSync: true,
+  ezraCloudSync: true
 };
 ```
 
@@ -118,5 +119,14 @@ Disabling `ezraBibleSync` hides the BibleSync controls and stops an active
 session. Its configuration is preserved. Re-enabling the feature makes the
 controls available again; a session must be started by the user.
 
-Feature flags only control the interface; they are not access controls and do
-not prevent access to data or backend functionality.
+## Cloud sync
+
+Disabling `ezraCloudSync` hides cloud-sync setup, cloud ZIP installation, and
+cloud-sync status information. It also prevents automatic and requested cloud
+database syncs while disabled. Existing provider credentials and sync settings
+are preserved. Re-enabling the flag restores the feature using the saved
+configuration.
+
+Feature flags are not security controls. Most flags only affect interface
+availability; `ezraCloudSync` also gates cloud synchronization in the backend
+while disabled.

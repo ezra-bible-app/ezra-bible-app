@@ -308,6 +308,7 @@ class OptionsMenu {
   }
 
   async updateCloudZipButtonState() {
+    if (!document.documentElement.classList.contains('feature-ezraCloudSync')) return;
     const button = document.getElementById('install-cloud-zip-button');
     if (button) {
       const isConfigured = await cloudSyncController.isCloudStorageConfigured();
