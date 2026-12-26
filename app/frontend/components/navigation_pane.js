@@ -25,6 +25,7 @@ const eventController = require('../controllers/event_controller.js');
 const VerseReferenceHelper = require('../helpers/verse_reference_helper.js');
 const verseListController = require('../controllers/verse_list_controller.js');
 const swordModuleHelper = require('../helpers/sword_module_helper.js');
+const PlatformHelper = require('../../lib/platform_helper.js');
 
 /**
  * The NavigationPane class implements the update and event handling of the
@@ -38,6 +39,8 @@ class NavigationPane {
     this.verse_box_helper = new VerseBoxHelper();
     this.verse_reference_helper = new VerseReferenceHelper();
     this.verseListFrameNoChapterNavCss = 'no-chapter-nav';
+    this.platformHelper = new PlatformHelper();
+    this.deferredTagIndicatorPanes = new WeakSet();
 
     eventController.subscribe('on-bible-text-loaded', async (context) => {
       await this.updateNavigation(context.tabIndex);
@@ -98,7 +101,23 @@ class NavigationPane {
   show(tabIndex) {
     var verseListFrame = verseListController.getCurrentVerseListFrame(tabIndex);
     verseListFrame.removeClass(this.verseListFrameNoChapterNavCss);
-    this.getCurrentNavigationPane(tabIndex).show();
+    const navigationPane = this.getCurrentNavigationPane(tabIndex);
+    const element = navigationPane[0];
+    const refreshIndicators = element != null && this.deferredTagIndicatorPanes.has(element);
+    if (refreshIndicators) {
+      element.querySelectorAll('.tag-indicator').forEach(indicator => {
+        indicator.style.visibility = 'hidden';
+      });
+      this.deferredTagIndicatorPanes.delete(element);
+    }
+    navigationPane.show();
+
+    if (refreshIndicators) {
+      return this.updateChapterTagIndicators(tabIndex, true).catch(error => {
+        this.deferredTagIndicatorPanes.add(element);
+        console.error('Failed to refresh navigation pane tag indicators', error);
+      });
+    }
   }
 
   hide(tabIndex) {
@@ -337,13 +356,21 @@ class NavigationPane {
       return;
     }
 
+    const navigationPane = this.getCurrentNavigationPane(tabIndex);
+    const navigationPaneElement = navigationPane[0];
+    const navigationOption = app_controller.optionsMenu._bookChapterNavOption;
+    if (this.platformHelper.isMobile() && navigationOption != null &&
+        !navigationOption.isChecked && navigationPaneElement != null) {
+      this.deferredTagIndicatorPanes.add(navigationPaneElement);
+      return;
+    }
+
     if (!force) {
       if (currentTab.isBookUnchanged()) {
         return;
       }
     }
 
-    var $navigationPane = this.getCurrentNavigationPane(tabIndex);
     const dbBook = await ipcDb.getBibleBook(currentBook);
     const chapterCount = await ipcNsi.getBookChapterCount(currentTranslation, currentBook);
     const tagGroupFilterOption = app_controller.optionsMenu._tagGroupFilterOption;
@@ -360,8 +387,8 @@ class NavigationPane {
     for (let i = 1; i <= chapterCount; i++) {
       let chapterHasTags = taggedChapterSet.has(i);
 
-      if ($navigationPane[0] !== undefined) {
-        let tagIndicator = $navigationPane[0].querySelector('#tag-indicator-chapter-' + i);
+      if (navigationPaneElement !== undefined) {
+        let tagIndicator = navigationPaneElement.querySelector('#tag-indicator-chapter-' + i);
 
         if (tagIndicator != null) {
           if (chapterHasTags) {
