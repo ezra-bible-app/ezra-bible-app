@@ -53,6 +53,10 @@ html:not(.feature-ezraTaggingSystem):not(.feature-ezraNoteTaking) .user-data-opt
   display: none !important;
 }
 
+html:not(.feature-ezraTaggingSystem):not(.feature-ezraNoteTaking) .user-data-options-group {
+  display: none !important;
+}
+
 html:not(.feature-ezraNoteTaking) .verse-notes:not(.tag-notes),
 html:not(.feature-ezraNoteTaking) .notes-info,
 html:not(.feature-ezraNoteTaking) #verse-context-menu .edit-note-button,

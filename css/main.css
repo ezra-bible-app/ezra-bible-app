@@ -1123,6 +1123,10 @@ main.content {
   width: 20em;
 }
 
+.user-data-options-group {
+  float: right;
+}
+
 #bookLoadingModeOption-button {
   height: fit-content;
 }
