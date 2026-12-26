@@ -34,6 +34,10 @@ Feature: Tool panel registration
     And startup ignores unavailable saved panel selections
     And contextual availability respects disabled panels
 
+  Scenario: Tagging feature classes control panels and tagging controls
+    Then changing the tagging feature class updates availability without changing panel settings
+    And feature changes preserve a persistently disabled panel
+
   Scenario: Panel startup without a native backend
     Then panel configuration uses defaults when no settings backend is available
     And tag retrieval handles an unavailable database backend

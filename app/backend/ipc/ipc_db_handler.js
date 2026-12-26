@@ -448,6 +448,10 @@ class IpcDbHandler {
   async triggerSyncIfConfigured() {
     const SYNC_TIMEOUT_MS = 2 * 60 * 1000;
 
+    if (this._config.get('cloudSyncFeatureEnabled', true) === false) {
+      return;
+    }
+
     if (!this.hasValidSyncConfig()) {
       return;
     }
@@ -469,6 +473,9 @@ class IpcDbHandler {
     console.log(`Starting new database sync in ${SYNC_TIMEOUT_MS / 1000} seconds!`);
     this._syncTimeout = setTimeout(async () => {
       console.log(`Syncing database based on timeout after ${SYNC_TIMEOUT_MS / 1000} seconds!`);
+      if (this._config.get('cloudSyncFeatureEnabled', true) === false) {
+        return;
+      }
       this.syncDatabase(global.connectionType, true).then((result) => {
         console.log(`Last sync result: ${result}`);
       });
@@ -489,7 +496,7 @@ class IpcDbHandler {
     });
 
     this._ipcMain.add('db_syncCloudStorage', async(connectionType) => {
-      if (this.hasValidSyncConfig()) {
+      if (this._config.get('cloudSyncFeatureEnabled', true) !== false && this.hasValidSyncConfig()) {
         let result = await this.syncDatabase(connectionType);
         console.log(`Last sync result: ${result}`);
       }

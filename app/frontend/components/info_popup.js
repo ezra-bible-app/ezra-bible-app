@@ -219,13 +219,15 @@ class InfoPopup {
           <tr><td>${i18n.t("general.sword-path")}:</td><td>${swordPath}</td></tr>
         </table>
 
-        <h2>${i18n.t("cloud-sync.cloud-sync-info")}</h2>
-        <table>
-          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-sync-time")}:</td><td>${lastCloudSyncTime}</td></tr>
-          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-sync-result")}:</td><td>${lastCloudSyncResult}</td></tr>
-          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-download-time")}:</td><td>${lastCloudDownloadTime}</td></tr>
-          <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-upload-time")}:</td><td>${lastCloudUploadTime}</td></tr>
-        </table>
+        <div id="info-popup-cloud-sync">
+          <h2>${i18n.t("cloud-sync.cloud-sync-info")}</h2>
+          <table>
+            <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-sync-time")}:</td><td>${lastCloudSyncTime}</td></tr>
+            <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-sync-result")}:</td><td>${lastCloudSyncResult}</td></tr>
+            <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-download-time")}:</td><td>${lastCloudDownloadTime}</td></tr>
+            <tr><td style='width: 15em;'>${i18n.t("dropbox.last-dropbox-upload-time")}:</td><td>${lastCloudUploadTime}</td></tr>
+          </table>
+        </div>
 
         <div id="info-popup-export">
           <h2>${i18n.t("general.export")}</h2>

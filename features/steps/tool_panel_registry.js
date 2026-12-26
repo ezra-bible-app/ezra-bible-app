@@ -20,6 +20,94 @@ const { Then } = require('@wdio/cucumber-framework');
 const { expect } = require('chai');
 const appHelper = require('../helpers/app_helper.js');
 
+Then('changing the tagging feature class updates availability without changing panel settings', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const root = document.documentElement;
+    const buttons = document.getElementById('panel-buttons');
+    const previousClass = root.classList.contains('feature-ezraTaggingSystem');
+    const before = Array.from(registry.disabledPanels);
+    const instance = registry.getInstance('tag-panel');
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    };
+    try {
+      root.classList.add('feature-ezraTaggingSystem');
+      await settle();
+      await buttons._updatePanels('tag-panel', false);
+      root.classList.remove('feature-ezraTaggingSystem');
+      await settle();
+      const disabled = {
+        tagPanel: registry.isEnabled('tag-panel'),
+        statistics: registry.isEnabled('tag-statistics-panel'),
+        active: buttons.activePanel,
+        tagButtonHidden: getComputedStyle(buttons.querySelector('[rel="tag-panel"]')).display === 'none',
+        tagOptionHidden: getComputedStyle(document.getElementById('showTagsOption')).display === 'none',
+        noteOptionVisible: getComputedStyle(document.getElementById('showNotesOption')).display !== 'none',
+        noteIndicatorVisible: getComputedStyle(document.getElementById('showNoteIndicatorOption')).display !== 'none',
+        unchangedSettings: JSON.stringify(before) === JSON.stringify(Array.from(registry.disabledPanels)),
+        sameInstance: registry.getInstance('tag-panel') === instance
+      };
+      root.classList.add('feature-ezraTaggingSystem');
+      await settle();
+      return {
+        disabled,
+        restored: registry.isEnabled('tag-panel') && registry.isEnabled('tag-statistics-panel'),
+        tagOptionVisible: getComputedStyle(document.getElementById('showTagsOption')).display !== 'none'
+      };
+    } finally {
+      root.classList.toggle('feature-ezraTaggingSystem', previousClass);
+      await settle();
+    }
+  });
+  expect(result.disabled.tagPanel).to.equal(false);
+  expect(result.disabled.statistics).to.equal(false);
+  expect(result.disabled.active).not.to.be.oneOf(['tag-panel', 'tag-statistics-panel']);
+  expect(result.disabled.tagButtonHidden).to.equal(true);
+  expect(result.disabled.tagOptionHidden).to.equal(true);
+  expect(result.disabled.noteOptionVisible).to.equal(true);
+  expect(result.disabled.noteIndicatorVisible).to.equal(true);
+  expect(result.disabled.unchangedSettings).to.equal(true);
+  expect(result.disabled.sameInstance).to.equal(true);
+  expect(result.restored).to.equal(true);
+  expect(result.tagOptionVisible).to.equal(true);
+});
+
+Then('feature changes preserve a persistently disabled panel', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const root = document.documentElement;
+    const previousClass = root.classList.contains('feature-ezraTaggingSystem');
+    const wasDisabled = registry.disabledPanels.has('tag-statistics-panel');
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    };
+    try {
+      root.classList.add('feature-ezraTaggingSystem');
+      await settle();
+      await registry.setEnabled('tag-statistics-panel', false);
+      root.classList.remove('feature-ezraTaggingSystem');
+      await settle();
+      root.classList.add('feature-ezraTaggingSystem');
+      await settle();
+      return {
+        enabled: registry.isEnabled('tag-statistics-panel'),
+        persisted: registry.disabledPanels.has('tag-statistics-panel'),
+        hidden: getComputedStyle(document.querySelector('[rel="tag-statistics-panel"]')).display === 'none'
+      };
+    } finally {
+      await registry.setEnabled('tag-statistics-panel', !wasDisabled);
+      root.classList.toggle('feature-ezraTaggingSystem', previousClass);
+      await settle();
+    }
+  });
+  expect(result.enabled).to.equal(false);
+  expect(result.persisted).to.equal(true);
+  expect(result.hidden).to.equal(true);
+});
+
 Then('the existing tool panel buttons and panels are registered in order', async function () {
   const result = await appHelper.getWebClient().execute(() => ({
     buttons: Array.from(document.querySelectorAll('#panel-buttons > button'), button => button.getAttribute('rel')),
@@ -284,15 +372,21 @@ Then('the panel registry rejects invalid registrations and retries failed initia
     let duplicateError;
     let invalidError;
     let initializationError;
+    const featureRegistry = new Registry();
+    featureRegistry.register({ ...panel, featureClass: 'feature-ezraTaggingSystem' });
+    const invalidFeatureErrors = ['feature-Tagging', 'feature-tagging system', 'tagging', 42].map(featureClass => {
+      try { new Registry().register({ ...panel, featureClass }); return null; } catch (error) { return error.message; }
+    });
     try { registry.register(panel); } catch (error) { duplicateError = error.message; }
     try { registry.register({ id: 'invalid' }); } catch (error) { invalidError = error.message; }
     registry.render(document.createElement('div'), document.createElement('div'));
     try { await registry.initialize({}); } catch (error) { initializationError = error.message; }
     await registry.initialize({});
-    return { duplicateError, invalidError, initializationError, attempts };
+    return { duplicateError, invalidError, initializationError, attempts, invalidFeatureErrors };
   });
   expect(result.duplicateError).to.include('already registered');
   expect(result.invalidError).to.equal('Invalid tool panel definition');
+  expect(result.invalidFeatureErrors).to.deep.equal(Array(4).fill('Invalid tool panel definition'));
   expect(result.initializationError).to.equal('Initialization failed');
   expect(result.attempts).to.equal(2);
 });

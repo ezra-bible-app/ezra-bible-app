@@ -231,7 +231,8 @@ class VerseContextMenu extends HTMLElement {
     editNoteButton.addEventListener('click', (event) => {
       event.stopPropagation();
 
-      if (!event.target.classList.contains('ui-state-disabled')) {
+      if (document.documentElement.classList.contains('feature-ezraNoteTaking') &&
+          !event.target.classList.contains('ui-state-disabled')) {
         app_controller.hideAllMenus();
         app_controller.notes_controller.editVerseNotesForCurrentlySelectedVerse();
       }
@@ -240,7 +241,8 @@ class VerseContextMenu extends HTMLElement {
     deleteNoteButton.addEventListener('click', (event) => {
       event.stopPropagation();
 
-      if (!event.target.classList.contains('ui-state-disabled')) {
+      if (document.documentElement.classList.contains('feature-ezraNoteTaking') &&
+          !event.target.classList.contains('ui-state-disabled')) {
         app_controller.hideAllMenus();
         app_controller.notes_controller.deleteVerseNotesForCurrentlySelectedVerse();
       }

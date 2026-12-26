@@ -721,6 +721,7 @@ class WordStudyPanel {
 
 WordStudyPanel.panelDefinition = {
   id: 'word-study-panel',
+  featureClass: 'feature-ezraWordStudy',
   init() {
     return new WordStudyPanel();
   },

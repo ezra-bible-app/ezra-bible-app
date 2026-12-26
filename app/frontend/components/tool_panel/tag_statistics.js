@@ -354,6 +354,7 @@ class TagStatistics {
 
 TagStatistics.panelDefinition = {
   id: 'tag-statistics-panel',
+  featureClass: 'feature-ezraTaggingSystem',
   init() {
     return new TagStatistics();
   },

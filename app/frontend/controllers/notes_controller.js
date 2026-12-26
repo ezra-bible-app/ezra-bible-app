@@ -56,6 +56,19 @@ class NotesController {
     this.currentlyEditedNotes = null;
     this.currentNoteIsTagNote = false;
     this.clickEventHappened = false;
+    this.featureObserver = new MutationObserver(() => {
+      if (!this.currentlyEditedNotes || this._isNoteAvailable(this.currentlyEditedNotes)) {
+        return;
+      }
+
+      this.restoreCurrentlyEditedNotes().catch(error => {
+        console.error('Could not close the note editor after disabling note taking:', error);
+      });
+    });
+    this.featureObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
     this._reset();
 
     eventController.subscribe('on-bible-text-loaded', (context) => {
@@ -89,6 +102,16 @@ class NotesController {
           console.error('Unknown theme ' + theme);
       }
     });
+  }
+
+  _isNoteTakingEnabled() {
+    return document.documentElement.classList.contains('feature-ezraNoteTaking');
+  }
+
+  _isNoteAvailable(note) {
+    return this._isNoteTakingEnabled() &&
+      (!note.classList.contains('tag-notes') ||
+        document.documentElement.classList.contains('feature-ezraTaggingSystem'));
   }
 
   initForTab(tabIndex = undefined) {
@@ -219,6 +242,11 @@ class NotesController {
   }
 
   async _handleNotesClick(event, text=null) {
+    const clickedNote = event.target.closest('.verse-notes');
+    if (!clickedNote || !this._isNoteAvailable(clickedNote)) {
+      return;
+    }
+
     this.clickEventHappened = true;
     setTimeout(() => {
       this.clickEventHappened = false;
@@ -252,6 +280,7 @@ class NotesController {
 
     if (referenceId != this.currentReferenceId) {
       await this.restoreCurrentlyEditedNotes();
+      if (!this._isNoteAvailable(verseNotesBox)) return;
       this.currentReferenceId = referenceId;
       this.currentlyEditedNotes = verseNotesBox;
       this.currentlyEditedNotes.classList.remove('verse-notes-empty');
@@ -261,12 +290,14 @@ class NotesController {
   }
 
   _handleNotesIndicatorClick(e, verseNotes) {
+    if (!this._isNoteTakingEnabled()) return;
     e.stopPropagation();
     e.target.closest('.notes-info').classList.toggle('active');
     this._showAndClickVerseNotes(verseNotes);
   }
 
   _handleFullscreenButtonClick(event=null, verseNotes=null) {
+    if (!this._isNoteTakingEnabled()) return;
     let fullscreenButtonIcon = null;
 
     if (verseNotes == null) {
@@ -275,6 +306,8 @@ class NotesController {
     } else {
       fullscreenButtonIcon = verseNotes.parentNode.querySelector('.notes-fullscreen-button').querySelector('i');
     }
+
+    if (verseNotes && !this._isNoteAvailable(verseNotes)) return;
 
     if (verseNotes) {
       let currentNotes = this.currentEditor.getValue();
@@ -303,6 +336,7 @@ class NotesController {
   }
 
   editVerseNotesForCurrentlySelectedVerse() {
+    if (!this._isNoteTakingEnabled()) return;
     const selectedVerseBoxes = app_controller.verse_selection.getSelectedVerseBoxes();
     const firstVerseBox = selectedVerseBoxes[0];
 
@@ -313,6 +347,7 @@ class NotesController {
   }
 
   deleteVerseNotesForCurrentlySelectedVerse() {
+    if (!this._isNoteTakingEnabled()) return;
     const selectedVerseBoxes = app_controller.verse_selection.getSelectedVerseBoxes();
     const firstVerseBox = selectedVerseBoxes[0];
 

@@ -320,6 +320,7 @@ class TranslationComparison {
 
 TranslationComparison.panelDefinition = {
   id: 'compare-panel',
+  featureClass: 'feature-ezraCompareTranslationPanel',
   init() {
     return new TranslationComparison();
   },
