@@ -250,6 +250,11 @@ class OptionsMenu {
   }
 
   async adjustOptionsMenuForPlatform() {
+    if (!this.platformHelper.isSupportedPlatform()) {
+      $(this._bibleSyncEnabledOption).hide();
+      $('#setup-bible-sync-button').parent().hide();
+    }
+
     if (!this.platformHelper.isCordova()) {
       // On the desktop (Electron) we do not need the screen-awake option!
       $(this._keepScreenAwakeOption).hide();

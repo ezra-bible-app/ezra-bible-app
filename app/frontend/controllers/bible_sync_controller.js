@@ -597,6 +597,11 @@ module.exports.sendTabNavigation = async function(tab) {
 };
 
 module.exports.init = async function() {
+  if (!platformHelper.isSupportedPlatform()) {
+    console.info('BibleSync is unavailable without a native backend.');
+    return;
+  }
+
   settings = { ...defaults, ...await ipcSettings.get(SETTINGS_KEY, defaults) };
   if (settings.mode === 'off') settings.mode = defaults.mode;
   enabled = false;
