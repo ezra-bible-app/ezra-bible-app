@@ -1439,6 +1439,10 @@ main.content {
   overflow-y: auto;
 }
 
+.feature-selection-intro {
+  margin: 0 0 0.75em;
+}
+
 #feature-selection-list {
   display: flex;
   flex-direction: column;

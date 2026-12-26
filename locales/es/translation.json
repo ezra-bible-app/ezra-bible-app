@@ -707,6 +707,7 @@
   "feature-flags": {
     "menu-button": "Toggle app features",
     "title": "Toggle app features",
+    "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",
     "turn-on": "Enable {{feature}}",
     "turn-off": "Disable {{feature}}",
     "save-error": "Could not save feature settings: {{error}}",

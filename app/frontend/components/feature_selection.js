@@ -5,6 +5,8 @@ const { html } = require('../helpers/ezra_helper.js');
 const SETTINGS_KEY = 'featureFlags';
 const dialogTemplate = html`
 <div id="feature-selection-box">
+  <p class="feature-selection-intro"></p>
+  <hr>
   <div id="feature-selection-list"></div>
 </div>
 `;
@@ -109,6 +111,7 @@ module.exports.showDialog = function() {
 
   document.querySelector('#boxes').appendChild(dialogTemplate.content.cloneNode(true));
   const $dialogBox = $('#feature-selection-box');
+  $dialogBox.find('.feature-selection-intro').text(i18n.t('feature-flags.intro'));
   const list = $dialogBox.find('#feature-selection-list');
   Object.entries(window.featureFlags).forEach(([name, enabled]) => {
     list.append(createFeatureRow(name, enabled));
