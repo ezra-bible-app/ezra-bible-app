@@ -152,6 +152,10 @@ class IpcDb {
     return await this._ipcRenderer.call('db_getBookVerseTags', bibleBookId, versification, startVerseNr, endVerseNr);
   }
 
+  async getBookTaggedChapters(bibleBookId, tagIds=null) {
+    return await this._ipcRenderer.call('db_getBookTaggedChapters', bibleBookId, tagIds);
+  }
+
   async getVerseTagsByVerseReferenceIds(verseReferenceIds, versification) {
     return await this._ipcRenderer.call('db_getVerseTagsByVerseReferenceIds', verseReferenceIds, versification);
   }

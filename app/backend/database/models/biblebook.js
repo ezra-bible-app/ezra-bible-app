@@ -342,6 +342,31 @@ module.exports = (sequelize, DataTypes) => {
     return sequelize.query(query, { model: global.models.VerseTag });
   };
 
+  BibleBook.prototype.getTaggedChapters = async function(tagIds=null) {
+    if (tagIds !== null && !Array.isArray(tagIds)) {
+      throw new TypeError('tagIds must be an array or null');
+    }
+
+    const numericTagIds = tagIds === null ? null : tagIds.filter(Number.isInteger);
+    if (numericTagIds !== null && numericTagIds.length === 0) {
+      return [];
+    }
+
+    let query = `SELECT DISTINCT vr.chapter
+                 FROM VerseTags vt
+                 INNER JOIN VerseReferences vr ON vt.verseReferenceId = vr.id
+                 INNER JOIN Tags t ON t.id = vt.tagId
+                 WHERE vr.bibleBookId = :bibleBookId`;
+    const replacements = { bibleBookId: this.id };
+    if (numericTagIds !== null) {
+      query += ' AND vt.tagId IN (:tagIds)';
+      replacements.tagIds = numericTagIds;
+    }
+
+    const rows = await sequelize.query(query, { replacements, type: sequelize.QueryTypes.SELECT });
+    return rows.map(row => row.chapter);
+  };
+
   BibleBook.prototype.getNotes = function(noteFileId=null) {
     var query = "SELECT n.*, b.shortTitle AS bibleBookId, vr.absoluteVerseNrEng, vr.absoluteVerseNrHeb" + 
                 " FROM Notes n " +

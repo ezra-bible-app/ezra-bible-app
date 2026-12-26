@@ -589,6 +589,14 @@ class IpcDbHandler {
       return groupedVerseTags;
     });
 
+    this._ipcMain.add('db_getBookTaggedChapters', async (bibleBookId, tagIds=null) => {
+      const bibleBook = await global.models.BibleBook.findByPk(bibleBookId);
+      if (bibleBook == null) {
+        throw new Error(`Bible book ${bibleBookId} not found`);
+      }
+      return await bibleBook.getTaggedChapters(tagIds);
+    });
+
     this._ipcMain.add('db_getVerseTagsByVerseReferenceIds', async (verseReferenceIds, versification) => {
       var sequelizeVerseTags = await global.models.VerseTag.findByVerseReferenceIds(verseReferenceIds.join(','));
       var verseTags = this.makeSequelizeResultsSerializable(sequelizeVerseTags);

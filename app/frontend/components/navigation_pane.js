@@ -266,28 +266,6 @@ class NavigationPane {
     }
   }
 
-  chapterHasVerseTags(chapter, bookVerseTags, tagGroupMembers) {
-    for (let verseTagKey in bookVerseTags) {
-      let verseTagList = bookVerseTags[verseTagKey];
-
-      for (let i = 0; i < verseTagList.length; i++) {
-        let verseTag = verseTagList[i];
-
-        if (tagGroupMembers != null) {
-          if (!tagGroupMembers.includes(verseTag.tagId)) {
-            continue;
-          }
-        }
-
-        if (verseTag.chapter == chapter) {
-          return true;
-        }
-      }
-    }
-
-    return false;
-  }
-
   // FIXME: This function is slow with long lists of chapters. It can be optimized by using the vanilla js append function.
   async updateChapterNavigation(tabIndex, force=false) {
     var $navigationPane = this.getCurrentNavigationPane(tabIndex);
@@ -366,10 +344,8 @@ class NavigationPane {
     }
 
     var $navigationPane = this.getCurrentNavigationPane(tabIndex);
-    const versification = await swordModuleHelper.getThreeLetterVersification(currentTranslation);
     const dbBook = await ipcDb.getBibleBook(currentBook);
     const chapterCount = await ipcNsi.getBookChapterCount(currentTranslation, currentBook);
-    const verseTags = dbBook != null ? await ipcDb.getBookVerseTags(dbBook.id, versification) : [];
     const tagGroupFilterOption = app_controller.optionsMenu._tagGroupFilterOption;
 
     let tagGroupMembers = null;
@@ -378,9 +354,11 @@ class NavigationPane {
     if (tagPanel.tagGroupUsed() && tagGroupFilterOption.isChecked) {
       tagGroupMembers = await tagPanel.tag_store.getTagGroupMemberIds(tagPanel.currentTagGroupId);
     }
+    const taggedChapters = dbBook != null ? await ipcDb.getBookTaggedChapters(dbBook.id, tagGroupMembers) : [];
+    const taggedChapterSet = new Set(taggedChapters.map(Number));
 
     for (let i = 1; i <= chapterCount; i++) {
-      let chapterHasTags = this.chapterHasVerseTags(i, verseTags, tagGroupMembers);
+      let chapterHasTags = taggedChapterSet.has(i);
 
       if ($navigationPane[0] !== undefined) {
         let tagIndicator = $navigationPane[0].querySelector('#tag-indicator-chapter-' + i);
