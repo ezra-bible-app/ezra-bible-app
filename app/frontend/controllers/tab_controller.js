@@ -117,11 +117,10 @@ class TabController {
       let bibleTranslationId = this.getTab().getBibleTranslationId();
       this.setBibleTranslationId(bibleTranslationId);
       
-      // Skip scroll restoration when user explicitly selects a chapter
-      // to ensure we scroll to verse 1 instead
-      const explicitChapterNavigation = context && context.explicitChapterNavigation;
-      if (!explicitChapterNavigation) {
-        this.restoreScrollPosition();
+      if (context && context.chapterNavigation) {
+        this.getTab(context.tabIndex).setLocation(null);
+      } else {
+        this.restoreScrollPosition(context && context.tabIndex);
       }
 
       if (this.persistanceEnabled) {
