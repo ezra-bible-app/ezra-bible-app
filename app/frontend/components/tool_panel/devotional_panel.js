@@ -7,7 +7,7 @@ const { isDevotional } = require('../../../lib/devotional_modules.js');
 const ReferenceBoxHelper = require('./reference_box_helper.js');
 
 const template = html`
-<section id="devotional-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
+<section id="devotional-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons" tabindex="0">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
     <a href="#" i18n="daily-devotional.title"></a>
     <div id="devotional-panel-fullscreen-button" class="panel-header-icon panel-fullscreen-button fg-button ui-corner-all ui-state-default" i18n="[title]menu.fullscreen">
@@ -34,7 +34,7 @@ const template = html`
         <div id="devotional-date-label" aria-live="polite"></div>
       </div>
       <div id="devotional-status" role="status"></div>
-      <div id="devotional-content" class="scrollable sword-module panel-content reference-box"></div>
+      <div id="devotional-content" class="scrollable sword-module devotional-content panel-content reference-box"></div>
     </div>
     <div id="devotional-reference-box" class="tool-panel-reference-box reference-box scrollable ui-corner-bottom ui-widget-content"></div>
   </div>
@@ -63,6 +63,19 @@ class DevotionalPanel {
     this.sequence = 0;
     this.active = false;
     this.timer = null;
+
+    this.panel.addEventListener('keydown', event => {
+      if (!this.active || !this.select.value || event.defaultPrevented ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+      const target = event.target;
+      if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+      const selectMenu = $(this.select).data('selectmenu');
+      if (selectMenu && selectMenu.isOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.changeDay(event.key === 'ArrowLeft' ? -1 : 1);
+    }, true);
 
     document.getElementById('devotional-configure').addEventListener('click', () => app_controller.openModuleSettingsAssistant('DEVOTIONAL'));
     document.getElementById('devotional-info').addEventListener('click', () => app_controller.info_popup.showAppInfo(this.select.value));

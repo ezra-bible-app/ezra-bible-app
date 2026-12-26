@@ -155,6 +155,60 @@ Then('devotional title markup is formatted as bold paragraphs', async function (
   expect(result.plainReading).to.equal('Plain reading');
 });
 
+Then('the devotional reading uses the same configured font as the dictionary', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const typeface = require('./app/frontend/components/type_face_settings.js');
+    const fontSelect = document.getElementById('font-family-select');
+    const systemSelect = document.getElementById('system-font-select');
+    const content = document.getElementById('devotional-content');
+    const dictionary = document.getElementById('dictionary-panel-content');
+    const original = {
+      font: fontSelect.value, system: systemSelect.value, set: ipcSettings.set,
+      styles: [
+        'text-font', 'sample-text-font', 'user-content-text-font', 'user-content-sample-text-font',
+        'tag-text-font', 'tag-sample-text-font'
+      ].map(id => {
+        const sheet = document.getElementById(id).sheet;
+        return { sheet, rules: [...sheet.cssRules].map(rule => rule.cssText) };
+      })
+    };
+    const customOption = document.createElement('option');
+    customOption.value = 'Courier New';
+    customOption.textContent = 'Courier New';
+    systemSelect.append(customOption);
+    try {
+      ipcSettings.set = async () => {};
+      const results = [];
+      for (const font of ['serif', 'custom', 'sans-serif']) {
+        typeface.showTypeFaceSettingsDialog();
+        fontSelect.value = font;
+        systemSelect.value = 'Courier New';
+        const closed = new Promise(resolve => $('#config-typeface-box').one('dialogclose', resolve));
+        const save = [...document.querySelectorAll('.config-typeface-dialog .ui-dialog-buttonpane button')]
+          .find(button => button.textContent.trim() === i18n.t('general.save'));
+        if (!save) throw new Error('Typeface save button not found');
+        save.click();
+        await closed;
+        results.push({ devotional: getComputedStyle(content).fontFamily, dictionary: getComputedStyle(dictionary).fontFamily });
+      }
+      return results;
+    } finally {
+      ipcSettings.set = original.set;
+      fontSelect.value = original.font;
+      systemSelect.value = original.system;
+      customOption.remove();
+      original.styles.forEach(({ sheet, rules }) => {
+        while (sheet.cssRules.length) sheet.deleteRule(0);
+        rules.forEach(rule => sheet.insertRule(rule, sheet.cssRules.length));
+      });
+    }
+  });
+  result.forEach(font => expect(font.devotional).to.equal(font.dictionary));
+  expect(result[0].devotional).to.equal('serif');
+  expect(result[1].devotional).to.include('Courier New');
+  expect(result[2].devotional).not.to.equal('serif');
+});
+
 Then('the devotional module selector and information button work like the dictionary controls', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
@@ -335,6 +389,99 @@ Then('devotional date buttons use application button styling and navigate dates'
   expect(result.previousLabel).not.to.be.empty;
   expect(result.nextLabel).not.to.be.empty;
   expect(result.todayLabel).not.to.be.empty;
+});
+
+Then('arrow keys navigate devotional dates without changing the selected module', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = registry.getInstance('devotional-panel');
+    const buttons = document.getElementById('panel-buttons');
+    const previous = {
+      local: ipcNsi.getAllLocalModules, entry: ipcNsi.getRawModuleEntry,
+      get: ipcSettings.get, set: ipcSettings.set,
+      panel: buttons.activePanel, date: panel.date, following: panel.followToday,
+      enabled: document.documentElement.classList.contains('feature-ezraDailyDevotional')
+    };
+    let modules = [
+      { name: 'First', description: 'First devotional', hasDailyDevotion: true },
+      { name: 'Second', description: 'Second devotional', hasDailyDevotion: true }
+    ];
+    let saved = 'First';
+    const press = (element, key, options = {}) => {
+      element.focus();
+      const event = new KeyboardEvent('keydown', {
+        key, keyCode: key === 'ArrowLeft' ? 37 : 39, bubbles: true, cancelable: true, ...options
+      });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    try {
+      ipcNsi.getAllLocalModules = async () => modules;
+      ipcNsi.getRawModuleEntry = async (module, key) => `<p>${module} ${key}</p>`;
+      ipcSettings.get = async () => saved;
+      ipcSettings.set = async (key, value) => { saved = value; };
+      document.documentElement.classList.add('feature-ezraDailyDevotional');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+      await buttons._updatePanels('devotional-panel', false);
+      await panel.refresh();
+      const selectMenu = $(panel.select).data('selectmenu');
+      const widget = document.getElementById('devotional-module-button');
+      $(panel.select).selectmenu('value', 'Second');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      panel.date = new Date(2024, 2, 1, 12);
+      const selectorPrevented = press(widget, 'ArrowLeft');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const afterSelector = { date: panel.dateInput.value, module: panel.select.value, reading: panel.content.textContent };
+      const panelPrevented = press(panel.panel, 'ArrowRight');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const afterPanel = { date: panel.dateInput.value, module: panel.select.value, reading: panel.content.textContent };
+      const savedAfterNavigation = saved;
+      const inputPrevented = press(panel.dateInput, 'ArrowLeft');
+      const modifierPrevented = press(panel.panel, 'ArrowLeft', { altKey: true });
+      const unchangedDate = panel.dateInput.value;
+      $(panel.select).selectmenu('open');
+      const menuOpen = selectMenu.isOpen;
+      const openPrevented = press(widget, 'ArrowLeft');
+      const openDate = panel.dateInput.value;
+      $(panel.select).selectmenu('close');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      modules = [];
+      await panel.refresh();
+      const emptyDate = panel.date.toDateString();
+      press(panel.panel, 'ArrowRight');
+      return {
+        selectorPrevented, panelPrevented, afterSelector, afterPanel, savedAfterNavigation, inputPrevented,
+        modifierPrevented, unchangedDate, menuOpen, openPrevented, openDate,
+        emptyDate, afterEmpty: panel.date.toDateString()
+      };
+    } finally {
+      ipcNsi.getAllLocalModules = previous.local;
+      ipcNsi.getRawModuleEntry = previous.entry;
+      ipcSettings.get = previous.get;
+      ipcSettings.set = previous.set;
+      panel.date = previous.date;
+      panel.followToday = previous.following;
+      if (panel.active) await panel.refresh();
+      if (previous.panel && previous.panel !== 'devotional-panel') {
+        await buttons._updatePanels(previous.panel, false);
+      }
+      document.documentElement.classList.toggle('feature-ezraDailyDevotional', previous.enabled);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    }
+  });
+  expect(result.selectorPrevented).to.equal(true);
+  expect(result.panelPrevented).to.equal(true);
+  expect(result.afterSelector).to.deep.equal({ date: '2024-02-29', module: 'Second', reading: 'Second 02.29' });
+  expect(result.afterPanel).to.deep.equal({ date: '2024-03-01', module: 'Second', reading: 'Second 03.01' });
+  expect(result.savedAfterNavigation).to.equal('Second');
+  expect(result.inputPrevented).to.equal(false);
+  expect(result.modifierPrevented).to.equal(false);
+  expect(result.unchangedDate).to.equal('2024-03-01');
+  expect(result.menuOpen).to.equal(true);
+  expect(result.openDate).to.equal('2024-03-01');
+  expect(result.afterEmpty).to.equal(result.emptyDate);
 });
 
 Then('the devotional feature controls its panel and assistant without interrupting an installation', async function () {
