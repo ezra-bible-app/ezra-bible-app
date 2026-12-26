@@ -103,6 +103,58 @@ Then('devotional modules and calendar navigation work independently of dictionar
   expect(result.followsToday).to.equal(true);
 });
 
+Then('devotional title markup is formatted as bold paragraphs', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = registry.getInstance('devotional-panel');
+    const original = {
+      local: ipcNsi.getAllLocalModules,
+      entry: ipcNsi.getRawModuleEntry,
+      get: ipcSettings.get,
+      reference: panel.referenceBox.handleReferenceClick
+    };
+    const windowTitle = document.title;
+    let clickedReference;
+    try {
+      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading', hasDailyDevotion: true }];
+      ipcNsi.getRawModuleEntry = async () => '<title type="main">Morning &amp; <hi>Evening</hi></title>' +
+        '<p>Reading text</p><TITLE>Another heading</TITLE>' +
+        '<title><reference osisRef="John.3.16">John 3:16</reference></title>';
+      ipcSettings.get = async () => 'Reading';
+      panel.referenceBox.handleReferenceClick = async event => { clickedReference = event.target.tagName; };
+      await panel.refresh();
+      const paragraphs = [...panel.content.querySelectorAll('p > strong')];
+      panel.content.querySelector('reference').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const titleResult = {
+        titles: paragraphs.map(paragraph => paragraph.textContent),
+        nested: paragraphs[0].querySelector('hi').textContent,
+        remainingTitle: !!panel.content.querySelector('title, devotional-title'),
+        reading: [...panel.content.querySelectorAll('p')].some(paragraph => paragraph.textContent === 'Reading text'),
+        clickedReference,
+        unchangedWindowTitle: document.title === windowTitle
+      };
+      ipcNsi.getRawModuleEntry = async () => '<p>Plain reading</p>';
+      await panel.render();
+      titleResult.plainReading = panel.content.textContent;
+      return titleResult;
+    } finally {
+      ipcNsi.getAllLocalModules = original.local;
+      ipcNsi.getRawModuleEntry = original.entry;
+      ipcSettings.get = original.get;
+      panel.referenceBox.handleReferenceClick = original.reference;
+      if (panel.active) await panel.refresh();
+    }
+  });
+  expect(result.titles).to.deep.equal(['Morning & Evening', 'Another heading', 'John 3:16']);
+  expect(result.nested).to.equal('Evening');
+  expect(result.remainingTitle).to.equal(false);
+  expect(result.reading).to.equal(true);
+  expect(result.clickedReference).to.equal('REFERENCE');
+  expect(result.unchangedWindowTitle).to.equal(true);
+  expect(result.plainReading).to.equal('Plain reading');
+});
+
 Then('the devotional module selector and information button work like the dictionary controls', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
@@ -232,6 +284,57 @@ Then('the devotional module selector and information button work like the dictio
   expect(result.mobileLabel).to.equal('Third');
   expect(result.accessibleName).to.equal(result.expectedName);
   expect(result.visibleLabel).to.equal(false);
+});
+
+Then('devotional date buttons use application button styling and navigate dates', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('devotional-panel');
+    const previous = { entry: ipcNsi.getRawModuleEntry, date: panel.date, following: panel.followToday };
+    try {
+      ipcNsi.getRawModuleEntry = async () => '<p>Reading</p>';
+      const buttons = ['devotional-previous', 'devotional-next', 'devotional-today']
+        .map(id => document.getElementById(id));
+      const configured = buttons.map(button =>
+        ['fg-button', 'ui-corner-all', 'ui-state-default', 'events-configured'].every(name => button.classList.contains(name))
+      );
+      buttons[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      const hover = buttons[0].classList.contains('ui-state-hover');
+      buttons[0].dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      buttons[0].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      const active = buttons[0].classList.contains('ui-state-active');
+      buttons[0].dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      panel.date = new Date(2024, 1, 29, 12);
+      buttons[0].click();
+      const previousDate = panel.date.toDateString();
+      buttons[1].click();
+      const nextDate = panel.date.toDateString();
+      buttons[2].click();
+      const today = panel.date.toDateString() === new Date().toDateString();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      return {
+        configured, hover, active, previousDate, nextDate, today,
+        expectedPrevious: new Date(2024, 1, 28, 12).toDateString(),
+        expectedNext: new Date(2024, 1, 29, 12).toDateString(),
+        previousLabel: buttons[0].getAttribute('aria-label'),
+        nextLabel: buttons[1].getAttribute('aria-label'),
+        todayLabel: buttons[2].textContent
+      };
+    } finally {
+      ipcNsi.getRawModuleEntry = previous.entry;
+      panel.date = previous.date;
+      panel.followToday = previous.following;
+      if (panel.active) await panel.refresh();
+    }
+  });
+  expect(result.configured).to.deep.equal([true, true, true]);
+  expect(result.hover).to.equal(true);
+  expect(result.active).to.equal(true);
+  expect(result.previousDate).to.equal(result.expectedPrevious);
+  expect(result.nextDate).to.equal(result.expectedNext);
+  expect(result.today).to.equal(true);
+  expect(result.previousLabel).not.to.be.empty;
+  expect(result.nextLabel).not.to.be.empty;
+  expect(result.todayLabel).not.to.be.empty;
 });
 
 Then('the devotional feature controls its panel and assistant without interrupting an installation', async function () {
@@ -364,6 +467,11 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
         await new Promise(resolve => setTimeout(resolve, 300));
         const section = panel.panel.getBoundingClientRect();
         const content = panel.content.getBoundingClientRect();
+        const main = document.getElementById('devotional-panel-main');
+        const mainBox = main.getBoundingClientRect();
+        const mainStyle = getComputedStyle(main);
+        const contentStyle = getComputedStyle(panel.content);
+        const reading = panel.content.querySelector('p').getBoundingClientRect();
         const row = document.querySelector('.devotional-module-controls').getBoundingClientRect();
         const controls = document.getElementById('devotional-controls').getBoundingClientRect();
         const dateControls = document.querySelector('.devotional-date-controls').getBoundingClientRect();
@@ -379,7 +487,18 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
           infoInset: row.right - info.right, verticalOffset: Math.abs(selector.top - info.top),
           topGap: (row.top - controls.top) / fontSize,
           moduleGap: (dateControls.top - row.bottom) / fontSize,
-          dateGap: (dateLabel.top - dateControls.bottom) / fontSize
+          dateGap: (dateLabel.top - dateControls.bottom) / fontSize,
+          leftPadding: parseFloat(mainStyle.paddingLeft) / parseFloat(mainStyle.fontSize),
+          rightPadding: parseFloat(mainStyle.paddingRight) / parseFloat(mainStyle.fontSize),
+          borderWidth: contentStyle.borderTopWidth, borderStyle: contentStyle.borderTopStyle,
+          borderColor: contentStyle.borderTopColor, mainBorderColor: mainStyle.borderTopColor,
+          bottomLeftRadius: mainStyle.borderBottomLeftRadius,
+          bottomRightRadius: mainStyle.borderBottomRightRadius,
+          leftEdge: content.left - mainBox.left - parseFloat(mainStyle.borderLeftWidth),
+          rightEdge: mainBox.right - content.right - parseFloat(mainStyle.borderRightWidth),
+          readingInset: (reading.left - content.left) / parseFloat(contentStyle.fontSize),
+          topReadingPadding: parseFloat(contentStyle.paddingTop) / parseFloat(contentStyle.fontSize),
+          rightReadingPadding: parseFloat(contentStyle.paddingRight) / parseFloat(contentStyle.fontSize)
         });
       }
       return measurements;
@@ -408,6 +527,18 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
     expect(layout.topGap).to.be.closeTo(0.5, 0.02);
     expect(layout.moduleGap).to.be.closeTo(1, 0.02);
     expect(layout.dateGap).to.be.closeTo(1, 0.02);
+    expect(layout.leftPadding).to.be.closeTo(1, 0.02);
+    expect(layout.rightPadding).to.be.closeTo(1, 0.02);
+    expect(layout.borderWidth).to.equal('1px');
+    expect(layout.borderStyle).to.equal('solid');
+    expect(layout.borderColor).to.equal(layout.mainBorderColor);
+    expect(layout.bottomLeftRadius).to.equal('6px');
+    expect(layout.bottomRightRadius).to.equal('6px');
+    expect(layout.leftEdge).to.be.closeTo(0, 1);
+    expect(layout.rightEdge).to.be.closeTo(0, 1);
+    expect(layout.readingInset).to.be.closeTo(1, 0.02);
+    expect(layout.topReadingPadding).to.be.closeTo(0.5, 0.02);
+    expect(layout.rightReadingPadding).to.be.closeTo(1, 0.02);
   });
 });
 
@@ -454,13 +585,17 @@ Then('long devotional readings can be scrolled in desktop and portrait layouts',
           content.scrollTop = content.scrollHeight;
           const referenceContent = content.getBoundingClientRect();
           const referenceEnd = content.querySelector('#reading-end').getBoundingClientRect();
+          const mainStyle = getComputedStyle(document.getElementById('devotional-panel-main'));
+          const referenceStyle = getComputedStyle(document.getElementById('devotional-reference-box'));
           measurements.push({
             overflowY: getComputedStyle(content).overflowY,
             clientHeight: content.clientHeight, scrollHeight: content.scrollHeight,
             scrollTop: content.scrollTop,
             endVisible: referenceEnd.bottom <= referenceContent.bottom + 1,
             controlsMovement: Math.abs(controls.getBoundingClientRect().top - controlsTop),
-            panelOverflow: referenceContent.bottom - panel.panel.getBoundingClientRect().bottom
+            panelOverflow: referenceContent.bottom - panel.panel.getBoundingClientRect().bottom,
+            mainRadius: [mainStyle.borderBottomLeftRadius, mainStyle.borderBottomRightRadius],
+            referenceRadius: [referenceStyle.borderBottomLeftRadius, referenceStyle.borderBottomRightRadius]
           });
           panel.referenceBox.hideReferenceBox();
         }
@@ -488,6 +623,10 @@ Then('long devotional readings can be scrolled in desktop and portrait layouts',
     expect(layout.endVisible).to.equal(true);
     expect(layout.controlsMovement).to.be.lessThan(1);
     expect(layout.panelOverflow).to.be.at.most(2);
+    if (layout.mainRadius) {
+      expect(layout.mainRadius).to.deep.equal(['0px', '0px']);
+      layout.referenceRadius.forEach(radius => expect(parseFloat(radius)).to.be.greaterThan(0));
+    }
   });
 });
 

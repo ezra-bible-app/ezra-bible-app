@@ -26,10 +26,10 @@ const template = html`
           <button id="devotional-info" type="button" class="fg-button module-info-button ui-corner-all ui-state-default" i18n="[title]menu.show-module-info;[aria-label]menu.show-module-info"><i class="fas fa-info"></i></button>
         </div>
         <div class="devotional-date-controls">
-          <button id="devotional-previous" type="button" i18n="[title]daily-devotional.previous;[aria-label]daily-devotional.previous"><i class="fas fa-chevron-left"></i></button>
+          <button id="devotional-previous" type="button" class="fg-button ui-corner-all ui-state-default" i18n="[title]daily-devotional.previous;[aria-label]daily-devotional.previous"><i class="fas fa-chevron-left"></i></button>
           <input id="devotional-date" type="date" i18n="[aria-label]daily-devotional.date">
-          <button id="devotional-next" type="button" i18n="[title]daily-devotional.next;[aria-label]daily-devotional.next"><i class="fas fa-chevron-right"></i></button>
-          <button id="devotional-today" type="button" i18n="daily-devotional.today"></button>
+          <button id="devotional-next" type="button" class="fg-button ui-corner-all ui-state-default" i18n="[title]daily-devotional.next;[aria-label]daily-devotional.next"><i class="fas fa-chevron-right"></i></button>
+          <button id="devotional-today" type="button" class="fg-button ui-corner-all ui-state-default" i18n="daily-devotional.today"></button>
         </div>
         <div id="devotional-date-label" aria-live="polite"></div>
       </div>
@@ -180,7 +180,17 @@ class DevotionalPanel {
     if (sequence !== this.sequence) return;
     this.status.textContent = entry == null || entry === '' ? i18n.t('daily-devotional.no-reading') : '';
     if (!entry) return;
-    this.content.innerHTML = swordModuleHelper.formatDictionaryMarkup(entry);
+    const markup = swordModuleHelper.formatDictionaryMarkup(entry)
+      .replace(/<title(?=[\s/>])/gi, '<devotional-title')
+      .replace(/<\/title\s*>/gi, '</devotional-title>');
+    this.content.innerHTML = markup;
+    this.content.querySelectorAll('devotional-title').forEach(title => {
+      const paragraph = document.createElement('p');
+      const bold = document.createElement('strong');
+      bold.append(...title.childNodes);
+      paragraph.append(bold);
+      title.replaceWith(paragraph);
+    });
     this.content.scrollTop = 0;
     this.content.setAttribute('module', this.select.value);
     this.content.setAttribute('module-context', `${this.select.value} – ${key}`);

@@ -16,8 +16,13 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: 0.6em;
+  padding: 0.5em 1em !important;
   height: 100% !important;
+}
+
+#devotional-panel:not(.with-reference-box) #devotional-panel-main {
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
 }
 
 #devotional-panel.with-reference-box #devotional-panel-main {
@@ -73,6 +78,10 @@
 #devotional-content {
   flex: 1;
   min-height: 0;
+  margin: 0 -1em;
+  padding: 0.5em 1em 0;
+  border-top: 1px solid;
+  border-top-color: inherit;
   overflow-y: auto;
   user-select: text;
 }

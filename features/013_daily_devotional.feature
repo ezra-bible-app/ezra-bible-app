@@ -11,8 +11,14 @@ Feature: Daily devotional panel
   Scenario: Browse devotional readings
     Then devotional modules and calendar navigation work independently of dictionaries
 
+  Scenario: Devotional titles are shown as bold paragraphs
+    Then devotional title markup is formatted as bold paragraphs
+
   Scenario: Module controls follow dictionary panel conventions
     Then the devotional module selector and information button work like the dictionary controls
+
+  Scenario: Date navigation buttons match the application
+    Then devotional date buttons use application button styling and navigate dates
 
   Scenario: Feature availability and assistant lifecycle
     Then the devotional feature controls its panel and assistant without interrupting an installation
