@@ -539,6 +539,10 @@ class OptionsMenu {
     this.toggleCssClassBasedOnOption([currentReferenceVerse[0], currentVerseList[0], currentNavigationPane[0]],
                                      this._userDataIndicatorOption,
                                      'verse-list-without-user-data-indicators');
+    this.toggleCssClassBasedOnOption([currentNavigationPane[0]],
+                                     this._userDataIndicatorOption,
+                                     'with-tag-indicators',
+                                     true);
   }
 
   showOrHideVerseTagsBasedOnOption(tabIndex=undefined) {
