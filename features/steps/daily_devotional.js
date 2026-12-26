@@ -365,6 +365,10 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
         const section = panel.panel.getBoundingClientRect();
         const content = panel.content.getBoundingClientRect();
         const row = document.querySelector('.devotional-module-controls').getBoundingClientRect();
+        const controls = document.getElementById('devotional-controls').getBoundingClientRect();
+        const dateControls = document.querySelector('.devotional-date-controls').getBoundingClientRect();
+        const dateLabel = document.getElementById('devotional-date-label').getBoundingClientRect();
+        const fontSize = parseFloat(getComputedStyle(document.getElementById('devotional-controls')).fontSize);
         const selector = document.getElementById('devotional-module-button').getBoundingClientRect();
         const info = document.getElementById('devotional-info').getBoundingClientRect();
         measurements.push({
@@ -372,7 +376,10 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
           inset: content.left - section.left,
           contentHeight: content.height, overflow: content.bottom - section.bottom,
           selectorWidth: selector.width, rowWidth: row.width,
-          infoInset: row.right - info.right, verticalOffset: Math.abs(selector.top - info.top)
+          infoInset: row.right - info.right, verticalOffset: Math.abs(selector.top - info.top),
+          topGap: (row.top - controls.top) / fontSize,
+          moduleGap: (dateControls.top - row.bottom) / fontSize,
+          dateGap: (dateLabel.top - dateControls.bottom) / fontSize
         });
       }
       return measurements;
@@ -398,6 +405,89 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
     expect(layout.selectorWidth).to.be.greaterThan(layout.rowWidth * 0.6);
     expect(layout.infoInset).to.be.closeTo(0, 1);
     expect(layout.verticalOffset).to.be.lessThan(5);
+    expect(layout.topGap).to.be.closeTo(0.5, 0.02);
+    expect(layout.moduleGap).to.be.closeTo(1, 0.02);
+    expect(layout.dateGap).to.be.closeTo(1, 0.02);
+  });
+});
+
+Then('long devotional readings can be scrolled in desktop and portrait layouts', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = registry.getInstance('devotional-panel');
+    const buttons = document.getElementById('panel-buttons');
+    const previous = {
+      width: window.outerWidth, height: window.outerHeight, panel: buttons.activePanel,
+      enabled: document.documentElement.classList.contains('feature-ezraDailyDevotional'),
+      local: ipcNsi.getAllLocalModules, entry: ipcNsi.getRawModuleEntry,
+      get: ipcSettings.get
+    };
+    try {
+      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading', hasDailyDevotion: true }];
+      ipcNsi.getRawModuleEntry = async () => '<p>Long devotional reading.</p>'.repeat(100) + '<p id="reading-end">End of reading</p>';
+      ipcSettings.get = async () => 'Reading';
+      document.documentElement.classList.add('feature-ezraDailyDevotional');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+      await buttons._updatePanels('devotional-panel', false);
+      await panel.refresh();
+      const measurements = [];
+      for (const [width, height] of [[1280, 800], [390, 800]]) {
+        window.resizeTo(width, height);
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const content = panel.content;
+        const controls = document.getElementById('devotional-controls');
+        const controlsTop = controls.getBoundingClientRect().top;
+        const contentBox = content.getBoundingClientRect();
+        content.scrollTop = content.scrollHeight;
+        const end = content.querySelector('#reading-end').getBoundingClientRect();
+        measurements.push({
+          overflowY: getComputedStyle(content).overflowY,
+          clientHeight: content.clientHeight, scrollHeight: content.scrollHeight,
+          scrollTop: content.scrollTop,
+          endVisible: end.bottom <= contentBox.bottom + 1,
+          controlsMovement: Math.abs(controls.getBoundingClientRect().top - controlsTop),
+          panelOverflow: contentBox.bottom - panel.panel.getBoundingClientRect().bottom
+        });
+        if (width === 1280) {
+          panel.referenceBox.showReferenceBox();
+          content.scrollTop = content.scrollHeight;
+          const referenceContent = content.getBoundingClientRect();
+          const referenceEnd = content.querySelector('#reading-end').getBoundingClientRect();
+          measurements.push({
+            overflowY: getComputedStyle(content).overflowY,
+            clientHeight: content.clientHeight, scrollHeight: content.scrollHeight,
+            scrollTop: content.scrollTop,
+            endVisible: referenceEnd.bottom <= referenceContent.bottom + 1,
+            controlsMovement: Math.abs(controls.getBoundingClientRect().top - controlsTop),
+            panelOverflow: referenceContent.bottom - panel.panel.getBoundingClientRect().bottom
+          });
+          panel.referenceBox.hideReferenceBox();
+        }
+      }
+      return measurements;
+    } finally {
+      panel.referenceBox.hideReferenceBox();
+      window.resizeTo(previous.width, previous.height);
+      ipcNsi.getAllLocalModules = previous.local;
+      ipcNsi.getRawModuleEntry = previous.entry;
+      ipcSettings.get = previous.get;
+      if (previous.panel && previous.panel !== 'devotional-panel') {
+        await buttons._updatePanels(previous.panel, false);
+      }
+      document.documentElement.classList.toggle('feature-ezraDailyDevotional', previous.enabled);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    }
+  });
+  result.forEach(layout => {
+    expect(layout.overflowY).to.be.oneOf(['auto', 'scroll']);
+    expect(layout.clientHeight).to.be.greaterThan(15);
+    expect(layout.scrollHeight).to.be.greaterThan(layout.clientHeight);
+    expect(layout.scrollTop).to.be.greaterThan(0);
+    expect(layout.endVisible).to.equal(true);
+    expect(layout.controlsMovement).to.be.lessThan(1);
+    expect(layout.panelOverflow).to.be.at.most(2);
   });
 });
 

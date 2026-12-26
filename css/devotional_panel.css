@@ -28,6 +28,10 @@
   display: unset !important;
 }
 
+#devotional-controls {
+  padding-top: 0.5em;
+}
+
 .devotional-module-controls {
   display: flex;
   align-items: center;
@@ -54,7 +58,7 @@
   flex-wrap: wrap;
   gap: 0.35em;
   align-items: center;
-  margin: 0.5em 0;
+  margin: 1em 0;
 }
 
 #devotional-date {
@@ -69,6 +73,7 @@
 #devotional-content {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
   user-select: text;
 }
 

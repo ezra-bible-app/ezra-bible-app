@@ -26,5 +26,8 @@ Feature: Daily devotional panel
   Scenario: Panel layout adapts to the available space
     Then the devotional reading remains visible in desktop and portrait layouts
 
+  Scenario: Long readings scroll independently of navigation controls
+    Then long devotional readings can be scrolled in desktop and portrait layouts
+
   Scenario: Options menu button styling
     Then the devotional configuration button matches the other module configuration buttons
