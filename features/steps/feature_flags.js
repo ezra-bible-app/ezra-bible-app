@@ -636,13 +636,13 @@ Then('changing the word study feature class updates availability and cancels pen
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
     const root = document.documentElement;
     const buttons = document.getElementById('panel-buttons');
-    const controller = registry.getInstance('word-study-panel');
-    const panel = controller._wordStudyPanel;
+    const panel = registry.getInstance('word-study-panel');
+    const handler = panel.wordStudyEventHandler;
     const previousClass = root.classList.contains('feature-ezraWordStudy');
-    const previousGetEntry = controller.getStrongsEntryWithRawKey;
-    const previousGetStrongs = controller.getJsStrongs;
+    const previousGetEntry = handler.getStrongsEntryWithRawKey;
+    const previousGetStrongs = handler.getJsStrongs;
     const previousUpdate = panel.update;
-    const previousWord = controller._currentWordElement;
+    const previousWord = handler._currentWordElement;
     const previousSettings = Array.from(registry.disabledPanels);
     const settle = async () => {
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -654,12 +654,12 @@ Then('changing the word study feature class updates availability and cancels pen
       root.classList.add('feature-ezraWordStudy');
       await settle();
       await buttons._updatePanels('word-study-panel', false);
-      controller.getJsStrongs = () => ({ H1: { lemma: 'test' } });
-      controller.getStrongsEntryWithRawKey = () => new Promise(resolve => { resolveEntry = resolve; });
+      handler.getJsStrongs = () => ({ H1: { lemma: 'test' } });
+      handler.getStrongsEntryWithRawKey = () => new Promise(resolve => { resolveEntry = resolve; });
       panel.update = () => { updates++; };
-      controller._currentWordElement = $('<w class="strongs-hl">word</w>');
-      controller.strongsBox.show();
-      const pending = controller.showWordInfo(['H1']);
+      handler._currentWordElement = $('<w class="strongs-hl">word</w>');
+      handler.strongsBox.show();
+      const pending = handler.showWordInfo(['H1']);
       root.classList.remove('feature-ezraWordStudy');
       await settle();
       resolveEntry({ key: 'H1', rawKey: 'H1', transcription: 'test' });
@@ -671,7 +671,7 @@ Then('changing the word study feature class updates availability and cancels pen
         panelHidden: getComputedStyle(document.getElementById('word-study-panel')).display === 'none',
         popupHidden: getComputedStyle(document.getElementById('strongs-box')).display === 'none',
         inlineOptionVisible: getComputedStyle(document.getElementById('showStrongsInlineOption')).display !== 'none',
-        sameInstance: registry.getInstance('word-study-panel') === controller,
+        sameInstance: registry.getInstance('word-study-panel') === panel,
         unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
         updates
       };
@@ -679,11 +679,11 @@ Then('changing the word study feature class updates availability and cancels pen
       await settle();
       return { disabled, restored: registry.isEnabled('word-study-panel') };
     } finally {
-      controller.getStrongsEntryWithRawKey = previousGetEntry;
-      controller.getJsStrongs = previousGetStrongs;
+      handler.getStrongsEntryWithRawKey = previousGetEntry;
+      handler.getJsStrongs = previousGetStrongs;
       panel.update = previousUpdate;
-      controller._currentWordElement = previousWord;
-      controller.strongsBox.hide();
+      handler._currentWordElement = previousWord;
+      handler.strongsBox.hide();
       root.classList.toggle('feature-ezraWordStudy', previousClass);
       await settle();
     }
