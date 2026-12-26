@@ -564,6 +564,49 @@ Then('tag retrieval handles an unavailable database backend', async function () 
   });
 });
 
+Then('local module retrieval handles an unavailable native backend', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const IpcNsi = require('./app/frontend/ipc/ipc_nsi.js');
+    const nsi = new IpcNsi();
+    const previousWarn = console.warn;
+    const warnings = [];
+    try {
+      console.warn = message => warnings.push(message);
+      nsi._hasNativeBackend = false;
+      nsi._ipcRenderer.call = async () => { throw new Error('Unexpected IPC request'); };
+      nsi._ipcRenderer.callSync = () => { throw new Error('Unexpected IPC request'); };
+      const modules = await nsi.getAllLocalModules('COMMENTARY');
+      const synchronous = nsi.getAllLocalModulesSync();
+      const ids = await nsi.getAllLocalModuleIds('DICT');
+
+      nsi._hasNativeBackend = true;
+      nsi._ipcRenderer.call = async (name, type) => [{ name, type }];
+      nsi._ipcRenderer.callSync = (name, type) => [{ name, type }];
+      const nativeModules = await nsi.getAllLocalModules('COMMENTARY');
+      const nativeSynchronous = nsi.getAllLocalModulesSync('DICT');
+      const nativeIds = await nsi.getAllLocalModuleIds('BIBLE');
+      nsi._ipcRenderer.call = async () => { throw new Error('SWORD backend failed'); };
+      let nativeError;
+      try {
+        await nsi.getAllLocalModules('COMMENTARY');
+      } catch (error) {
+        nativeError = error.message;
+      }
+      return { modules, synchronous, ids, warnings, nativeModules, nativeSynchronous, nativeIds, nativeError };
+    } finally {
+      console.warn = previousWarn;
+    }
+  });
+  expect(result).to.deep.equal({
+    modules: [], synchronous: [], ids: [],
+    warnings: ['SWORD modules are unavailable without a native backend.'],
+    nativeModules: [{ name: 'nsi_getAllLocalModules', type: 'COMMENTARY' }],
+    nativeSynchronous: [{ name: 'nsi_getAllLocalModulesSync', type: 'DICT' }],
+    nativeIds: [{ name: 'nsi_getAllLocalModuleIds', type: 'BIBLE' }],
+    nativeError: 'SWORD backend failed'
+  });
+});
+
 Then('registry settings preserve unknown panels and serialize changes', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const Registry = require('./app/frontend/components/tool_panel/tool_panel_registry.js');

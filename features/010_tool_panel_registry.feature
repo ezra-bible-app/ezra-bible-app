@@ -37,3 +37,4 @@ Feature: Tool panel registration
   Scenario: Panel startup without a native backend
     Then panel configuration uses defaults when no settings backend is available
     And tag retrieval handles an unavailable database backend
+    And local module retrieval handles an unavailable native backend
