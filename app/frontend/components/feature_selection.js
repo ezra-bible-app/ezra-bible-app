@@ -99,7 +99,7 @@ function createFeatureRow(name, enabled) {
     }
   });
 
-  row.append(label, button);
+  row.append(button, label);
   return row;
 }
 

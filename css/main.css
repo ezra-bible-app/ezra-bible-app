@@ -1452,9 +1452,12 @@ main.content {
 .feature-selection-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 1em;
   padding: 0.25em 0;
+}
+
+.feature-selection-row .feature-flag-toggle {
+  flex-shrink: 0;
 }
 
 #bible-sync-status.bible-sync-status {
