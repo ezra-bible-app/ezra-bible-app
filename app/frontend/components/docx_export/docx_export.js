@@ -90,7 +90,11 @@ class DocxExport {
       if (type === 'TAGGED_VERSES') {
         renderTaggedVersesForExport(currentTab, filePath);
       } else if (type === 'TAGGED_VERSES_WITH_NOTES') {
-        renderTaggedVersesWithNotesForExport(currentTab, filePath);
+        if (document.documentElement.classList.contains('feature-ezraNoteTaking')) {
+          renderTaggedVersesWithNotesForExport(currentTab, filePath);
+        } else {
+          renderTaggedVersesForExport(currentTab, filePath);
+        }
       } else if (type === 'BOOK_NOTES') {
         renderBookNotesForExport(currentTab, isInstantLoadingBook, filePath);
       }
@@ -128,9 +132,17 @@ function renderTaggedVersesWithNotesForExport(currentTab, filePath) {
     null,
     currentTagIdList,
     async (verses, bibleBooks, verseTags, verseNotes) => {
+      if (!document.documentElement.classList.contains('feature-ezraNoteTaking')) {
+        renderTaggedVersesForExport(currentTab, filePath);
+        return;
+      }
       const firstTagId = parseInt(currentTagIdList.split(',')[0]);
       const tagNote = await ipcDb.getTagNote(firstTagId);
 
+      if (!document.documentElement.classList.contains('feature-ezraNoteTaking')) {
+        renderTaggedVersesForExport(currentTab, filePath);
+        return;
+      }
       const notes = {
         introduction: tagNote ? tagNote.introduction : "",
         conclusion: tagNote ? tagNote.conclusion : "",

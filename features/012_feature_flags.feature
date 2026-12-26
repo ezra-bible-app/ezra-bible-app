@@ -31,8 +31,8 @@ Feature: Feature flags
   Scenario: The note files feature toggle makes the panel button available
     Then the note files toggle respects panel availability without opening the panel
 
-  Scenario: Verse and book note-taking can be disabled and restored at runtime
-    Then changing the note-taking feature class hides user notes but preserves tag notes
+  Scenario: Note-taking can be disabled and restored at runtime
+    Then changing the note-taking feature class hides user and tag notes
 
   Scenario: Bundled configuration controls dictionary panel availability at startup
     Then the dictionary panel matches the bundled feature configuration

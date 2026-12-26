@@ -57,7 +57,7 @@ html:not(.feature-ezraTaggingSystem):not(.feature-ezraNoteTaking) .user-data-opt
   display: none !important;
 }
 
-html:not(.feature-ezraNoteTaking) .verse-notes:not(.tag-notes),
+html:not(.feature-ezraNoteTaking) .verse-notes,
 html:not(.feature-ezraNoteTaking) .notes-info,
 html:not(.feature-ezraNoteTaking) #verse-context-menu .edit-note-button,
 html:not(.feature-ezraNoteTaking) #verse-context-menu .delete-note-button,

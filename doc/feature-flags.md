@@ -78,8 +78,8 @@ the options-menu dialog to persist selections.
 
 Disabling tagging hides its panels, selection controls, options, verse tags and
 related actions. It does not delete tags or notes. Existing tagged-verse views
-keep their Bible verses. Tag notes remain part of the tagging system. Verse and
-book notes have a separate feature flag; tag and note preferences for
+keep their Bible verses. Tag notes require both tagging and note taking;
+tag and note preferences for
 indicators, text scaling and typefaces remain independent. Existing shared
 settings are copied to the new settings when the latter are absent.
 
@@ -99,10 +99,11 @@ note-taking is controlled separately by `ezraNoteTaking`.
 
 ## Note taking
 
-Disabling `ezraNoteTaking` hides verse and book notes, their indicators, editing
-and deletion actions, and related display and typeface options. Existing note
-content and settings are preserved. Tag notes remain controlled by
-`ezraTaggingSystem`, and note-file management remains controlled by
+Disabling `ezraNoteTaking` hides verse, book and tag notes, their indicators,
+editing and deletion actions, and related display and typeface options. Open
+note editors save and close. Existing note content and settings are preserved.
+Tagged-verse exports omit notes while note taking is disabled. Tag notes also
+require `ezraTaggingSystem`; note-file management remains controlled by
 `ezraNoteFiles`.
 
 ## Dictionary panel

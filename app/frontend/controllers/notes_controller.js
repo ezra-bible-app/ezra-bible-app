@@ -57,8 +57,7 @@ class NotesController {
     this.currentNoteIsTagNote = false;
     this.clickEventHappened = false;
     this.featureObserver = new MutationObserver(() => {
-      if (this._isNoteTakingEnabled() || !this.currentlyEditedNotes ||
-          this.currentlyEditedNotes.classList.contains('tag-notes')) {
+      if (!this.currentlyEditedNotes || this._isNoteAvailable(this.currentlyEditedNotes)) {
         return;
       }
 
@@ -107,6 +106,12 @@ class NotesController {
 
   _isNoteTakingEnabled() {
     return document.documentElement.classList.contains('feature-ezraNoteTaking');
+  }
+
+  _isNoteAvailable(note) {
+    return this._isNoteTakingEnabled() &&
+      (!note.classList.contains('tag-notes') ||
+        document.documentElement.classList.contains('feature-ezraTaggingSystem'));
   }
 
   initForTab(tabIndex = undefined) {
@@ -238,7 +243,7 @@ class NotesController {
 
   async _handleNotesClick(event, text=null) {
     const clickedNote = event.target.closest('.verse-notes');
-    if (!clickedNote || (!this._isNoteTakingEnabled() && !clickedNote.classList.contains('tag-notes'))) {
+    if (!clickedNote || !this._isNoteAvailable(clickedNote)) {
       return;
     }
 
@@ -275,6 +280,7 @@ class NotesController {
 
     if (referenceId != this.currentReferenceId) {
       await this.restoreCurrentlyEditedNotes();
+      if (!this._isNoteAvailable(verseNotesBox)) return;
       this.currentReferenceId = referenceId;
       this.currentlyEditedNotes = verseNotesBox;
       this.currentlyEditedNotes.classList.remove('verse-notes-empty');
@@ -291,6 +297,7 @@ class NotesController {
   }
 
   _handleFullscreenButtonClick(event=null, verseNotes=null) {
+    if (!this._isNoteTakingEnabled()) return;
     let fullscreenButtonIcon = null;
 
     if (verseNotes == null) {
@@ -300,7 +307,7 @@ class NotesController {
       fullscreenButtonIcon = verseNotes.parentNode.querySelector('.notes-fullscreen-button').querySelector('i');
     }
 
-    if (verseNotes && !this._isNoteTakingEnabled() && !verseNotes.classList.contains('tag-notes')) return;
+    if (verseNotes && !this._isNoteAvailable(verseNotes)) return;
 
     if (verseNotes) {
       let currentNotes = this.currentEditor.getValue();

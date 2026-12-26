@@ -398,7 +398,7 @@ Then('the note files toggle respects panel availability without opening the pane
   expect(result.disabledPanelStillUnavailable).to.equal(true);
 });
 
-Then('changing the note-taking feature class hides user notes but preserves tag notes', async function () {
+Then('changing the note-taking feature class hides user and tag notes', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const root = document.documentElement;
     const noteFeature = 'feature-ezraNoteTaking';
@@ -450,7 +450,7 @@ Then('changing the note-taking feature class hides user notes but preserves tag 
   expect(result.enabled.noteOption).not.to.equal('none');
   expect(result.disabled).to.deep.equal({
     userNote: 'none',
-    tagNote: 'block',
+    tagNote: 'none',
     indicator: 'none',
     editButton: 'none',
     noteOption: 'none'
