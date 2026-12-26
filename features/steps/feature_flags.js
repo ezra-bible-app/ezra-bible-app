@@ -9,6 +9,45 @@ const { After, Then } = require('@wdio/cucumber-framework');
 const { expect } = require('chai');
 const appHelper = require('../helpers/app_helper.js');
 
+async function expectBundledPanelAvailability({
+  featureName,
+  panelId,
+  buttonSelector,
+  alwaysVisibleSelectors = [],
+  checkFeatureDisabled = false
+}) {
+  const result = await appHelper.getWebClient().execute(config => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const button = document.querySelector(config.buttonSelector);
+    return {
+      configured: window.featureFlags[config.featureName],
+      root: document.documentElement.classList.contains(`feature-${config.featureName}`),
+      enabled: registry.isEnabled(config.panelId),
+      buttonVisible: getComputedStyle(button).display !== 'none',
+      alwaysVisible: config.alwaysVisibleSelectors.map(selector =>
+        getComputedStyle(document.querySelector(selector)).display !== 'none'),
+      ...(config.checkFeatureDisabled ? { featureDisabled: button.classList.contains('feature-disabled') } : {})
+    };
+  }, { featureName, panelId, buttonSelector, alwaysVisibleSelectors, checkFeatureDisabled });
+
+  expect(result.root).to.equal(result.configured);
+  expect(result.enabled).to.equal(result.configured);
+  expect(result.buttonVisible).to.equal(result.configured);
+  expect(result.alwaysVisible).to.deep.equal(alwaysVisibleSelectors.map(() => true));
+  if (checkFeatureDisabled) {
+    expect(result.featureDisabled).to.equal(!result.configured);
+  }
+}
+
+function expectPanelFeatureDisabled(disabled, panelId) {
+  expect(disabled.enabled).to.equal(false);
+  expect(disabled.active).not.to.equal(panelId);
+  expect(disabled.buttonHidden).to.equal(true);
+  expect(disabled.panelHidden).to.equal(true);
+  expect(disabled.sameInstance).to.equal(true);
+  expect(disabled.unchangedSettings).to.equal(true);
+}
+
 Then('the BibleSync interface matches the bundled feature configuration', async function () {
   const result = await appHelper.getWebClient().execute(() => ({
     configured: window.featureFlags.ezraBibleSync,
@@ -272,71 +311,38 @@ Then('the tagging interface matches the bundled feature configuration', async fu
 });
 
 Then('the word study interface matches the bundled feature configuration', async function () {
-  const result = await appHelper.getWebClient().execute(() => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-    const button = document.querySelector('#panel-buttons [rel="word-study-panel"]');
-    return {
-      configured: window.featureFlags.ezraWordStudy,
-      root: document.documentElement.classList.contains('feature-ezraWordStudy'),
-      panel: registry.isEnabled('word-study-panel'),
-      button: getComputedStyle(button).display !== 'none',
-      inlineOption: getComputedStyle(document.getElementById('showStrongsInlineOption')).display !== 'none'
-    };
+  await expectBundledPanelAvailability({
+    featureName: 'ezraWordStudy',
+    panelId: 'word-study-panel',
+    buttonSelector: '#panel-buttons [rel="word-study-panel"]',
+    alwaysVisibleSelectors: ['#showStrongsInlineOption']
   });
-  expect(result.root).to.equal(result.configured);
-  expect(result.panel).to.equal(result.configured);
-  expect(result.button).to.equal(result.configured);
-  expect(result.inlineOption).to.equal(true);
 });
 
 Then('the note files interface matches the bundled feature configuration', async function () {
-  const result = await appHelper.getWebClient().execute(() => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-    const button = document.getElementById('note-files-panel-button');
-    return {
-      configured: window.featureFlags.ezraNoteFiles,
-      root: document.documentElement.classList.contains('feature-ezraNoteFiles'),
-      enabled: registry.isEnabled('notes-panel'),
-      featureDisabled: button.classList.contains('feature-disabled'),
-      notesVisible: getComputedStyle(document.getElementById('showNotesOption')).display !== 'none'
-    };
+  await expectBundledPanelAvailability({
+    featureName: 'ezraNoteFiles',
+    panelId: 'notes-panel',
+    buttonSelector: '#note-files-panel-button',
+    alwaysVisibleSelectors: ['#showNotesOption'],
+    checkFeatureDisabled: true
   });
-  expect(result.root).to.equal(result.configured);
-  expect(result.enabled).to.equal(result.configured);
-  expect(result.featureDisabled).to.equal(!result.configured);
-  expect(result.notesVisible).to.equal(true);
 });
 
 Then('the dictionary panel matches the bundled feature configuration', async function () {
-  const result = await appHelper.getWebClient().execute(() => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-    const button = document.querySelector('#panel-buttons [rel="dictionary-panel"]');
-    return {
-      configured: window.featureFlags.ezraDictionaryPanel,
-      root: document.documentElement.classList.contains('feature-ezraDictionaryPanel'),
-      enabled: registry.isEnabled('dictionary-panel'),
-      buttonVisible: getComputedStyle(button).display !== 'none'
-    };
+  await expectBundledPanelAvailability({
+    featureName: 'ezraDictionaryPanel',
+    panelId: 'dictionary-panel',
+    buttonSelector: '#panel-buttons [rel="dictionary-panel"]'
   });
-  expect(result.root).to.equal(result.configured);
-  expect(result.enabled).to.equal(result.configured);
-  expect(result.buttonVisible).to.equal(result.configured);
 });
 
 Then('the compare translations panel matches the bundled feature configuration', async function () {
-  const result = await appHelper.getWebClient().execute(() => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-    const button = document.querySelector('#panel-buttons [rel="compare-panel"]');
-    return {
-      configured: window.featureFlags.ezraCompareTranslationPanel,
-      root: document.documentElement.classList.contains('feature-ezraCompareTranslationPanel'),
-      enabled: registry.isEnabled('compare-panel'),
-      buttonVisible: getComputedStyle(button).display !== 'none'
-    };
+  await expectBundledPanelAvailability({
+    featureName: 'ezraCompareTranslationPanel',
+    panelId: 'compare-panel',
+    buttonSelector: '#panel-buttons [rel="compare-panel"]'
   });
-  expect(result.root).to.equal(result.configured);
-  expect(result.enabled).to.equal(result.configured);
-  expect(result.buttonVisible).to.equal(result.configured);
 });
 
 Then('changing the compare translations feature class preserves panel settings', async function () {
@@ -393,31 +399,18 @@ Then('changing the compare translations feature class preserves panel settings',
       if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
     }
   });
-  expect(result.disabled.enabled).to.equal(false);
-  expect(result.disabled.active).not.to.equal('compare-panel');
-  expect(result.disabled.buttonHidden).to.equal(true);
-  expect(result.disabled.panelHidden).to.equal(true);
-  expect(result.disabled.sameInstance).to.equal(true);
-  expect(result.disabled.unchangedSettings).to.equal(true);
+  expectPanelFeatureDisabled(result.disabled, 'compare-panel');
   expect(result.disabled.notifications).to.equal(1);
   expect(result.restored).to.equal(true);
   expect(result.persistentlyDisabled).to.equal(true);
 });
 
 Then('the commentary panel matches the bundled feature configuration', async function () {
-  const result = await appHelper.getWebClient().execute(() => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-    const button = document.querySelector('#panel-buttons [rel="commentary-panel"]');
-    return {
-      configured: window.featureFlags.ezraCommentaryPanel,
-      root: document.documentElement.classList.contains('feature-ezraCommentaryPanel'),
-      enabled: registry.isEnabled('commentary-panel'),
-      buttonVisible: getComputedStyle(button).display !== 'none'
-    };
+  await expectBundledPanelAvailability({
+    featureName: 'ezraCommentaryPanel',
+    panelId: 'commentary-panel',
+    buttonSelector: '#panel-buttons [rel="commentary-panel"]'
   });
-  expect(result.root).to.equal(result.configured);
-  expect(result.enabled).to.equal(result.configured);
-  expect(result.buttonVisible).to.equal(result.configured);
 });
 
 Then('changing the commentary panel feature class closes its settings and blocks commentary links', async function () {
@@ -485,13 +478,8 @@ Then('changing the commentary panel feature class closes its settings and blocks
       if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
     }
   });
-  expect(result.disabled.enabled).to.equal(false);
-  expect(result.disabled.active).not.to.equal('commentary-panel');
-  expect(result.disabled.buttonHidden).to.equal(true);
-  expect(result.disabled.panelHidden).to.equal(true);
+  expectPanelFeatureDisabled(result.disabled, 'commentary-panel');
   expect(result.disabled.dialogClosed).to.equal(true);
-  expect(result.disabled.sameInstance).to.equal(true);
-  expect(result.disabled.unchangedSettings).to.equal(true);
   expect(result.disabled.notifications).to.equal(1);
   expect(result.disabled.opened).to.equal(0);
   expect(result.pendingDialogClosed).to.equal(true);
@@ -548,12 +536,7 @@ Then('changing the dictionary panel feature class preserves settings and blocks 
       if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
     }
   });
-  expect(result.disabled.enabled).to.equal(false);
-  expect(result.disabled.active).not.to.equal('dictionary-panel');
-  expect(result.disabled.buttonHidden).to.equal(true);
-  expect(result.disabled.panelHidden).to.equal(true);
-  expect(result.disabled.sameInstance).to.equal(true);
-  expect(result.disabled.unchangedSettings).to.equal(true);
+  expectPanelFeatureDisabled(result.disabled, 'dictionary-panel');
   expect(result.disabled.notifications).to.equal(1);
   expect(result.disabled.opened).to.equal(0);
   expect(result.restored).to.equal(true);
@@ -618,15 +601,10 @@ Then('changing the note files feature class preserves settings and closes open d
       if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
     }
   });
-  expect(result.disabled.enabled).to.equal(false);
-  expect(result.disabled.active).not.to.equal('notes-panel');
-  expect(result.disabled.buttonHidden).to.equal(true);
-  expect(result.disabled.panelHidden).to.equal(true);
+  expectPanelFeatureDisabled(result.disabled, 'notes-panel');
   expect(result.disabled.dialogClosed).to.equal(true);
   expect(result.disabled.notesVisible).to.equal(true);
-  expect(result.disabled.sameInstance).to.equal(true);
   expect(result.disabled.sameNoteFile).to.equal(true);
-  expect(result.disabled.unchangedSettings).to.equal(true);
   expect(result.otherDialogsClosed).to.deep.equal([true, true]);
   expect(result.restored).to.equal(true);
 });
@@ -688,14 +666,9 @@ Then('changing the word study feature class updates availability and cancels pen
       await settle();
     }
   });
-  expect(result.disabled.enabled).to.equal(false);
-  expect(result.disabled.active).not.to.equal('word-study-panel');
-  expect(result.disabled.buttonHidden).to.equal(true);
-  expect(result.disabled.panelHidden).to.equal(true);
+  expectPanelFeatureDisabled(result.disabled, 'word-study-panel');
   expect(result.disabled.popupHidden).to.equal(true);
   expect(result.disabled.inlineOptionVisible).to.equal(true);
-  expect(result.disabled.sameInstance).to.equal(true);
-  expect(result.disabled.unchangedSettings).to.equal(true);
   expect(result.disabled.updates).to.equal(0);
   expect(result.restored).to.equal(true);
 });
