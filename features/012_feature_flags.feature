@@ -28,6 +28,9 @@ Feature: Feature flags
   Scenario: Note files can be disabled and restored at runtime
     Then changing the note files feature class preserves settings and closes open dialogs
 
+  Scenario: Verse and book note-taking can be disabled and restored at runtime
+    Then changing the note-taking feature class hides user notes but preserves tag notes
+
   Scenario: Bundled configuration controls dictionary panel availability at startup
     Then the dictionary panel matches the bundled feature configuration
 

@@ -74,6 +74,7 @@ class Startup {
         typeof flags.ezraCompareTranslationPanel !== 'boolean' ||
         typeof flags.ezraBibleSync !== 'boolean' ||
         typeof flags.ezraCloudSync !== 'boolean' ||
+        typeof flags.ezraNoteTaking !== 'boolean' ||
         Object.entries(flags).some(([name, value]) => !/^[a-z][a-zA-Z0-9-]*$/.test(name) || typeof value !== 'boolean')) {
       const message = 'Invalid or missing feature configuration: feature_flags.js';
       console.error(message);

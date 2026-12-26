@@ -329,6 +329,65 @@ Then('the note files interface matches the bundled feature configuration', async
   });
 });
 
+Then('changing the note-taking feature class hides user notes but preserves tag notes', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const root = document.documentElement;
+    const noteFeature = 'feature-ezraNoteTaking';
+    const taggingFeature = 'feature-ezraTaggingSystem';
+    const originalNoteFeature = root.classList.contains(noteFeature);
+    const originalTaggingFeature = root.classList.contains(taggingFeature);
+    const userNote = document.createElement('div');
+    userNote.className = 'verse-notes visible';
+    const tagNote = document.createElement('div');
+    tagNote.className = 'verse-notes tag-notes visible';
+    const indicator = document.createElement('span');
+    indicator.className = 'notes-info visible';
+    const sandbox = document.createElement('div');
+    sandbox.append(userNote, tagNote, indicator);
+    document.body.appendChild(sandbox);
+
+    const display = element => getComputedStyle(element).display;
+    try {
+      root.classList.add(taggingFeature, noteFeature);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const enabled = {
+        userNote: display(userNote),
+        tagNote: display(tagNote),
+        indicator: display(indicator),
+        editButton: display(document.querySelector('#verse-context-menu .edit-note-button')),
+        noteOption: display(document.getElementById('showNotesOption'))
+      };
+
+      root.classList.remove(noteFeature);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const disabled = {
+        userNote: display(userNote),
+        tagNote: display(tagNote),
+        indicator: display(indicator),
+        editButton: display(document.querySelector('#verse-context-menu .edit-note-button')),
+        noteOption: display(document.getElementById('showNotesOption'))
+      };
+      return { enabled, disabled };
+    } finally {
+      root.classList.toggle(noteFeature, originalNoteFeature);
+      root.classList.toggle(taggingFeature, originalTaggingFeature);
+      sandbox.remove();
+    }
+  });
+
+  expect(result.enabled.userNote).to.equal('block');
+  expect(result.enabled.tagNote).to.equal('block');
+  expect(result.enabled.editButton).not.to.equal('none');
+  expect(result.enabled.noteOption).not.to.equal('none');
+  expect(result.disabled).to.deep.equal({
+    userNote: 'none',
+    tagNote: 'block',
+    indicator: 'none',
+    editButton: 'none',
+    noteOption: 'none'
+  });
+});
+
 Then('the dictionary panel matches the bundled feature configuration', async function () {
   await expectBundledPanelAvailability({
     featureName: 'ezraDictionaryPanel',

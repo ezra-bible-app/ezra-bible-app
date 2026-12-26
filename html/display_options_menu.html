@@ -40,20 +40,21 @@
 </div>
 
 <div class="options-group">
-  <div class="options-header">
+  <div class="options-header user-data-options-header">
     <span class="tagging-enabled-label" i18n="bible-browser.tags-and-notes-options"></span>
+    <span class="tagging-only-label" i18n="bible-browser.tags-options"></span>
     <span class="tagging-disabled-label" i18n="bible-browser.notes-options"></span>
   </div>
 
   <config-option id="showTagsOption" settingsKey="showTags" label="bible-browser.show-tags" checkedByDefault="true"></config-option>
   <config-option id="useTagsColumnOption" settingsKey="useTagsColumn" label="bible-browser.use-tags-column" checkedByDefault="false"></config-option>
   <config-option id="useTagGroupFilterOption" settingsKey="useTagGroupFilter" label="bible-browser.use-tag-group-filter" checkedByDefault="false"></config-option>
-  <config-option id="showNotesOption" settingsKey="showNotes" label="bible-browser.show-notes" checkedByDefault="false"></config-option>
-  <config-option id="useNotesColumnOption" settingsKey="useNotesColumn" label="bible-browser.use-notes-column" checkedByDefault="true"></config-option>
-  <config-option id="hideEmptyNotesOption" settingsKey="hideEmptyNotes" label="bible-browser.hide-empty-verse-notes" checkedByDefault="false"></config-option>
-  <config-option id="fixNotesHeightOption" settingsKey="fixNotesHeight" label="bible-browser.limit-notes-display-size" checkedByDefault="false"></config-option>
+  <config-option id="showNotesOption" class="note-taking-option" settingsKey="showNotes" label="bible-browser.show-notes" checkedByDefault="false"></config-option>
+  <config-option id="useNotesColumnOption" class="note-taking-option" settingsKey="useNotesColumn" label="bible-browser.use-notes-column" checkedByDefault="true"></config-option>
+  <config-option id="hideEmptyNotesOption" class="note-taking-option" settingsKey="hideEmptyNotes" label="bible-browser.hide-empty-verse-notes" checkedByDefault="false"></config-option>
+  <config-option id="fixNotesHeightOption" class="note-taking-option" settingsKey="fixNotesHeight" label="bible-browser.limit-notes-display-size" checkedByDefault="false"></config-option>
   <config-option id="adjustTagsTextSizeOption" class="tagging-option" settingsKey="adjustTagsTextSize" label="bible-browser.adjust-font-size-tags" checkedByDefault="true"></config-option>
-  <config-option id="adjustNotesTextSizeOption" settingsKey="adjustNotesTextSize" label="bible-browser.adjust-font-size-notes" checkedByDefault="true"></config-option>
+  <config-option id="adjustNotesTextSizeOption" class="note-taking-option" settingsKey="adjustNotesTextSize" label="bible-browser.adjust-font-size-notes" checkedByDefault="true"></config-option>
 </div>
 
 <div class="options-group" style="clear: both;">
@@ -119,5 +120,5 @@
   <config-option id="showTabSearchOption" settingsKey="showTabSearch" label="bible-browser.show-tab-search" checkedByDefault="false"></config-option>
   <config-option id="showBookMenuInEmptyTabsOption" settingsKey="showBookMenuInEmptyTabs" label="bible-browser.show-book-menu-in-empty-tabs" checkedByDefault="false"></config-option>
   <config-option id="showTagIndicatorOption" class="tagging-option" settingsKey="showTagIndicators" label="bible-browser.show-tag-indicators" checkedByDefault="false"></config-option>
-  <config-option id="showNoteIndicatorOption" settingsKey="showNoteIndicators" label="bible-browser.show-note-indicators" checkedByDefault="false"></config-option>
+  <config-option id="showNoteIndicatorOption" class="note-taking-option" settingsKey="showNoteIndicators" label="bible-browser.show-note-indicators" checkedByDefault="false"></config-option>
 </div>

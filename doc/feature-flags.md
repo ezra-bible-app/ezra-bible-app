@@ -12,7 +12,8 @@ window.featureFlags = {
   ezraCommentaryPanel: false,
   ezraCompareTranslationPanel: true,
   ezraBibleSync: true,
-  ezraCloudSync: true
+  ezraCloudSync: true,
+  ezraNoteTaking: true
 };
 ```
 
@@ -77,9 +78,10 @@ the options-menu dialog to persist selections.
 
 Disabling tagging hides its panels, selection controls, options, verse tags and
 related actions. It does not delete tags or notes. Existing tagged-verse views
-keep their Bible verses. Verse and book notes remain available, with separate
-tag and note preferences for indicators, text scaling and typefaces. Existing
-shared settings are copied to the new settings when the latter are absent.
+keep their Bible verses. Tag notes remain part of the tagging system. Verse and
+book notes have a separate feature flag; tag and note preferences for
+indicators, text scaling and typefaces remain independent. Existing shared
+settings are copied to the new settings when the latter are absent.
 
 ## Word study
 
@@ -90,9 +92,18 @@ independently. Re-enabling the flag restores the panel without deleting data.
 ## Note files
 
 Disabling `ezraNoteFiles` hides the note-files management panel without deleting
-note files or changing the active note file. Verse and book notes remain
-available. When enabled, the panel remains subject to its existing
-`enableNoteFilesPanel` setting and other panel availability settings.
+note files or changing the active note file. When enabled, the panel remains
+subject to its existing `enableNoteFilesPanel` setting and other panel
+availability settings. Verse and book note-taking is controlled separately by
+`ezraNoteTaking`.
+
+## Note taking
+
+Disabling `ezraNoteTaking` hides verse and book notes, their indicators, editing
+and deletion actions, and related display and typeface options. Existing note
+content and settings are preserved. Tag notes remain controlled by
+`ezraTaggingSystem`, and note-file management remains controlled by
+`ezraNoteFiles`.
 
 ## Dictionary panel
 

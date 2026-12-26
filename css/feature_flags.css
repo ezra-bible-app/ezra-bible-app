@@ -36,6 +36,31 @@ html:not(.feature-ezraTaggingSystem) .verse-list.verse-list-notes-column .verse-
   width: 45%;
 }
 
+html.feature-ezraTaggingSystem:not(.feature-ezraNoteTaking) .tagging-enabled-label,
+html:not(.feature-ezraNoteTaking) .tagging-disabled-label {
+  display: none !important;
+}
+
+.tagging-only-label {
+  display: none;
+}
+
+html.feature-ezraTaggingSystem:not(.feature-ezraNoteTaking) .tagging-only-label {
+  display: inline !important;
+}
+
+html:not(.feature-ezraTaggingSystem):not(.feature-ezraNoteTaking) .user-data-options-header {
+  display: none !important;
+}
+
+html:not(.feature-ezraNoteTaking) .verse-notes:not(.tag-notes),
+html:not(.feature-ezraNoteTaking) .notes-info,
+html:not(.feature-ezraNoteTaking) #verse-context-menu .edit-note-button,
+html:not(.feature-ezraNoteTaking) #verse-context-menu .delete-note-button,
+html:not(.feature-ezraNoteTaking) .note-taking-option {
+  display: none !important;
+}
+
 html:not(.feature-ezraWordStudy) #word-study-panel,
 html:not(.feature-ezraWordStudy) #strongs-box {
   display: none !important;

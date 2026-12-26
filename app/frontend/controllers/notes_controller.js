@@ -56,6 +56,20 @@ class NotesController {
     this.currentlyEditedNotes = null;
     this.currentNoteIsTagNote = false;
     this.clickEventHappened = false;
+    this.featureObserver = new MutationObserver(() => {
+      if (this._isNoteTakingEnabled() || !this.currentlyEditedNotes ||
+          this.currentlyEditedNotes.classList.contains('tag-notes')) {
+        return;
+      }
+
+      this.restoreCurrentlyEditedNotes().catch(error => {
+        console.error('Could not close the note editor after disabling note taking:', error);
+      });
+    });
+    this.featureObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
     this._reset();
 
     eventController.subscribe('on-bible-text-loaded', (context) => {
@@ -89,6 +103,10 @@ class NotesController {
           console.error('Unknown theme ' + theme);
       }
     });
+  }
+
+  _isNoteTakingEnabled() {
+    return document.documentElement.classList.contains('feature-ezraNoteTaking');
   }
 
   initForTab(tabIndex = undefined) {
@@ -219,6 +237,11 @@ class NotesController {
   }
 
   async _handleNotesClick(event, text=null) {
+    const clickedNote = event.target.closest('.verse-notes');
+    if (!clickedNote || (!this._isNoteTakingEnabled() && !clickedNote.classList.contains('tag-notes'))) {
+      return;
+    }
+
     this.clickEventHappened = true;
     setTimeout(() => {
       this.clickEventHappened = false;
@@ -261,6 +284,7 @@ class NotesController {
   }
 
   _handleNotesIndicatorClick(e, verseNotes) {
+    if (!this._isNoteTakingEnabled()) return;
     e.stopPropagation();
     e.target.closest('.notes-info').classList.toggle('active');
     this._showAndClickVerseNotes(verseNotes);
@@ -275,6 +299,8 @@ class NotesController {
     } else {
       fullscreenButtonIcon = verseNotes.parentNode.querySelector('.notes-fullscreen-button').querySelector('i');
     }
+
+    if (verseNotes && !this._isNoteTakingEnabled() && !verseNotes.classList.contains('tag-notes')) return;
 
     if (verseNotes) {
       let currentNotes = this.currentEditor.getValue();
@@ -303,6 +329,7 @@ class NotesController {
   }
 
   editVerseNotesForCurrentlySelectedVerse() {
+    if (!this._isNoteTakingEnabled()) return;
     const selectedVerseBoxes = app_controller.verse_selection.getSelectedVerseBoxes();
     const firstVerseBox = selectedVerseBoxes[0];
 
@@ -313,6 +340,7 @@ class NotesController {
   }
 
   deleteVerseNotesForCurrentlySelectedVerse() {
+    if (!this._isNoteTakingEnabled()) return;
     const selectedVerseBoxes = app_controller.verse_selection.getSelectedVerseBoxes();
     const firstVerseBox = selectedVerseBoxes[0];
 
