@@ -347,56 +347,31 @@ Then('the compare translations panel matches the bundled feature configuration',
 
 Then('changing the compare translations feature class preserves panel settings', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-    const root = document.documentElement;
-    const buttons = document.getElementById('panel-buttons');
-    const panel = registry.getInstance('compare-panel');
-    const previousClass = root.classList.contains('feature-ezraCompareTranslationPanel');
-    const previousActive = buttons.activePanel;
-    const previousSettings = Array.from(registry.disabledPanels);
+    const panelFeature = require('./features/helpers/renderer_panel_feature_helper.js')
+      .createPanelFeatureTest('compare-panel', 'feature-ezraCompareTranslationPanel');
+    const { registry } = panelFeature;
     const previousRegistrySettings = registry.settings;
     const previousNotify = registry.notifyDisabled;
-    const settle = async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
-      await registry.transition;
-    };
     let notifications = 0;
     try {
-      root.classList.add('feature-ezraCompareTranslationPanel');
-      await settle();
-      await buttons._updatePanels('compare-panel', false);
+      await panelFeature.setFeatureEnabled(true, true);
       registry.notifyDisabled = () => { notifications++; };
-      root.classList.remove('feature-ezraCompareTranslationPanel');
-      await settle();
-      await buttons._updatePanels('compare-panel', false);
-      const disabled = {
-        enabled: registry.isEnabled('compare-panel'),
-        active: buttons.activePanel,
-        buttonHidden: getComputedStyle(buttons.querySelector('[rel="compare-panel"]')).display === 'none',
-        panelHidden: getComputedStyle(document.getElementById('compare-panel')).display === 'none',
-        sameInstance: registry.getInstance('compare-panel') === panel,
-        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
-        notifications
-      };
-      root.classList.add('feature-ezraCompareTranslationPanel');
-      await settle();
+      await panelFeature.setFeatureEnabled(false, true);
+      const disabled = panelFeature.getDisabledState({ notifications });
+      await panelFeature.setFeatureEnabled(true);
       const restored = registry.isEnabled('compare-panel');
       registry.settings = { set: async () => {} };
       await registry.setEnabled('compare-panel', false);
-      root.classList.remove('feature-ezraCompareTranslationPanel');
-      await settle();
-      root.classList.add('feature-ezraCompareTranslationPanel');
-      await settle();
+      await panelFeature.setFeatureEnabled(false);
+      await panelFeature.setFeatureEnabled(true);
       return { disabled, restored, persistentlyDisabled: !registry.isEnabled('compare-panel') };
     } finally {
       if (registry.settings !== previousRegistrySettings) {
-        await registry.setEnabled('compare-panel', !previousSettings.includes('compare-panel'));
+        await registry.setEnabled('compare-panel', !panelFeature.disabledPanels.includes('compare-panel'));
       }
       registry.settings = previousRegistrySettings;
       registry.notifyDisabled = previousNotify;
-      root.classList.toggle('feature-ezraCompareTranslationPanel', previousClass);
-      await settle();
-      if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
+      await panelFeature.restore();
     }
   });
   expectPanelFeatureDisabled(result.disabled, 'compare-panel');
@@ -415,57 +390,37 @@ Then('the commentary panel matches the bundled feature configuration', async fun
 
 Then('changing the commentary panel feature class closes its settings and blocks commentary links', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panelFeature = require('./features/helpers/renderer_panel_feature_helper.js')
+      .createPanelFeatureTest('commentary-panel', 'feature-ezraCommentaryPanel');
+    const { registry, panel } = panelFeature;
     const helper = require('./app/frontend/helpers/sword_url_helper.js');
-    const root = document.documentElement;
-    const buttons = document.getElementById('panel-buttons');
-    const panel = registry.getInstance('commentary-panel');
-    const previousClass = root.classList.contains('feature-ezraCommentaryPanel');
-    const previousActive = buttons.activePanel;
-    const previousSettings = Array.from(registry.disabledPanels);
     const oldNotify = registry.notifyDisabled;
     const oldModule = ipcNsi.getLocalModule;
     const oldAllModules = ipcNsi.getAllLocalModules;
     const oldOpen = panel.openModuleEntry;
     let notifications = 0;
     let opened = 0;
-    const settle = async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
-      await registry.transition;
-    };
     try {
-      root.classList.add('feature-ezraCommentaryPanel');
-      await settle();
-      await buttons._updatePanels('commentary-panel', false);
+      await panelFeature.setFeatureEnabled(true, true);
       $('#commentary-settings-dialog').dialog('open');
       registry.notifyDisabled = () => { notifications++; };
       ipcNsi.getLocalModule = async () => ({ name: 'Test', type: 'Commentaries' });
       panel.openModuleEntry = async () => { opened++; };
-      root.classList.remove('feature-ezraCommentaryPanel');
-      await settle();
+      await panelFeature.setFeatureEnabled(false);
       await helper.handleSwordUrl('sword://Test/entry');
-      const disabled = {
-        enabled: registry.isEnabled('commentary-panel'),
-        active: buttons.activePanel,
-        buttonHidden: getComputedStyle(buttons.querySelector('[rel="commentary-panel"]')).display === 'none',
-        panelHidden: getComputedStyle(document.getElementById('commentary-panel')).display === 'none',
+      const disabled = panelFeature.getDisabledState({
         dialogClosed: !$('#commentary-settings-dialog').dialog('isOpen'),
-        sameInstance: registry.getInstance('commentary-panel') === panel,
-        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
         notifications, opened
-      };
-      root.classList.add('feature-ezraCommentaryPanel');
-      await settle();
+      });
+      await panelFeature.setFeatureEnabled(true);
       let resolveModules;
       ipcNsi.getAllLocalModules = () => new Promise(resolve => { resolveModules = resolve; });
       const pendingDialog = panel.showCommentarySettingsDialog();
-      root.classList.remove('feature-ezraCommentaryPanel');
-      await settle();
+      await panelFeature.setFeatureEnabled(false);
       resolveModules([]);
       await pendingDialog;
       const pendingDialogClosed = !$('#commentary-settings-dialog').dialog('isOpen');
-      root.classList.add('feature-ezraCommentaryPanel');
-      await settle();
+      await panelFeature.setFeatureEnabled(true);
       return { disabled, pendingDialogClosed, restored: registry.isEnabled('commentary-panel') };
     } finally {
       $('#commentary-settings-dialog').dialog('close');
@@ -473,9 +428,7 @@ Then('changing the commentary panel feature class closes its settings and blocks
       ipcNsi.getLocalModule = oldModule;
       ipcNsi.getAllLocalModules = oldAllModules;
       panel.openModuleEntry = oldOpen;
-      root.classList.toggle('feature-ezraCommentaryPanel', previousClass);
-      await settle();
-      if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
+      await panelFeature.restore();
     }
   });
   expectPanelFeatureDisabled(result.disabled, 'commentary-panel');
@@ -488,52 +441,32 @@ Then('changing the commentary panel feature class closes its settings and blocks
 
 Then('changing the dictionary panel feature class preserves settings and blocks dictionary links', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panelFeature = require('./features/helpers/renderer_panel_feature_helper.js')
+      .createPanelFeatureTest('dictionary-panel', 'feature-ezraDictionaryPanel');
+    const { registry, panel } = panelFeature;
     const helper = require('./app/frontend/helpers/sword_url_helper.js');
-    const root = document.documentElement;
-    const buttons = document.getElementById('panel-buttons');
-    const panel = registry.getInstance('dictionary-panel');
-    const previousClass = root.classList.contains('feature-ezraDictionaryPanel');
-    const previousActive = buttons.activePanel;
-    const previousSettings = Array.from(registry.disabledPanels);
     const oldNotify = registry.notifyDisabled;
     const oldModule = ipcNsi.getLocalModule;
     const oldOpen = panel.openModuleEntry;
     let notifications = 0;
     let opened = 0;
-    const settle = async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
-      await registry.transition;
-    };
     try {
-      root.classList.add('feature-ezraDictionaryPanel');
-      await settle();
-      await buttons._updatePanels('dictionary-panel', false);
+      await panelFeature.setFeatureEnabled(true, true);
       registry.notifyDisabled = () => { notifications++; };
       ipcNsi.getLocalModule = async () => ({ name: 'Test', type: 'DICTIONARY' });
       panel.openModuleEntry = async () => { opened++; };
-      root.classList.remove('feature-ezraDictionaryPanel');
-      await settle();
+      await panelFeature.setFeatureEnabled(false);
       await helper.handleSwordUrl('sword://Test/entry');
-      const disabled = {
-        enabled: registry.isEnabled('dictionary-panel'),
-        active: buttons.activePanel,
-        buttonHidden: getComputedStyle(buttons.querySelector('[rel="dictionary-panel"]')).display === 'none',
-        panelHidden: getComputedStyle(document.getElementById('dictionary-panel')).display === 'none',
-        sameInstance: registry.getInstance('dictionary-panel') === panel,
-        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
+      const disabled = panelFeature.getDisabledState({
         notifications, opened
-      };
-      root.classList.add('feature-ezraDictionaryPanel');
-      await settle();
+      });
+      await panelFeature.setFeatureEnabled(true);
       return { disabled, restored: registry.isEnabled('dictionary-panel') };
     } finally {
       registry.notifyDisabled = oldNotify;
       ipcNsi.getLocalModule = oldModule;
       panel.openModuleEntry = oldOpen;
-      root.classList.toggle('feature-ezraDictionaryPanel', previousClass);
-      await settle();
-      if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
+      await panelFeature.restore();
     }
   });
   expectPanelFeatureDisabled(result.disabled, 'dictionary-panel');
@@ -544,61 +477,41 @@ Then('changing the dictionary panel feature class preserves settings and blocks 
 
 Then('changing the note files feature class preserves settings and closes open dialogs', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-    const root = document.documentElement;
-    const buttons = document.getElementById('panel-buttons');
+    const panelFeature = require('./features/helpers/renderer_panel_feature_helper.js')
+      .createPanelFeatureTest('notes-panel', 'feature-ezraNoteFiles');
+    const { registry, panel } = panelFeature;
     const button = document.getElementById('note-files-panel-button');
-    const panel = registry.getInstance('notes-panel');
-    const previousClass = root.classList.contains('feature-ezraNoteFiles');
     const previousHidden = button.classList.contains('hidden');
-    const previousActive = buttons.activePanel;
     const previousActiveNoteFile = panel._activeNoteFileId;
-    const previousSettings = Array.from(registry.disabledPanels);
-    const settle = async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
-      await registry.transition;
-    };
     try {
-      root.classList.add('feature-ezraNoteFiles');
+      await panelFeature.setFeatureEnabled(true);
       button.classList.remove('hidden');
-      await settle();
-      await buttons._updatePanels('notes-panel', false);
+      await panelFeature.setFeatureEnabled(true, true);
       const dialog = panel.showAddNoteFileDialog();
-      root.classList.remove('feature-ezraNoteFiles');
-      await settle();
+      await panelFeature.setFeatureEnabled(false);
       await dialog;
-      const disabled = {
-        enabled: registry.isEnabled('notes-panel'),
-        active: buttons.activePanel,
+      const disabled = panelFeature.getDisabledState({
         buttonHidden: getComputedStyle(button).display === 'none',
-        panelHidden: getComputedStyle(document.getElementById('notes-panel')).display === 'none',
         dialogClosed: !document.getElementById('add-note-file-dialog'),
         notesVisible: getComputedStyle(document.getElementById('showNotesOption')).display !== 'none',
-        sameInstance: registry.getInstance('notes-panel') === panel,
-        sameNoteFile: panel._activeNoteFileId === previousActiveNoteFile,
-        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels))
-      };
+        sameNoteFile: panel._activeNoteFileId === previousActiveNoteFile
+      });
       const otherDialogsClosed = [];
       for (const [open, id] of [
         [() => panel.showEditNoteFileDialog(1, 'Example'), 'edit-note-file-dialog'],
         [() => panel.showDeleteNoteFileConfirmationDialog(1, 'Example'), 'delete-note-file-confirmation-dialog']
       ]) {
-        root.classList.add('feature-ezraNoteFiles');
-        await settle();
+        await panelFeature.setFeatureEnabled(true);
         const pending = open();
-        root.classList.remove('feature-ezraNoteFiles');
-        await settle();
+        await panelFeature.setFeatureEnabled(false);
         await pending;
         otherDialogsClosed.push(!document.getElementById(id));
       }
-      root.classList.add('feature-ezraNoteFiles');
-      await settle();
+      await panelFeature.setFeatureEnabled(true);
       return { disabled, otherDialogsClosed, restored: registry.isEnabled('notes-panel') };
     } finally {
       button.classList.toggle('hidden', previousHidden);
-      root.classList.toggle('feature-ezraNoteFiles', previousClass);
-      await settle();
-      if (previousActive && registry.isEnabled(previousActive)) await buttons._updatePanels(previousActive, false);
+      await panelFeature.restore();
     }
   });
   expectPanelFeatureDisabled(result.disabled, 'notes-panel');
@@ -611,50 +524,33 @@ Then('changing the note files feature class preserves settings and closes open d
 
 Then('changing the word study feature class updates availability and cancels pending word information', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
-    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
-    const root = document.documentElement;
-    const buttons = document.getElementById('panel-buttons');
-    const panel = registry.getInstance('word-study-panel');
+    const panelFeature = require('./features/helpers/renderer_panel_feature_helper.js')
+      .createPanelFeatureTest('word-study-panel', 'feature-ezraWordStudy');
+    const { registry, panel } = panelFeature;
     const handler = panel.wordStudyEventHandler;
-    const previousClass = root.classList.contains('feature-ezraWordStudy');
     const previousGetEntry = handler.getStrongsEntryWithRawKey;
     const previousGetStrongs = handler.getJsStrongs;
     const previousUpdate = panel.update;
     const previousWord = handler._currentWordElement;
-    const previousSettings = Array.from(registry.disabledPanels);
-    const settle = async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
-      await registry.transition;
-    };
     let resolveEntry;
     let updates = 0;
     try {
-      root.classList.add('feature-ezraWordStudy');
-      await settle();
-      await buttons._updatePanels('word-study-panel', false);
+      await panelFeature.setFeatureEnabled(true, true);
       handler.getJsStrongs = () => ({ H1: { lemma: 'test' } });
       handler.getStrongsEntryWithRawKey = () => new Promise(resolve => { resolveEntry = resolve; });
       panel.update = () => { updates++; };
       handler._currentWordElement = $('<w class="strongs-hl">word</w>');
       handler.strongsBox.show();
       const pending = handler.showWordInfo(['H1']);
-      root.classList.remove('feature-ezraWordStudy');
-      await settle();
+      await panelFeature.setFeatureEnabled(false);
       resolveEntry({ key: 'H1', rawKey: 'H1', transcription: 'test' });
       await pending;
-      const disabled = {
-        enabled: registry.isEnabled('word-study-panel'),
-        active: buttons.activePanel,
-        buttonHidden: getComputedStyle(buttons.querySelector('[rel="word-study-panel"]')).display === 'none',
-        panelHidden: getComputedStyle(document.getElementById('word-study-panel')).display === 'none',
+      const disabled = panelFeature.getDisabledState({
         popupHidden: getComputedStyle(document.getElementById('strongs-box')).display === 'none',
         inlineOptionVisible: getComputedStyle(document.getElementById('showStrongsInlineOption')).display !== 'none',
-        sameInstance: registry.getInstance('word-study-panel') === panel,
-        unchangedSettings: JSON.stringify(previousSettings) === JSON.stringify(Array.from(registry.disabledPanels)),
         updates
-      };
-      root.classList.add('feature-ezraWordStudy');
-      await settle();
+      });
+      await panelFeature.setFeatureEnabled(true);
       return { disabled, restored: registry.isEnabled('word-study-panel') };
     } finally {
       handler.getStrongsEntryWithRawKey = previousGetEntry;
@@ -662,8 +558,7 @@ Then('changing the word study feature class updates availability and cancels pen
       panel.update = previousUpdate;
       handler._currentWordElement = previousWord;
       handler.strongsBox.hide();
-      root.classList.toggle('feature-ezraWordStudy', previousClass);
-      await settle();
+      await panelFeature.restore();
     }
   });
   expectPanelFeatureDisabled(result.disabled, 'word-study-panel');
