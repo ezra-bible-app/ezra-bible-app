@@ -1,10 +1,48 @@
-const { html } = require('../../helpers/ezra_helper.js');
+const { html, getPlatform } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 const i18nController = require('../../controllers/i18n_controller.js');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
 const { isDevotional } = require('../../../lib/devotional_modules.js');
 const ReferenceBoxHelper = require('./reference_box_helper.js');
+
+const REFERENCE_SELECTOR = 'reference, scripref, .sword-scripref, ref';
+
+function escapeHtmlAttr(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function buildClipboardHtml(heading, contentElement) {
+  const clone = contentElement.cloneNode(true);
+
+  clone.querySelectorAll(REFERENCE_SELECTOR).forEach(refEl => {
+    const anchor = document.createElement('a');
+    const osisRef = refEl.getAttribute('osisref') || refEl.getAttribute('data-osisref') || refEl.getAttribute('href');
+    if (osisRef) {
+      const href = osisRef.startsWith('sword://') ? osisRef : `sword://${osisRef}`;
+      anchor.setAttribute('href', href);
+    }
+    anchor.className = 'sword-scripref';
+    anchor.append(...Array.from(refEl.childNodes));
+    refEl.replaceWith(anchor);
+  });
+
+  // Normalize any non-anchor elements that carry sword:// links
+  clone.querySelectorAll('[href^="sword://"]:not(a)').forEach(el => {
+    const anchor = document.createElement('a');
+    anchor.setAttribute('href', el.getAttribute('href'));
+    anchor.append(...Array.from(el.childNodes));
+    el.replaceWith(anchor);
+  });
+
+  const headingElement = document.createElement('b');
+  headingElement.textContent = heading;
+  return `${headingElement.outerHTML}<br/><br/>${clone.innerHTML}`;
+}
 
 const template = html`
 <section id="devotional-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons" tabindex="0">
@@ -31,7 +69,10 @@ const template = html`
           <button id="devotional-next" type="button" class="fg-button ui-corner-all ui-state-default" i18n="[title]daily-devotional.next;[aria-label]daily-devotional.next"><i class="fas fa-chevron-right"></i></button>
           <button id="devotional-today" type="button" class="fg-button ui-corner-all ui-state-default" i18n="daily-devotional.today"></button>
         </div>
-        <div id="devotional-date-label" aria-live="polite"></div>
+        <div class="devotional-date-heading">
+          <div id="devotional-date-label" aria-live="polite"></div>
+          <button id="devotional-copy" type="button" class="fg-button copy-devotional-button ui-corner-all ui-state-default" i18n="[title]daily-devotional.copy;[aria-label]daily-devotional.copy" disabled><i class="fas fa-copy copy-icon"></i></button>
+        </div>
       </div>
       <div id="devotional-status" role="status"></div>
       <div id="devotional-content" class="scrollable sword-module devotional-content panel-content reference-box"></div>
@@ -57,6 +98,7 @@ class DevotionalPanel {
     this.dateInput = document.getElementById('devotional-date');
     this.content = document.getElementById('devotional-content');
     this.status = document.getElementById('devotional-status');
+    this.copyButton = document.getElementById('devotional-copy');
     this.referenceBox = new ReferenceBoxHelper(this.panel, document.getElementById('devotional-reference-box'));
     this.date = localDate();
     this.followToday = true;
@@ -82,6 +124,7 @@ class DevotionalPanel {
     document.getElementById('devotional-previous').addEventListener('click', () => this.changeDay(-1));
     document.getElementById('devotional-next').addEventListener('click', () => this.changeDay(1));
     document.getElementById('devotional-today').addEventListener('click', () => this.setDate(localDate()));
+    this.copyButton.addEventListener('click', () => this.copyReading());
     this.dateInput.addEventListener('change', () => {
       const parts = this.dateInput.value.split('-').map(Number);
       if (parts.length === 3 && parts.every(Number.isFinite)) this.setDate(new Date(parts[0], parts[1] - 1, parts[2], 12));
@@ -105,6 +148,7 @@ class DevotionalPanel {
     Promise.resolve().then(action).catch(error => {
       console.error('Daily devotional panel failed:', error);
       this.content.textContent = '';
+      this.copyButton.disabled = true;
       this.status.textContent = i18n.t('daily-devotional.error');
     });
   }
@@ -127,6 +171,7 @@ class DevotionalPanel {
   setDate(date) {
     this.date = localDate(date);
     this.followToday = dateValue(this.date) === dateValue(localDate());
+    this.copyButton.disabled = true;
     this.run(() => this.render());
   }
 
@@ -138,6 +183,7 @@ class DevotionalPanel {
 
   async refresh() {
     const sequence = ++this.sequence;
+    this.copyButton.disabled = true;
     const modules = (await ipcNsi.getAllLocalModules('DICT')).filter(isDevotional);
     modules.sort(swordModuleHelper.sortModules);
     const saved = await ipcSettings.get('selectedDevotional', null);
@@ -160,10 +206,13 @@ class DevotionalPanel {
     this.select.value = modules.some(module => module.name === saved) ? saved : modules[0].name;
     $(this.select).selectmenu({
       width: platformHelper.isMobile() ? 110 : 200,
-      change: () => this.run(async () => {
-        await ipcSettings.set('selectedDevotional', this.select.value);
-        await this.render();
-      }),
+      change: () => {
+        this.copyButton.disabled = true;
+        this.run(async () => {
+          await ipcSettings.set('selectedDevotional', this.select.value);
+          await this.render();
+        });
+      },
       open: () => {
         const button = $('#devotional-module-button');
         const menu = $('#devotional-module-menu');
@@ -176,6 +225,7 @@ class DevotionalPanel {
 
   async render() {
     const sequence = ++this.sequence;
+    this.copyButton.disabled = true;
     this.dateInput.value = dateValue(this.date);
     document.getElementById('devotional-date-label').textContent = this.date.toLocaleDateString(i18nController.getLocale(), {
       weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
@@ -207,7 +257,7 @@ class DevotionalPanel {
     this.content.scrollTop = 0;
     this.content.setAttribute('module', this.select.value);
     this.content.setAttribute('module-context', `${this.select.value} – ${key}`);
-    this.content.querySelectorAll('reference, scripref, .sword-scripref, ref').forEach(reference => {
+    this.content.querySelectorAll(REFERENCE_SELECTOR).forEach(reference => {
       reference.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
@@ -219,6 +269,26 @@ class DevotionalPanel {
       });
     });
     swordUrlHelper.initSwordUrlLinks(this.content, this.referenceBox);
+    this.copyButton.disabled = !this.content.innerText.trim();
+  }
+
+  async copyReading() {
+    if (this.copyButton.disabled) return;
+    const heading = `${this.select.selectedOptions[0].textContent} - ${document.getElementById('devotional-date-label').textContent}`;
+    const text = `${heading}\n\n${this.content.innerText}`;
+    const htmlText = buildClipboardHtml(heading, this.content);
+    try {
+      if (platformHelper.isCordova()) {
+        await new Promise((resolve, reject) => getPlatform().copyToClipboard(text, htmlText, resolve, reject));
+      } else {
+        await getPlatform().copyToClipboard(text, htmlText);
+      }
+      uiHelper.showSuccessMessage(i18n.t('daily-devotional.copy-success'));
+    } catch (error) {
+      console.error('Could not copy daily devotional:', error);
+      // eslint-disable-next-line no-undef
+      iziToast.error({ message: i18n.t('daily-devotional.copy-error'), position: platformHelper.getIziPosition() });
+    }
   }
 }
 

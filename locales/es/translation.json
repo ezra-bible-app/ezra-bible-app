@@ -7,6 +7,9 @@
     "previous": "Previous day",
     "next": "Next day",
     "today": "Today",
+    "copy": "Copy devotional to clipboard",
+    "copy-success": "Devotional copied to clipboard!",
+    "copy-error": "Unable to copy the devotional to the clipboard. See the application log for details.",
     "no-modules": "No daily devotional modules are installed.",
     "no-reading": "No reading is available for this date.",
     "error": "Unable to load the daily devotional. See the application log for details."

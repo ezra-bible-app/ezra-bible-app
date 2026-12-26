@@ -14,6 +14,9 @@ Feature: Daily devotional panel
   Scenario: Devotional titles are shown as bold paragraphs
     Then devotional title markup is formatted as bold paragraphs
 
+  Scenario: Copy the current devotional reading
+    Then the devotional copy button copies the reading and handles unavailable content and errors
+
   Scenario: Devotional text follows the configured content font
     Then the devotional reading uses the same configured font as the dictionary
 

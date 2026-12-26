@@ -155,6 +155,103 @@ Then('devotional title markup is formatted as bold paragraphs', async function (
   expect(result.plainReading).to.equal('Plain reading');
 });
 
+Then('the devotional copy button copies the reading and handles unavailable content and errors', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = registry.getInstance('devotional-panel');
+    const platform = window.electronPlatform;
+    const CordovaPlatform = require('./app/frontend/platform/cordova_platform.js');
+    const original = {
+      local: ipcNsi.getAllLocalModules, entry: ipcNsi.getRawModuleEntry,
+      get: ipcSettings.get, copy: platform.copyToClipboard,
+      success: uiHelper.showSuccessMessage, error: window.iziToast.error,
+      isCordova: platformHelper.isCordova, isElectron: platformHelper.isElectron,
+      isAndroid: platformHelper.isAndroid, cordova: window.cordova,
+      cordovaPlatform: window.cordovaPlatform
+    };
+    const copied = [];
+    const success = [];
+    const errors = [];
+    let resolveReading;
+    try {
+      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading & Reflection', hasDailyDevotion: true }];
+      ipcSettings.get = async () => 'Reading';
+      ipcNsi.getRawModuleEntry = async () => '<title>Heading</title><p>Reading text</p>';
+      platform.copyToClipboard = async (text, html) => { copied.push({ text, html }); };
+      uiHelper.showSuccessMessage = message => success.push(message);
+      window.iziToast.error = options => errors.push(options.message);
+      await panel.refresh();
+      const button = panel.copyButton;
+      const enabled = !button.disabled;
+      const classes = ['fg-button', 'ui-corner-all', 'ui-state-default', 'copy-devotional-button']
+        .every(name => button.classList.contains(name));
+      const label = button.getAttribute('aria-label');
+      button.click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const firstCopy = copied[0];
+      const date = document.getElementById('devotional-date-label').textContent;
+      ipcNsi.getRawModuleEntry = () => new Promise(resolve => { resolveReading = resolve; });
+      const pending = panel.render();
+      const loadingDisabled = button.disabled;
+      await panel.copyReading();
+      resolveReading('');
+      await pending;
+      const missingDisabled = button.disabled;
+      ipcNsi.getRawModuleEntry = async () => '<p>New reading</p>';
+      await panel.render();
+      platform.copyToClipboard = async () => { throw new Error('Clipboard test failure'); };
+      await panel.copyReading();
+      let cordovaText;
+      window.cordova = { plugins: { clipboard: { copy: (text, resolve) => { cordovaText = text; resolve(); } } } };
+      window.cordovaPlatform = new CordovaPlatform();
+      platformHelper.isCordova = () => true;
+      platformHelper.isElectron = () => false;
+      platformHelper.isAndroid = () => true;
+      await panel.copyReading();
+      window.cordova.plugins.clipboard.copy = (text, resolve, reject) => reject(new Error('Cordova clipboard test failure'));
+      await panel.copyReading();
+      platformHelper.isCordova = original.isCordova;
+      platformHelper.isElectron = original.isElectron;
+      platformHelper.isAndroid = original.isAndroid;
+      ipcNsi.getAllLocalModules = async () => [];
+      await panel.refresh();
+      const noModulesDisabled = button.disabled;
+      return {
+        enabled, classes, label, firstCopy, date, loadingDisabled, missingDisabled, noModulesDisabled,
+        copyCount: copied.length, cordovaText, success, errors
+      };
+    } finally {
+      ipcNsi.getAllLocalModules = original.local;
+      ipcNsi.getRawModuleEntry = original.entry;
+      ipcSettings.get = original.get;
+      platform.copyToClipboard = original.copy;
+      uiHelper.showSuccessMessage = original.success;
+      window.iziToast.error = original.error;
+      platformHelper.isCordova = original.isCordova;
+      platformHelper.isElectron = original.isElectron;
+      platformHelper.isAndroid = original.isAndroid;
+      window.cordova = original.cordova;
+      window.cordovaPlatform = original.cordovaPlatform;
+      if (panel.active) await panel.refresh();
+    }
+  });
+  expect(result.enabled).to.equal(true);
+  expect(result.classes).to.equal(true);
+  expect(result.label).not.to.be.empty;
+  expect(result.firstCopy.text).to.contain('Reading & Reflection - ' + result.date);
+  expect(result.firstCopy.text).to.contain('Heading');
+  expect(result.firstCopy.text).to.contain('Reading text');
+  expect(result.firstCopy.html).to.contain('Reading &amp; Reflection');
+  expect(result.firstCopy.html).to.contain('<strong>Heading</strong>');
+  expect(result.loadingDisabled).to.equal(true);
+  expect(result.missingDisabled).to.equal(true);
+  expect(result.noModulesDisabled).to.equal(true);
+  expect(result.copyCount).to.equal(1);
+  expect(result.cordovaText).to.contain('New reading');
+  expect(result.success).to.have.lengthOf(2);
+  expect(result.errors).to.have.lengthOf(2);
+});
+
 Then('the devotional reading uses the same configured font as the dictionary', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const typeface = require('./app/frontend/components/type_face_settings.js');
@@ -622,7 +719,9 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
         const row = document.querySelector('.devotional-module-controls').getBoundingClientRect();
         const controls = document.getElementById('devotional-controls').getBoundingClientRect();
         const dateControls = document.querySelector('.devotional-date-controls').getBoundingClientRect();
+        const dateHeading = document.querySelector('.devotional-date-heading').getBoundingClientRect();
         const dateLabel = document.getElementById('devotional-date-label').getBoundingClientRect();
+        const copyButton = document.getElementById('devotional-copy').getBoundingClientRect();
         const fontSize = parseFloat(getComputedStyle(document.getElementById('devotional-controls')).fontSize);
         const selector = document.getElementById('devotional-module-button').getBoundingClientRect();
         const info = document.getElementById('devotional-info').getBoundingClientRect();
@@ -634,7 +733,10 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
           infoInset: row.right - info.right, verticalOffset: Math.abs(selector.top - info.top),
           topGap: (row.top - controls.top) / fontSize,
           moduleGap: (dateControls.top - row.bottom) / fontSize,
-          dateGap: (dateLabel.top - dateControls.bottom) / fontSize,
+          dateGap: (dateHeading.top - dateControls.bottom) / fontSize,
+          copyGap: copyButton.left - dateLabel.right,
+          copyOverflow: copyButton.right - controls.right,
+          copyVerticalOffset: Math.abs(copyButton.top + copyButton.height / 2 - dateLabel.top - dateLabel.height / 2),
           leftPadding: parseFloat(mainStyle.paddingLeft) / parseFloat(mainStyle.fontSize),
           rightPadding: parseFloat(mainStyle.paddingRight) / parseFloat(mainStyle.fontSize),
           borderWidth: contentStyle.borderTopWidth, borderStyle: contentStyle.borderTopStyle,
@@ -674,6 +776,9 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
     expect(layout.topGap).to.be.closeTo(0.5, 0.02);
     expect(layout.moduleGap).to.be.closeTo(1, 0.02);
     expect(layout.dateGap).to.be.closeTo(1, 0.02);
+    expect(layout.copyGap).to.be.greaterThan(0);
+    expect(layout.copyOverflow).to.be.at.most(1);
+    expect(layout.copyVerticalOffset).to.be.lessThan(5);
     expect(layout.leftPadding).to.be.closeTo(1, 0.02);
     expect(layout.rightPadding).to.be.closeTo(1, 0.02);
     expect(layout.borderWidth).to.equal('1px');

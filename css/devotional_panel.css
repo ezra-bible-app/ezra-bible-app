@@ -70,9 +70,19 @@
   max-width: 100%;
 }
 
+.devotional-date-heading {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 0.5em;
+}
+
 #devotional-date-label {
   font-weight: bold;
-  margin-bottom: 0.5em;
+}
+
+#devotional-copy {
+  box-sizing: content-box;
+  flex: none;
 }
 
 #devotional-content {
