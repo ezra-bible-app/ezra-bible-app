@@ -702,7 +702,7 @@
     "ezraDictionaryPanel": "Dictionary panel",
     "ezraCommentaryPanel": "Commentary panel",
     "ezraCompareTranslationPanel": "Compare translations panel",
-    "ezraBibleSync": "BibleSync",
+    "ezraBibleSync": "BibleSync Co-Navigation",
     "ezraCloudSync": "Cloud sync functionality"
   }
 }
