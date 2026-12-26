@@ -56,4 +56,21 @@ describe('feature selection dialog', () => {
     expect(window.ipcSettings.set).toHaveBeenCalledWith('featureFlags', { ezraNoteFiles: true });
     document.documentElement.classList.remove('feature-ezraNoteFiles');
   });
+
+  it('places BibleSync last while preserving the order of other features', () => {
+    window.featureFlags = {
+      ezraBibleSync: true,
+      ezraNoteFiles: false,
+      ezraCloudSync: true,
+      extraFeature: false
+    };
+    featureSelection.showDialog();
+    const buttons = Array.from(document.querySelectorAll('.feature-flag-toggle'));
+    expect(buttons.map(button => $(button).data('featureFlag'))).toEqual([
+      'ezraNoteFiles', 'ezraCloudSync', 'extraFeature', 'ezraBibleSync'
+    ]);
+    expect(Object.keys(window.featureFlags)).toEqual([
+      'ezraBibleSync', 'ezraNoteFiles', 'ezraCloudSync', 'extraFeature'
+    ]);
+  });
 });

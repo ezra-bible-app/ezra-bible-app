@@ -113,9 +113,13 @@ module.exports.showDialog = function() {
   const $dialogBox = $('#feature-selection-box');
   $dialogBox.find('.feature-selection-intro').text(i18n.t('feature-flags.intro'));
   const list = $dialogBox.find('#feature-selection-list');
-  Object.entries(window.featureFlags).forEach(([name, enabled]) => {
+  const features = Object.entries(window.featureFlags);
+  features.filter(([name]) => name !== 'ezraBibleSync').forEach(([name, enabled]) => {
     list.append(createFeatureRow(name, enabled));
   });
+  if (Object.prototype.hasOwnProperty.call(window.featureFlags, 'ezraBibleSync')) {
+    list.append(createFeatureRow('ezraBibleSync', window.featureFlags.ezraBibleSync));
+  }
 
   activeDialogPromise = new Promise(resolve => {
     const dialogOptions = uiHelper.getDialogOptions(Math.min(350, window.innerWidth - 30), null, true);
