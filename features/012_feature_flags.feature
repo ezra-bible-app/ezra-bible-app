@@ -9,6 +9,10 @@ Feature: Feature flags
   Scenario: Feature configuration is loaded from the application root
     Then feature configuration loads from the application root
 
+  Scenario: Custom repository availability follows its feature flag
+    Then custom repository management follows the feature flag
+    And an open custom repository dialog closes when disabled
+
   Scenario: The empty panel strip releases its layout space
     Then the panel strip follows visible buttons in landscape and portrait
 

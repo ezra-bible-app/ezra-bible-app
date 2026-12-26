@@ -74,6 +74,56 @@ Then('feature configuration loads from the application root', async function () 
   expect(result).to.deep.equal({ rootScript: true, oldScript: false, loaded: true });
 });
 
+Then('custom repository management follows the feature flag', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const root = document.documentElement;
+    const feature = 'feature-ezraCustomRepositories';
+    const button = document.getElementById('show-custom-repos-button');
+    const original = root.classList.contains(feature);
+    const configured = window.featureFlags.ezraCustomRepositories;
+    const initialVisible = getComputedStyle(button).display !== 'none';
+
+    root.classList.remove(feature);
+    const disabledVisible = getComputedStyle(button).display !== 'none';
+    root.classList.add(feature);
+    const enabledVisible = getComputedStyle(button).display !== 'none';
+    root.classList.toggle(feature, original);
+
+    return { configured, original, initialVisible, disabledVisible, enabledVisible };
+  });
+  expect(result.original).to.equal(result.configured);
+  expect(result.initialVisible).to.equal(result.configured);
+  expect(result.disabledVisible).to.equal(false);
+  expect(result.enabledVisible).to.equal(true);
+});
+
+Then('an open custom repository dialog closes when disabled', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const root = document.documentElement;
+    const feature = 'feature-ezraCustomRepositories';
+    const original = root.classList.contains(feature);
+    const originalGetCustomRepositories = ipcNsi.getCustomRepositories;
+    try {
+      ipcNsi.getCustomRepositories = async () => [];
+      root.classList.add(feature);
+      const controller = require('./app/frontend/controllers/custom_repo_controller.js');
+      await controller.showCustomRepoDialog();
+      const opened = document.getElementById('custom-repo-dialog') !== null;
+      root.classList.remove(feature);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const closed = document.getElementById('custom-repo-dialog') === null;
+      return { opened, closed };
+    } finally {
+      root.classList.toggle(feature, original);
+      ipcNsi.getCustomRepositories = originalGetCustomRepositories;
+      const dialog = $('#custom-repo-dialog');
+      if (dialog.hasClass('ui-dialog-content')) dialog.dialog('close');
+    }
+  });
+  expect(result.opened).to.equal(true);
+  expect(result.closed).to.equal(true);
+});
+
 Then('changing the BibleSync feature class stops sessions and preserves settings', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const controller = require('./app/frontend/controllers/bible_sync_controller.js');

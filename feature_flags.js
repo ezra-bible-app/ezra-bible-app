@@ -8,5 +8,6 @@ window.featureFlags = {
   ezraCommentaryPanel: true,
   ezraCompareTranslationPanel: true,
   ezraBibleSync: true,
-  ezraCloudSync: true
+  ezraCloudSync: true,
+  ezraCustomRepositories: true
 };

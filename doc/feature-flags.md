@@ -13,7 +13,8 @@ window.featureFlags = {
   ezraCompareTranslationPanel: true,
   ezraBibleSync: true,
   ezraCloudSync: true,
-  ezraNoteTaking: true
+  ezraNoteTaking: true,
+  ezraCustomRepositories: true
 };
 ```
 
@@ -138,6 +139,13 @@ cloud-sync status information. It also prevents automatic and requested cloud
 database syncs while disabled. Existing provider credentials and sync settings
 are preserved. Re-enabling the flag restores the feature using the saved
 configuration.
+
+## Custom repositories
+
+Disabling `ezraCustomRepositories` hides the custom SWORD repository management
+option and closes its dialog if it is open. Configured repositories and their
+installed modules are preserved. This flag does not control the custom module
+repository path configured separately in Cloud Sync.
 
 Feature flags are not security controls. Most flags only affect interface
 availability; `ezraCloudSync` also gates cloud synchronization in the backend

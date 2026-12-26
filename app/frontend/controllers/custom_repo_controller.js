@@ -27,7 +27,13 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 const platformHelper = new PlatformHelper();
 const { html } = require('../helpers/ezra_helper.js');
 
+function isFeatureEnabled() {
+  return document.documentElement.classList.contains('feature-ezraCustomRepositories');
+}
+
 module.exports.showCustomRepoDialog = async function() {
+  if (!isFeatureEnabled()) return;
+
   const dialogBoxTemplate = html`
   <div id="custom-repo-dialog" style="padding: 1em;">
     <p style="margin: 0 0 0.75em 0; color: #555; line-height: 1.4;">
@@ -85,10 +91,12 @@ module.exports.showCustomRepoDialog = async function() {
   const width = 600;
   const height = 540;
 
+  let featureObserver;
   let dialogOptions = uiHelper.getDialogOptions(width, height, true);
   dialogOptions.title = i18n.t('custom-repositories.dialog-title');
   dialogOptions.dialogClass = 'ezra-dialog custom-repo-dialog';
   dialogOptions.close = () => {
+    if (featureObserver) featureObserver.disconnect();
     $dialogBox.dialog('destroy');
     $dialogBox.remove();
   };
@@ -96,6 +104,12 @@ module.exports.showCustomRepoDialog = async function() {
   dialogOptions.buttons = {};
 
   $dialogBox.dialog(dialogOptions);
+  featureObserver = new MutationObserver(() => {
+    if (!isFeatureEnabled()) {
+      $dialogBox.dialog('close');
+    }
+  });
+  featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   uiHelper.configureButtonStyles(document.getElementById('custom-repo-dialog'));
   uiHelper.fixDialogCloseIconOnCordova('custom-repo-dialog');
   Mousetrap.bind('esc', () => { $dialogBox.dialog('close'); });
@@ -172,7 +186,9 @@ module.exports.showCustomRepoDialog = async function() {
 
   async function refreshRepoList() {
     const repos = await ipcNsi.getCustomRepositories();
+    if (!isFeatureEnabled()) return;
     const listContainer = document.getElementById('custom-repo-list');
+    if (!listContainer) return;
 
     if (!repos || repos.length === 0) {
       listContainer.innerHTML = `<p style="margin: 0; padding: 0.3em 0; color: #666;">${i18n.t('custom-repositories.no-custom-repos')}</p>`;
@@ -228,6 +244,8 @@ module.exports.showCustomRepoDialog = async function() {
       return;
     }
 
+    if (!isFeatureEnabled()) return;
+
     const addButton = document.getElementById('custom-repo-add-button');
     addButton.style.display = 'none';
     const loadingEl = document.getElementById('custom-repo-loading');
@@ -248,6 +266,7 @@ module.exports.showCustomRepoDialog = async function() {
         loadingEl.style.display = 'none';
       }
     }
+    if (!isFeatureEnabled()) return;
 
     if (!result || !result.success) {
       addButton.style.display = '';
@@ -281,6 +300,7 @@ module.exports.showCustomRepoDialog = async function() {
   }
 
   async function removeCustomRepo(name) {
+    if (!isFeatureEnabled()) return;
     await ipcNsi.removeCustomRepository(name);
     await refreshRepoList();
   }

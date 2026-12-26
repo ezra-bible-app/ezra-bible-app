@@ -91,6 +91,10 @@ html:not(.feature-ezraCloudSync) #info-popup-cloud-sync {
   display: none !important;
 }
 
+html:not(.feature-ezraCustomRepositories) .custom-repositories-option {
+  display: none !important;
+}
+
 html:not(.feature-ezraNoteFiles) #notes-panel {
   display: none !important;
 }

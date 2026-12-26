@@ -729,6 +729,7 @@
     "ezraCommentaryPanel": "Commentary panel",
     "ezraCompareTranslationPanel": "Compare translations panel",
     "ezraBibleSync": "BibleSync Co-Navigation",
-    "ezraCloudSync": "Cloud sync functionality"
+    "ezraCloudSync": "Cloud sync functionality",
+    "ezraCustomRepositories": "Custom repositories"
   }
 }
