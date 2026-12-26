@@ -1,7 +1,7 @@
 # Ezra Bible App - Changelog
 All notable changes to Ezra Bible App are documented in this file.
 
-## [1.21.0 - 2026-12-30]
+## [1.21.0 - January 2027]
 
 ### Features
 
