@@ -980,7 +980,7 @@ class TextController {
         selectAllVersesButtonContainer = verseListFrame.find('.reference-verse');
       } else {
         let tagTitleList = currentTab.getTagTitleList();
-        let headerText = `<h2><span i18n="tags.verses-tagged-with">${i18n.t('tags.verses-tagged-with')}</span> <i>${tagTitleList}</i></h2>`;
+        let headerText = `<h2 class="tagging-enabled-label"><span i18n="tags.verses-tagged-with">${i18n.t('tags.verses-tagged-with')}</span> <i>${tagTitleList}</i></h2>`;
         verseListHeader.html(headerText);
         verseListHeader.show();
       }

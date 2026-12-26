@@ -88,16 +88,19 @@ class NoteFilesPanel {
     eventController.subscribe('on-db-refresh', () => {
       this.refreshNoteFiles();
     });
+
+    this.featureObserver = new MutationObserver(() => {
+      if (!document.documentElement.classList.contains('feature-ezraNoteFiles')) {
+        ['add-note-file-dialog', 'edit-note-file-dialog', 'delete-note-file-confirmation-dialog'].forEach(id => {
+          const dialog = $(`#${id}`);
+          if (dialog.hasClass('ui-dialog-content')) dialog.dialog('close');
+        });
+      }
+    });
+    this.featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   async init() {
-    const enableNoteFilesPanel = await ipcSettings.get('enableNoteFilesPanel', false);
-
-    if (enableNoteFilesPanel) {
-      const noteFilesPanelButton = document.getElementById('note-files-panel-button');
-      noteFilesPanelButton.classList.remove('hidden');
-    }
-
     let noteFileId = await app_controller.tab_controller.getCurrentTabNoteFileId();
     await this.loadActiveNoteFile(noteFileId);
     this.refreshNoteFiles();
@@ -435,6 +438,7 @@ class NoteFilesPanel {
 
 NoteFilesPanel.panelDefinition = {
   id: 'notes-panel',
+  featureClass: 'feature-ezraNoteFiles',
   init() {
     return new NoteFilesPanel();
   },
@@ -442,7 +446,6 @@ NoteFilesPanel.panelDefinition = {
   title: 'notes-panel.show-note-files',
   icon: 'fa-solid fa-file-lines',
   buttonId: 'note-files-panel-button',
-  hidden: true,
   stylesheet: 'css/note_files_panel.css',
   stylesheetMedia: 'all',
   markup: template.innerHTML

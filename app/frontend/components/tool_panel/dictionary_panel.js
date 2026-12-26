@@ -732,6 +732,7 @@ class DictionaryPanel {
 
 DictionaryPanel.panelDefinition = {
   id: 'dictionary-panel',
+  featureClass: 'feature-ezraDictionaryPanel',
   init() {
     return new DictionaryPanel();
   },

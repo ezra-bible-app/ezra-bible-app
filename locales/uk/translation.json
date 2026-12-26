@@ -232,6 +232,8 @@
       "content-font-family": "Букворис вмісту",
       "custom-content-font": "Довільний букворис вмісту",
       "content-heading": "Текст Біблії",
+      "tags-heading": "Tags",
+      "notes-heading": "Notes",
       "user-content-heading": "Міти та нотатки",
       "same-as-content": "Однаково з текстом"
     },
@@ -391,6 +393,8 @@
     "module-configuration": "Керування модулями",
     "display": "Параметри відображення",
     "text-options": "Параметри тексту",
+    "notes-options": "Notes options",
+    "tags-options": "Tags options",
     "tags-and-notes-options": "Tags and notes options",
     "bible-browser-layout": "Відобраз переглядача Біблії",
     "show-tag-list": "Перелік міт",
@@ -410,6 +414,8 @@
     "show-book-menu-in-empty-tabs": "Показувати меню книг у порожніх вкладках",
     "open-verse-lists-in-new-tab": "Перелік віршів у новій вкладці",
     "open-in-new-tab": "Відкрити в новій вкладці",
+    "show-tag-indicators": "Show tag indicators",
+    "show-note-indicators": "Show note indicators",
     "show-notes-tags-indicators": "Позначки нотаток та міт",
     "show-tags": "Міти",
     "use-tag-group-filter": "Використати цідило мітових груп",
@@ -428,6 +434,8 @@
     "open-new-tab": "Відкрити нову вкладку",
     "open-verselist-in-new-tab": "Відкрити перелік віршів у новій вкладці",
     "footnote-character": "*",
+    "adjust-font-size-tags": "Adjust tag font size",
+    "adjust-font-size-notes": "Adjust note font size",
     "adjust-font-size-tags-notes": "Зміна розміру тексту нотаток та міт",
     "adjust-font-size-side-panel": "Зміна розміру тексту додаткової панелі",
     "new-note-hint": "Додати нотатку",
@@ -686,5 +694,22 @@
     "resume-error": "BibleSync не вдалося відновити, оскільки база даних застосунку недоступна.",
     "alternate-reference": "Оригінальне посилання недоступне; показано його альтернативне посилання.",
     "invalid-settings": "Введіть ім’я для показу без керівних символів."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Toggle app features",
+    "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging system",
+    "ezraWordStudy": "Word study panel",
+    "ezraNoteFiles": "Note files panel",
+    "ezraNoteTaking": "Note taking",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync Co-Navigation",
+    "ezraCloudSync": "Cloud sync functionality"
   }
 }

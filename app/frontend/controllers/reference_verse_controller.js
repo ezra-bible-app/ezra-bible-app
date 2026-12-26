@@ -115,7 +115,7 @@ module.exports.renderReferenceVerse = async function(verseBox, tabIndex=undefine
   if (textType == 'xrefs') {
     textTypeHeader = `<span i18n="general.module-xrefs">${i18n.t('general.module-xrefs')}</span>`;
   } else if (textType == 'tagged_verses') {
-    textTypeHeader = `<span i18n="tags.verses-tagged-with">${i18n.t('tags.verses-tagged-with')}</span> <i>${currentTab.getTagTitleList()}</i>`;
+    textTypeHeader = `<span class="tagging-enabled-label"><span i18n="tags.verses-tagged-with">${i18n.t('tags.verses-tagged-with')}</span> <i>${currentTab.getTagTitleList()}</i></span>`;
   }
 
   referenceVerseContainer.innerHTML += "<div class='reference-verse-list-header'><h2>" + textTypeHeader + "</h2></div>";

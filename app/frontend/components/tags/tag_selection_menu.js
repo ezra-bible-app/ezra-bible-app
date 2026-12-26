@@ -34,6 +34,22 @@ class TagSelectionMenu {
 
     this.bindUserEvents();
     this.subscribeAppEvents();
+    this.featureObserver = new MutationObserver(() => {
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
+        this.hideTagMenu().catch(error => console.error('Could not close tag selection menu:', error));
+        const dialogClasses = [
+          'new-tag-dialog', 'add-tags-to-group-dialog', 'edit-tag-dialog',
+          'delete-tag-confirmation-dialog', 'remove-tag-assignment-confirmation-dialog',
+          'add-tag-group-dialog', 'rename-tag-group-dialog', 'delete-tag-group-confirmation-dialog'
+        ];
+        dialogClasses.forEach(dialogClass => {
+          document.querySelectorAll(`.ui-dialog.${dialogClass} .ui-dialog-content`).forEach(dialog => {
+            if ($(dialog).dialog('isOpen')) $(dialog).dialog('close');
+          });
+        });
+      }
+    });
+    this.featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   bindUserEvents() {
@@ -185,6 +201,7 @@ class TagSelectionMenu {
   }
 
   async handleTagMenuClick(event) {
+    if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) return;
     var currentVerseListMenu = app_controller.getCurrentVerseListMenu();
     var tagSelectButton = currentVerseListMenu.find('.tag-select-button');
 
@@ -217,9 +234,18 @@ class TagSelectionMenu {
       tagListOverlay.css('display', 'flex');
       tagListOverlay.find('.loader').show();
       menu.show();
+      this.tag_menu_is_opened = true;
 
       await waitUntilIdle();
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
+        await this.hideTagMenu();
+        return;
+      }
       await this.updateTagSelectionMenu();
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
+        await this.hideTagMenu();
+        return;
+      }
 
       tagList.show();
       tagListOverlay.hide();
@@ -233,7 +259,6 @@ class TagSelectionMenu {
         $('#tag-selection-filter-input').select();
       }
 
-      this.tag_menu_is_opened = true;
       event.stopPropagation();
     }
   }

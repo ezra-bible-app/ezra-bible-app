@@ -232,6 +232,8 @@
       "content-font-family": "Familia de font a conținutului",
       "custom-content-font": "Font personalizat pentru conținut",
       "content-heading": "Conținut Biblic",
+      "tags-heading": "Tags",
+      "notes-heading": "Notes",
       "user-content-heading": "Etichete & Notițe",
       "same-as-content": "Cum este și conținutul"
     },
@@ -390,6 +392,8 @@
     "module-configuration": "Configurare modul",
     "display": "Afișare",
     "text-options": "Opțiuni text",
+    "notes-options": "Notes options",
+    "tags-options": "Tags options",
     "tags-and-notes-options": "Opțiuni pentru etichete și notițe",
     "bible-browser-layout": "Aspectul navigatorului biblic",
     "show-tag-list": "Arată lista de etichete",
@@ -409,6 +413,8 @@
     "show-book-menu-in-empty-tabs": "Afișează meniul cărților în filele goale",
     "open-verse-lists-in-new-tab": "Deschide listele de versete într-o filă nouă",
     "open-in-new-tab": "Deschide într-o filă nouă",
+    "show-tag-indicators": "Show tag indicators",
+    "show-note-indicators": "Show note indicators",
     "show-notes-tags-indicators": "Afișează indicatori de note/etichete",
     "show-tags": "Afișează etichete",
     "use-tag-group-filter": "Folosește filtrul pentru grup de etichete",
@@ -427,6 +433,8 @@
     "open-new-tab": "Deschide filă nouă",
     "open-verselist-in-new-tab": "Deschide lista versetelor într-o filă nouă",
     "footnote-character": "n",
+    "adjust-font-size-tags": "Adjust tag font size",
+    "adjust-font-size-notes": "Adjust note font size",
     "adjust-font-size-tags-notes": "Ajustează dimensiunea fontului pentru etichete și note",
     "adjust-font-size-side-panel": "Ajustează mărimea fontului pentru panoul lateral",
     "new-note-hint": "Click pentru a adăuga o notă",
@@ -685,5 +693,22 @@
     "resume-error": "BibleSync nu a putut continua deoarece baza de date a aplicației nu este disponibilă.",
     "alternate-reference": "Referința inițială nu este disponibilă; se afișează referința alternativă.",
     "invalid-settings": "Introduceți un nume afișat fără caractere de control."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Toggle app features",
+    "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging system",
+    "ezraWordStudy": "Word study panel",
+    "ezraNoteFiles": "Note files panel",
+    "ezraNoteTaking": "Note taking",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync Co-Navigation",
+    "ezraCloudSync": "Cloud sync functionality"
   }
 }

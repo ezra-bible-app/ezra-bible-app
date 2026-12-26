@@ -227,6 +227,8 @@
       "custom": "Benutzerdefiniert",
       "content-font-family": "Schriftfamilie für Inhalte",
       "content-heading": "Bibeltext",
+      "tags-heading": "Tags",
+      "notes-heading": "Notes",
       "user-content-heading": "Tags & Notizen",
       "custom-content-font": "Benutzerdefinierte Schriftart für Inhalte",
       "same-as-content": "Gleich wie Inhalt"
@@ -385,6 +387,8 @@
     "module-configuration": "Modulkonfiguration",
     "display": "Darstellung",
     "text-options": "Textoptionen",
+    "notes-options": "Notes options",
+    "tags-options": "Tags options",
     "tags-and-notes-options": "Tag und Notizoptionen",
     "bible-browser-layout": "Bibelbrowser Layout",
     "show-tag-list": "Tagliste zeigen",
@@ -403,6 +407,8 @@
     "show-tab-search": "Zeige Suche für aktuelles Tab",
     "show-book-menu-in-empty-tabs": "Buchauswahl in leeren Tabs anzeigen",
     "open-verse-lists-in-new-tab": "Verslisten in neuem Tab öffnen",
+    "show-tag-indicators": "Show tag indicators",
+    "show-note-indicators": "Show note indicators",
     "show-notes-tags-indicators": "Zeige Notiz/Tag Indikatoren",
     "show-tags": "Zeige Tags",
     "use-tag-group-filter": "Tag Gruppen Filter",
@@ -422,6 +428,8 @@
     "open-verselist-in-new-tab": "Versliste in neuem Tab öffnen",
     "open-in-new-tab": "In neuem Tab öffnen",
     "footnote-character": "n",
+    "adjust-font-size-tags": "Adjust tag font size",
+    "adjust-font-size-notes": "Adjust note font size",
     "adjust-font-size-tags-notes": "Schriftgröße von Tags und Notizen anpassen",
     "adjust-font-size-side-panel": "Schriftgröße der Seitenleiste anpassen",
     "new-note-hint": "Klicken um neue Notiz hinzuzufügen",
@@ -680,5 +688,22 @@
     "resume-error": "BibleSync konnte nicht fortgesetzt werden, da die App-Datenbank nicht verfügbar ist.",
     "alternate-reference": "Die ursprüngliche Referenz ist nicht verfügbar; ihre alternative Referenz wird angezeigt.",
     "invalid-settings": "Geben Sie einen Anzeigenamen ohne Steuerzeichen ein."
+  },
+  "feature-flags": {
+    "menu-button": "Toggle app features",
+    "title": "Toggle app features",
+    "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",
+    "turn-on": "Enable {{feature}}",
+    "turn-off": "Disable {{feature}}",
+    "save-error": "Could not save feature settings: {{error}}",
+    "ezraTaggingSystem": "Tagging system",
+    "ezraWordStudy": "Word study panel",
+    "ezraNoteFiles": "Note files panel",
+    "ezraNoteTaking": "Note taking",
+    "ezraDictionaryPanel": "Dictionary panel",
+    "ezraCommentaryPanel": "Commentary panel",
+    "ezraCompareTranslationPanel": "Compare translations panel",
+    "ezraBibleSync": "BibleSync Co-Navigation",
+    "ezraCloudSync": "Cloud sync functionality"
   }
 }

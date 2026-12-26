@@ -12,6 +12,7 @@ describe('word study fullscreen', () => {
 
   beforeEach(() => {
     window.$ = window.jQuery;
+    document.documentElement.classList.add('feature-ezraWordStudy');
     window.platformHelper = { isMac: () => false, isWin: () => false, isLinux: () => false };
     window.i18n = { t: key => key };
     document.body.innerHTML = `
@@ -28,6 +29,7 @@ describe('word study fullscreen', () => {
   });
 
   afterEach(() => {
+    document.documentElement.classList.remove('feature-ezraWordStudy');
     eventController.unsubscribeAll(/.*/);
     $(document).off('click', '.panel-fullscreen-button');
     $(document).off('keyup');

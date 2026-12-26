@@ -123,6 +123,12 @@ class CommentaryPanel {
     this._verseBoxHelper = new VerseBoxHelper();
     this._referenceBoxHelper = new ReferenceBoxHelper(this.getMainContent(), this.getReferenceBox());
     this.initCommentarySettingsDialog();
+    this.featureObserver = new MutationObserver(() => {
+      if (!document.documentElement.classList.contains('feature-ezraCommentaryPanel')) {
+        $('#commentary-settings-dialog').dialog('close');
+      }
+    });
+    this.featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   setRefreshBlocked(refreshBlocked) {
@@ -171,6 +177,7 @@ class CommentaryPanel {
   }
 
   async showCommentarySettingsDialog() {
+    if (!document.documentElement.classList.contains('feature-ezraCommentaryPanel')) return;
     let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
     
     allCommentaries.sort((a, b) => {
@@ -180,6 +187,7 @@ class CommentaryPanel {
     });
 
     let shownCommentaries = await ipcSettings.get('shownCommentaries', null);
+    if (!document.documentElement.classList.contains('feature-ezraCommentaryPanel')) return;
 
     let commentarySettingsList = document.getElementById('commentary-settings-list');
     commentarySettingsList.innerHTML = '';
@@ -868,6 +876,7 @@ class CommentaryPanel {
 
 CommentaryPanel.panelDefinition = {
   id: 'commentary-panel',
+  featureClass: 'feature-ezraCommentaryPanel',
   init() {
     return new CommentaryPanel();
   },

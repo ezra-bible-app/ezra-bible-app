@@ -910,7 +910,12 @@ class TabController {
     var tabsElement = $('#' + this.tabsElement);
     var tab = $(tabsElement.find('li')[index]);
     var link = $(tab.find('a')[0]);
-    var tabTitle = title;
+    const metaTab = this.getTab(index);
+    const isTaggedView = metaTab && metaTab.getTextType() === 'tagged_verses';
+    const displayTitle = isTaggedView
+      ? `<span class="tagging-enabled-label">${title}</span><span class="tagging-disabled-label" i18n="bible-browser.selection">${i18n.t('bible-browser.selection')}</span>`
+      : title;
+    var tabTitle = displayTitle;
     if (bibleTranslationId !== undefined) {
       tabTitle += ' [' + bibleTranslationId + ']';
     }
@@ -923,7 +928,7 @@ class TabController {
     // Only update the current tab title label if this is the currently selected tab
     if (index === this.getSelectedTabIndex()) {
       var currentTabTitleLabel = tabsElement.find('.current-tab-title-label');
-      currentTabTitleLabel.html(title);
+      currentTabTitleLabel.html(displayTitle);
     }
   }
 
@@ -932,6 +937,8 @@ class TabController {
     var tabsElement = $('#' + this.tabsElement);
     var tab = $(tabsElement.find('li')[index]);
     var link = $(tab.find('a')[0]);
+    var taggedTitle = link.find('.tagging-enabled-label');
+    if (taggedTitle.length) return taggedTitle.html();
     var linkText = link.html().split(" ");
     linkText.pop();
     return linkText.join(" ");

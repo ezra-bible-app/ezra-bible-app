@@ -28,6 +28,7 @@ const moduleUpdateController = require('../../controllers/module_update_controll
 const customRepoController = require('../../controllers/custom_repo_controller.js');
 const typeFaceSettings = require('../type_face_settings.js');
 const bibleSyncController = require('../../controllers/bible_sync_controller.js');
+const featureSelectionDialog = require('../feature_selection.js');
 
 /**
  * The OptionsMenu component handles all event handling related to the options menu.
@@ -93,6 +94,11 @@ class OptionsMenu {
       await bibleSyncController.showDialog();
     });
 
+    $('#select-app-features-button').bind('click', async () => {
+      this.hideDisplayMenu();
+      await featureSelectionDialog.showDialog();
+    });
+
     $('#install-cloud-zip-button').bind('click', async () => {
       this.hideDisplayMenu();
       await cloudZipInstallController.showCloudZipInstallDialog();
@@ -133,14 +139,16 @@ class OptionsMenu {
       await app_controller.book_selection_menu.refreshInlineMenus();
     });
     this._verseListNewTabOption = this.initConfigOption('openVerseListsInNewTabOption', () => {}, openVerseListsInNewTabByDefault);
-    this._userDataIndicatorOption = this.initConfigOption('showUserDataIndicatorOption', () => { this.showOrHideUserDataIndicatorsBasedOnOption(); }, userDataIndicatorDefault);
+    this._tagIndicatorOption = this.initConfigOption('showTagIndicatorOption', () => { this.showOrHideUserDataIndicatorsBasedOnOption(); }, userDataIndicatorDefault);
+    this._noteIndicatorOption = this.initConfigOption('showNoteIndicatorOption', () => { this.showOrHideUserDataIndicatorsBasedOnOption(); }, userDataIndicatorDefault);
     this._tagsOption = this.initConfigOption('showTagsOption', () => { this.showOrHideVerseTagsBasedOnOption(); });
     this._tagGroupFilterOption = this.initConfigOption('useTagGroupFilterOption', () => { this.applyTagGroupFilterBasedOnOption(); });
     this._tagsColumnOption = this.initConfigOption('useTagsColumnOption', () => { this.changeTagsLayoutBasedOnOption(); });
     this._verseNotesOption = this.initConfigOption('showNotesOption', () => { this.showOrHideVerseNotesBasedOnOption(); });
     this._verseNotesFixedHeightOption = this.initConfigOption('fixNotesHeightOption', () => { this.fixNotesHeightBasedOnOption(); });
     this._keepScreenAwakeOption = this.initConfigOption('keepScreenAwakeOption', () => { this.keepScreenAwakeBasedOnOption(); });
-    this._textSizeAdjustTagsNotesOption = this.initConfigOption('adjustTagsNotesTextSizeOption', () => { app_controller.textSizeSettings.updateTagsNotes(this._textSizeAdjustTagsNotesOption.isChecked); }, true);
+    this._textSizeAdjustTagsOption = this.initConfigOption('adjustTagsTextSizeOption', () => { app_controller.textSizeSettings.updateTags(this._textSizeAdjustTagsOption.isChecked); }, true);
+    this._textSizeAdjustNotesOption = this.initConfigOption('adjustNotesTextSizeOption', () => { app_controller.textSizeSettings.updateNotes(this._textSizeAdjustNotesOption.isChecked); }, true);
     this._adjustSidePanelTextSizeOption = this.initConfigOption('adjustSidePanelTextSizeOption', () => { app_controller.textSizeSettings.updateSidePanel(this._adjustSidePanelTextSizeOption.isChecked); });
     this._selectChapterBeforeLoadingOption = this.initConfigOption('selectChapterBeforeLoadingOption', () => {}, selectChapterBeforeLoadingDefault);
     this._bookLoadingModeOption = this.initConfigOption('bookLoadingModeOption', async () => {});
@@ -300,6 +308,7 @@ class OptionsMenu {
   }
 
   async updateCloudZipButtonState() {
+    if (!document.documentElement.classList.contains('feature-ezraCloudSync')) return;
     const button = document.getElementById('install-cloud-zip-button');
     if (button) {
       const isConfigured = await cloudSyncController.isCloudStorageConfigured();
@@ -531,9 +540,13 @@ class OptionsMenu {
     var currentVerseList = verseListController.getCurrentVerseList(tabIndex);
     var currentNavigationPane = app_controller.navigation_pane.getCurrentNavigationPane(tabIndex);
 
-    this.toggleCssClassBasedOnOption([currentReferenceVerse[0], currentVerseList[0], currentNavigationPane[0]],
-                                     this._userDataIndicatorOption,
-                                     'verse-list-without-user-data-indicators');
+    const elements = [currentReferenceVerse[0], currentVerseList[0], currentNavigationPane[0]];
+    this.toggleCssClassBasedOnOption(elements, this._tagIndicatorOption, 'verse-list-without-tag-indicators');
+    this.toggleCssClassBasedOnOption(elements, this._noteIndicatorOption, 'verse-list-without-note-indicators');
+    elements.filter(Boolean).forEach(element => {
+      element.classList.toggle('verse-list-without-user-data-indicators',
+                               !this._tagIndicatorOption.isChecked && !this._noteIndicatorOption.isChecked);
+    });
   }
 
   showOrHideVerseTagsBasedOnOption(tabIndex=undefined) {

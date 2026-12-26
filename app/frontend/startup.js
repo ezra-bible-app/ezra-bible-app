@@ -31,6 +31,7 @@ const eventController = require('./controllers/event_controller.js');
 const cacheController = require('./controllers/cache_controller.js');
 const verseListController = require('./controllers/verse_list_controller.js');
 const syncAndroidStatusBar = require('./helpers/android_status_bar.js');
+const featureSelectionDialog = require('./components/feature_selection.js');
 const { showDialog } = require('./helpers/ezra_helper.js');
 
 // UI Helper
@@ -59,6 +60,68 @@ class Startup {
 
     if (window.sendCrashReports == null) {
       window.sendCrashReports = false;
+    }
+  }
+
+  initFeatureFlags() {
+    const flags = window.featureFlags;
+    if (!flags || typeof flags !== 'object' || Array.isArray(flags) ||
+        typeof flags.ezraTaggingSystem !== 'boolean' ||
+        typeof flags.ezraWordStudy !== 'boolean' ||
+        typeof flags.ezraNoteFiles !== 'boolean' ||
+        typeof flags.ezraDictionaryPanel !== 'boolean' ||
+        typeof flags.ezraCommentaryPanel !== 'boolean' ||
+        typeof flags.ezraCompareTranslationPanel !== 'boolean' ||
+        typeof flags.ezraBibleSync !== 'boolean' ||
+        typeof flags.ezraCloudSync !== 'boolean' ||
+        typeof flags.ezraNoteTaking !== 'boolean' ||
+        Object.entries(flags).some(([name, value]) => !/^[a-z][a-zA-Z0-9-]*$/.test(name) || typeof value !== 'boolean')) {
+      const message = 'Invalid or missing feature configuration: feature_flags.js';
+      console.error(message);
+      document.getElementById('startup-loading-indicator').textContent = message;
+      throw new Error(message);
+    }
+
+    Object.entries(flags).forEach(([name, enabled]) => {
+      document.documentElement.classList.toggle(`feature-${name}`, enabled);
+    });
+  }
+
+  async loadFeatureFlagOverrides() {
+    const overrides = await ipcSettings.get('featureFlags', {});
+    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides) ||
+        Object.entries(overrides).some(([name, enabled]) =>
+          !Object.prototype.hasOwnProperty.call(window.featureFlags, name) || typeof enabled !== 'boolean')) {
+      const message = 'Invalid saved feature flag settings';
+      console.error(message);
+      document.getElementById('startup-loading-indicator').textContent = message;
+      throw new Error(message);
+    }
+
+    window.featureFlagOverrides = { ...overrides };
+    Object.entries(window.featureFlags).forEach(([name, defaultValue]) => {
+      const enabled = Object.prototype.hasOwnProperty.call(overrides, name) ? overrides[name] : defaultValue;
+      featureSelectionDialog.toggleFeatureFlag(name, enabled);
+    });
+    await ipcSettings.set('cloudSyncFeatureEnabled', window.featureFlags.ezraCloudSync);
+  }
+
+  async migrateTagNotePreferences() {
+    const migrations = [
+      ['adjustTagsNotesTextSize', 'adjustTagsTextSize', 'adjustNotesTextSize'],
+      ['showUserDataIndicators', 'showTagIndicators', 'showNoteIndicators'],
+      ['userContentTextFontFamily', 'tagTextFontFamily', 'noteTextFontFamily'],
+      ['userContentTextSystemFont', 'tagTextSystemFont', 'noteTextSystemFont']
+    ];
+    for (const [legacy, ...destinations] of migrations) {
+      if (await ipcSettings.has(legacy)) {
+        const value = await ipcSettings.get(legacy);
+        for (const destination of destinations) {
+          if (!await ipcSettings.has(destination)) {
+            await ipcSettings.set(destination, value);
+          }
+        }
+      }
     }
   }
 
@@ -350,6 +413,7 @@ class Startup {
 
   async initApplication(initDbResult=0) {
     console.time("application-startup");
+    this.initFeatureFlags();
 
     // Wait for the UI to render
     await waitForRenderedFrame();
@@ -397,6 +461,8 @@ class Startup {
     console.log("Preloading settings ...");
     await ipcSettings.preloadAll();
     await ipcSettings.preloadAll('html-cache');
+    await this.migrateTagNotePreferences();
+    await this.loadFeatureFlagOverrides();
 
     console.log("Initializing i18n ...");
 
@@ -496,7 +562,7 @@ class Startup {
     app_controller.tab_controller.restoreScrollPosition(0);
     // FIXME: Also highlight the last navigation element in the navigation pane and scroll to it
 
-    cloudSyncController.init();
+    await cloudSyncController.init();
 
     // Wait for the first fully settled and correctly-scrolled frame before recording T2.
     await waitForRenderedFrame();

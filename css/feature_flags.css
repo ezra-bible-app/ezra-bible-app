@@ -1,0 +1,99 @@
+html:not(.feature-ezraTaggingSystem) #tag-selection-menu,
+html:not(.feature-ezraTaggingSystem) .tag-select-button,
+html:not(.feature-ezraTaggingSystem) .assign-last-tag-button,
+html:not(.feature-ezraTaggingSystem) .assign-tag-button,
+html:not(.feature-ezraTaggingSystem) .tagging-option,
+html:not(.feature-ezraTaggingSystem) #showTagsOption,
+html:not(.feature-ezraTaggingSystem) #useTagsColumnOption,
+html:not(.feature-ezraTaggingSystem) #useTagGroupFilterOption,
+html:not(.feature-ezraTaggingSystem) #tag-panel,
+html:not(.feature-ezraTaggingSystem) #tag-statistics-panel,
+html:not(.feature-ezraTaggingSystem) #tag-filter-menu,
+html:not(.feature-ezraTaggingSystem) .tag-box,
+html:not(.feature-ezraTaggingSystem) .tag-info,
+html:not(.feature-ezraTaggingSystem) .tag-notes,
+html:not(.feature-ezraTaggingSystem) .tag-distribution-matrix-wrapper,
+html:not(.feature-ezraTaggingSystem) .tagging-enabled-label,
+html.feature-ezraTaggingSystem .tagging-disabled-label {
+  display: none !important;
+}
+
+html:not(.feature-ezraTaggingSystem) .verse-list-tags-column .verse-text-and-tags {
+  flex-direction: column;
+}
+
+html:not(.feature-ezraTaggingSystem) .verse-list-tags-column.limit-width:not(.verse-list-with-second-translation) .verse-text-container {
+  flex-basis: auto;
+  max-width: 60ch;
+}
+
+html:not(.feature-ezraTaggingSystem) .verse-list-tags-column:not(.limit-width) .verse-text-container,
+html:not(.feature-ezraTaggingSystem) .verse-list-with-second-translation.verse-list-tags-column .verse-text-container {
+  flex-basis: auto;
+}
+
+html:not(.feature-ezraTaggingSystem) .verse-list.verse-list-notes-column .verse-notes:not(.book-notes):not(.tag-notes) {
+  width: 45%;
+}
+
+html.feature-ezraTaggingSystem:not(.feature-ezraNoteTaking) .tagging-enabled-label,
+html:not(.feature-ezraNoteTaking) .tagging-disabled-label {
+  display: none !important;
+}
+
+.tagging-only-label {
+  display: none;
+}
+
+html.feature-ezraTaggingSystem:not(.feature-ezraNoteTaking) .tagging-only-label {
+  display: inline !important;
+}
+
+html:not(.feature-ezraTaggingSystem):not(.feature-ezraNoteTaking) .user-data-options-header {
+  display: none !important;
+}
+
+html:not(.feature-ezraTaggingSystem):not(.feature-ezraNoteTaking) .user-data-options-group {
+  display: none !important;
+}
+
+html:not(.feature-ezraNoteTaking) .verse-notes,
+html:not(.feature-ezraNoteTaking) .notes-info,
+html:not(.feature-ezraNoteTaking) #verse-context-menu .edit-note-button,
+html:not(.feature-ezraNoteTaking) #verse-context-menu .delete-note-button,
+html:not(.feature-ezraNoteTaking) .note-taking-option {
+  display: none !important;
+}
+
+html:not(.feature-ezraWordStudy) #word-study-panel,
+html:not(.feature-ezraWordStudy) #strongs-box {
+  display: none !important;
+}
+
+html:not(.feature-ezraBibleSync) .bible-sync-option {
+  display: none !important;
+}
+
+html:not(.feature-ezraCloudSync) .cloud-sync-option {
+  display: none !important;
+}
+
+html:not(.feature-ezraCloudSync) #info-popup-cloud-sync {
+  display: none !important;
+}
+
+html:not(.feature-ezraNoteFiles) #notes-panel {
+  display: none !important;
+}
+
+html:not(.feature-ezraDictionaryPanel) #dictionary-panel {
+  display: none !important;
+}
+
+html:not(.feature-ezraCommentaryPanel) #commentary-panel {
+  display: none !important;
+}
+
+html:not(.feature-ezraCompareTranslationPanel) #compare-panel {
+  display: none !important;
+}

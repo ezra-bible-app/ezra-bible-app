@@ -234,7 +234,7 @@ h2:nth-of-type(1) {
   padding: 0;
 }
 
-#verse-list-tabs ul li span {
+#verse-list-tabs .ui-tabs-nav > li > .close-tab-button {
   padding: 0.5em 0.7em 0.5em 0;
   display: inline-block;
 }
@@ -718,8 +718,8 @@ a.chapter-nav:hover {
   display: none;
 }
 
-.verse-list-without-user-data-indicators .notes-info,
-.verse-list-without-user-data-indicators .tag-info {
+.verse-list-without-note-indicators .notes-info,
+.verse-list-without-tag-indicators .tag-info {
   display: none;
 }
 
@@ -866,7 +866,6 @@ a.chapter-nav:hover {
 .notes-info {
   font-weight: bold;
   margin-left: 0.5em;
-  margin-top: 0.3em;
   color: #DDDDDD;
   opacity: 0.8;
   /*visibility: hidden;*/
@@ -1122,6 +1121,10 @@ main.content {
 .options-group {
   float: left;
   width: 20em;
+}
+
+.user-data-options-group {
+  float: right;
 }
 
 #bookLoadingModeOption-button {
@@ -1415,11 +1418,51 @@ main.content {
 }
 
 .bible-sync-toggle[aria-checked='true'] .bible-sync-toggle-track {
-  background-color: #2e7d32;
+  background-color: var(--accent-color);
 }
 
 .bible-sync-toggle[aria-checked='true'] .bible-sync-toggle-track > span {
   transform: translateX(1.25em);
+}
+
+.feature-selection-dialog-desktop:not([style*='display: none']) {
+  display: flex !important;
+  flex-direction: column;
+  max-height: calc(100vh - 30px);
+}
+
+.feature-selection-dialog-desktop > .ui-dialog-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto;
+}
+
+.feature-selection-dialog #feature-selection-box {
+  padding-top: 1em;
+  padding-left: 1.5em;
+}
+
+.feature-selection-intro {
+  margin: 0 0 0.75em;
+}
+
+#feature-selection-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+}
+
+.feature-selection-row {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.25em 0;
+}
+
+.feature-selection-row .feature-flag-toggle {
+  flex-shrink: 0;
 }
 
 #bible-sync-status.bible-sync-status {
@@ -1541,6 +1584,7 @@ main.content {
 #show-typeface-settings-button,
 #setup-cloud-sync-button,
 #setup-bible-sync-button,
+#select-app-features-button,
 #show-module-update-button,
 #install-cloud-zip-button {
   padding: 0.5em;

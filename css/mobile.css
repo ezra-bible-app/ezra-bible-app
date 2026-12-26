@@ -972,6 +972,7 @@ html.android-window-insets body.Android.keyboard-shown #app-container {
 
   #display-options-menu.visible {
     display: flex !important;
+    flex-wrap: wrap;
   }
 
 }

@@ -26,6 +26,7 @@ let userContentStylesheet = null;
 // Variables to hold the applier functions
 let applyFontChange;
 let applyUserContentFontChange;
+let applyTagFontChange;
 
 // Helper function to initialize a stylesheet
 function initStylesheet(id) {
@@ -53,7 +54,13 @@ module.exports.init = async function() {
     userContentSampleStylesheet, 
     userContentStylesheet, 
     '#user-content-sample-text', 
-    '.tag, .verse-notes, .CodeMirror-lines'
+    '.verse-notes:not(.tag-notes), .verse-notes:not(.tag-notes) .CodeMirror-lines'
+  );
+  applyTagFontChange = createFontChangeApplier(
+    initStylesheet('tag-sample-text-font'),
+    initStylesheet('tag-text-font'),
+    '#tag-sample-text',
+    '.tag, .tag-notes, .tag-notes .CodeMirror-lines'
   );
 
   // Get DOM elements
@@ -61,6 +68,8 @@ module.exports.init = async function() {
   const systemFontSelect = document.getElementById('system-font-select');
   const userContentFontFamilySelect = document.getElementById('user-content-font-family-select');
   const userContentSystemFontSelect = document.getElementById('user-content-system-font-select');
+  const tagFontFamilySelect = document.getElementById('tag-font-family-select');
+  const tagSystemFontSelect = document.getElementById('tag-system-font-select');
 
   let systemFonts = [];
 
@@ -74,20 +83,25 @@ module.exports.init = async function() {
     const customUserContentFontFamilyOption = document.getElementById('custom-user-content-font-family-option');
     customUserContentFontFamilyOption.setAttribute('disabled', 'disabled');
     userContentFontFamilySelect.initSelectMenu();
+    document.getElementById('custom-tag-font-family-option').setAttribute('disabled', 'disabled');
+    tagFontFamilySelect.initSelectMenu();
   }
 
   // Populate system fonts for both selects
   for (let i = 0; i < systemFonts.length; i++) {
     const option = document.createElement('option');
     const userContentOption = document.createElement('option');
+    const tagOption = document.createElement('option');
     
     let currentSystemFont = systemFonts[i].replaceAll('"', '');
     
     option.text = currentSystemFont;
     userContentOption.text = currentSystemFont;
+    tagOption.text = currentSystemFont;
     
     systemFontSelect.add(option);
     userContentSystemFontSelect.add(userContentOption);
+    tagSystemFontSelect.add(tagOption);
   }
 
   // Initialize selects
@@ -96,6 +110,8 @@ module.exports.init = async function() {
   
   await userContentSystemFontSelect.loadOptionFromSettings();
   userContentSystemFontSelect.initSelectMenu();
+  await tagSystemFontSelect.loadOptionFromSettings();
+  tagSystemFontSelect.initSelectMenu();
 
   // Set up event listeners for content font
   fontFamilySelect.addEventListener('optionChanged', () => {
@@ -106,6 +122,9 @@ module.exports.init = async function() {
     if (userContentFontFamilySelect.value === 'same-as-content') {
       applyUserContentFontChange(getEffectiveContentFont(), false);
     }
+    if (tagFontFamilySelect.value === 'same-as-content') {
+      applyTagFontChange(getEffectiveContentFont(), false);
+    }
   });
 
   systemFontSelect.addEventListener('optionChanged', () => {
@@ -115,6 +134,9 @@ module.exports.init = async function() {
     // If user content is set to "same as content", update it too
     if (userContentFontFamilySelect.value === 'same-as-content') {
       applyUserContentFontChange(selectedFont, false);
+    }
+    if (tagFontFamilySelect.value === 'same-as-content') {
+      applyTagFontChange(selectedFont, false);
     }
   });
 
@@ -128,6 +150,12 @@ module.exports.init = async function() {
     let selectedFont = userContentSystemFontSelect.value;
     applyUserContentFontChange(selectedFont, false);
   });
+  tagFontFamilySelect.addEventListener('optionChanged', () => {
+    handleUserContentFontFamilyChange(tagFontFamilySelect.value, false, false, true);
+  });
+  tagSystemFontSelect.addEventListener('optionChanged', () => {
+    applyTagFontChange(tagSystemFontSelect.value, false);
+  });
 
   // Initial setup
   let selectedFontFamily = fontFamilySelect.value;
@@ -135,6 +163,7 @@ module.exports.init = async function() {
   
   let selectedUserContentFontFamily = userContentFontFamilySelect.value;
   handleUserContentFontFamilyChange(selectedUserContentFontFamily, true, false);
+  handleUserContentFontFamilyChange(tagFontFamilySelect.value, true, false, true);
 };
 
 // Get the effective content font based on current settings
@@ -154,7 +183,7 @@ function getEffectiveContentFont() {
 }
 
 // User content font family change handler
-function handleUserContentFontFamilyChange(fontFamily, apply=false, persist=false) {
+function handleUserContentFontFamilyChange(fontFamily, apply=false, persist=false, isTag=false) {
   let isCustomFontFamily = false;
   let isCustomFont = false;
   let isSameAsContent = false;
@@ -175,22 +204,23 @@ function handleUserContentFontFamilyChange(fontFamily, apply=false, persist=fals
       break;
   }
 
-  const userContentSystemFontSelect = document.getElementById('user-content-system-font-select');
+  const userContentSystemFontSelect = document.getElementById(isTag ? 'tag-system-font-select' : 'user-content-system-font-select');
+  const applyContentFontChange = isTag ? applyTagFontChange : applyUserContentFontChange;
   let selectedFont = userContentSystemFontSelect.value;
 
   if (isCustomFontFamily) {
-    applyUserContentFontChange(cssFontFamily, apply);
+    applyContentFontChange(cssFontFamily, apply);
   } else if (isSameAsContent) {
     // Use the same font as content
-    applyUserContentFontChange(getEffectiveContentFont(), apply);
+    applyContentFontChange(getEffectiveContentFont(), apply);
   } else if (!isCustomFont) {
     // Reset to system default (sans-serif)
-    applyUserContentFontChange(undefined, apply);
+    applyContentFontChange(undefined, apply);
   }
 
   if (isCustomFont) {
     userContentSystemFontSelect.removeAttribute('disabled');
-    applyUserContentFontChange(selectedFont, apply);
+    applyContentFontChange(selectedFont, apply);
   } else {
     userContentSystemFontSelect.setAttribute('disabled', 'disabled');
   }
@@ -198,8 +228,10 @@ function handleUserContentFontFamilyChange(fontFamily, apply=false, persist=fals
   userContentSystemFontSelect.initSelectMenu();
 
   if (persist) {
-    ipcSettings.set('userContentTextFontFamily', fontFamily);
-    ipcSettings.set('userContentTextSystemFont', selectedFont);
+    return Promise.all([
+      ipcSettings.set(isTag ? 'tagTextFontFamily' : 'noteTextFontFamily', fontFamily),
+      ipcSettings.set(isTag ? 'tagTextSystemFont' : 'noteTextSystemFont', selectedFont)
+    ]);
   }
 }
 
@@ -210,8 +242,9 @@ function createFontChangeApplier(sampleStylesheet, contentStylesheet, sampleText
     let textCss = undefined;
 
     if (selectedFont != null) {
-      sampleTextCss = `${sampleTextId} { font-family: '${selectedFont}' }`;
-      textCss = `${textClasses} { font-family: '${selectedFont}' }`;
+      const family = selectedFont === 'serif' ? 'serif' : `'${selectedFont}'`;
+      sampleTextCss = `${sampleTextId} { font-family: ${family} }`;
+      textCss = `${textClasses} { font-family: ${family} }`;
     }
 
     saveCssRules(sampleStylesheet, sampleTextCss);
@@ -271,6 +304,7 @@ module.exports.showTypeFaceSettingsDialog = function() {
   const userContentFontFamilySelect = document.getElementById('user-content-font-family-select');
   let selectedUserContentFontFamily = userContentFontFamilySelect.value;
   handleUserContentFontFamilyChange(selectedUserContentFontFamily);
+  handleUserContentFontFamilyChange(document.getElementById('tag-font-family-select').value, false, false, true);
   
   initSampleText();
   showDialog();
@@ -313,8 +347,10 @@ function handleFontFamilyChange(fontFamily, apply=false, persist=false) {
   systemFontSelect.initSelectMenu();
 
   if (persist) {
-    ipcSettings.set('contentTextFontFamily', fontFamily);
-    ipcSettings.set('contentTextSystemFont', selectedFont);
+    return Promise.all([
+      ipcSettings.set('contentTextFontFamily', fontFamily),
+      ipcSettings.set('contentTextSystemFont', selectedFont)
+    ]);
   }
 }
 
@@ -341,15 +377,14 @@ function showDialog() {
     },
     i18n.t('general.save'),
     () => {
-      // Apply content font settings
-      let selectedFontFamily = fontFamilySelect.value;
-      handleFontFamilyChange(selectedFontFamily, true, true);
-
-      // Apply user content font settings
-      let selectedUserContentFontFamily = userContentFontFamilySelect.value;
-      handleUserContentFontFamilyChange(selectedUserContentFontFamily, true, true);
-
-      $box.dialog('close');
+      (async () => {
+        await handleFontFamilyChange(fontFamilySelect.value, true, true);
+        await handleUserContentFontFamilyChange(userContentFontFamilySelect.value, true, true);
+        await handleUserContentFontFamilyChange(document.getElementById('tag-font-family-select').value, true, true, true);
+        $box.dialog('close');
+      })().catch(error => {
+        console.error('Could not save typeface settings:', error);
+      });
     }
   );
 
@@ -367,4 +402,3 @@ function saveCssRules(stylesheet, cssRules=undefined) {
     stylesheet.insertRule(cssRules, stylesheet.cssRules.length);
   }
 }
-
