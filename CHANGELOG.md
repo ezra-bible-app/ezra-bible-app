@@ -27,6 +27,7 @@ All notable changes to Ezra Bible App are documented in this file.
 * Restoring the verse list scroll position is buggy on latest Android versions (15 / 16). ([#1411][i1411])
 * Commentary panel shows unrelated entries for unsupported verses. ([#1430][i1430])
 * Arrow keys change Bible translation instead of navigating chapters. ([#1437][i1437])
+* Chapter navigation may restore a previous scroll position instead of starting at the beginning. ([#1442][i1442])
 
 ### Enablers
 
@@ -52,6 +53,7 @@ All notable changes to Ezra Bible App are documented in this file.
 [i1431]: https://github.com/ezra-bible-app/ezra-bible-app/pull/1431
 [i1432]: https://github.com/ezra-bible-app/ezra-bible-app/pull/1432
 [i1437]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1437
+[i1442]: https://github.com/ezra-bible-app/ezra-bible-app/issues/1442
 
 ## [1.20.0 - 2026-05-23]
 
