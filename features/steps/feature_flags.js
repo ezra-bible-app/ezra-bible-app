@@ -329,6 +329,75 @@ Then('the note files interface matches the bundled feature configuration', async
   });
 });
 
+Then('the note files toggle respects panel availability without opening the panel', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const featureSelection = require('./app/frontend/components/feature_selection.js');
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const buttons = document.getElementById('panel-buttons');
+    const button = document.getElementById('note-files-panel-button');
+    const originalFeature = window.featureFlags.ezraNoteFiles;
+    const originalOverrides = window.featureFlagOverrides;
+    const originalDisabled = registry.disabledPanels.has('notes-panel');
+    const originalActive = buttons.activePanel;
+    const originalSet = ipcSettings.set;
+    const originalRegistrySettings = registry.settings;
+    const saved = [];
+    const settle = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    };
+    let dialog;
+    try {
+      ipcSettings.set = async (key, value) => saved.push({ key, value });
+      registry.settings = ipcSettings;
+      window.featureFlagOverrides = { ...originalOverrides };
+      await registry.setEnabled('notes-panel', true);
+      featureSelection.toggleFeatureFlag('ezraNoteFiles', false);
+      await settle();
+      const activeBefore = buttons.activePanel;
+      dialog = featureSelection.showDialog();
+      const toggle = $('#feature-selection-list .feature-flag-toggle').filter(function() {
+        return $(this).data('featureFlag') === 'ezraNoteFiles';
+      });
+      toggle.trigger('click');
+      await settle();
+      const enabled = {
+        checked: toggle.attr('aria-checked'),
+        visible: getComputedStyle(button).display !== 'none',
+        activeUnchanged: buttons.activePanel === activeBefore,
+        saved: saved.some(entry => entry.key === 'featureFlags' && entry.value.ezraNoteFiles === true)
+      };
+      await registry.setEnabled('notes-panel', false);
+      toggle.trigger('click');
+      await settle();
+      toggle.trigger('click');
+      await settle();
+      return {
+        enabled,
+        disabledPanelStillHidden: getComputedStyle(button).display === 'none',
+        disabledPanelStillUnavailable: !registry.isEnabled('notes-panel')
+      };
+    } finally {
+      if (dialog) {
+        $('#feature-selection-box').dialog('close');
+        await dialog;
+      }
+      featureSelection.toggleFeatureFlag('ezraNoteFiles', originalFeature);
+      window.featureFlagOverrides = originalOverrides;
+      await settle();
+      await registry.setEnabled('notes-panel', !originalDisabled);
+      if (originalActive && registry.isEnabled(originalActive)) {
+        await buttons._updatePanels(originalActive, false);
+      }
+      registry.settings = originalRegistrySettings;
+      ipcSettings.set = originalSet;
+    }
+  });
+  expect(result.enabled).to.deep.equal({ checked: 'true', visible: true, activeUnchanged: true, saved: true });
+  expect(result.disabledPanelStillHidden).to.equal(true);
+  expect(result.disabledPanelStillUnavailable).to.equal(true);
+});
+
 Then('changing the note-taking feature class hides user notes but preserves tag notes', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const root = document.documentElement;
@@ -540,11 +609,9 @@ Then('changing the note files feature class preserves settings and closes open d
       .createPanelFeatureTest('notes-panel', 'feature-ezraNoteFiles');
     const { registry, panel } = panelFeature;
     const button = document.getElementById('note-files-panel-button');
-    const previousHidden = button.classList.contains('hidden');
     const previousActiveNoteFile = panel._activeNoteFileId;
     try {
       await panelFeature.setFeatureEnabled(true);
-      button.classList.remove('hidden');
       await panelFeature.setFeatureEnabled(true, true);
       const dialog = panel.showAddNoteFileDialog();
       await panelFeature.setFeatureEnabled(false);
@@ -569,7 +636,6 @@ Then('changing the note files feature class preserves settings and closes open d
       await panelFeature.setFeatureEnabled(true);
       return { disabled, otherDialogsClosed, restored: registry.isEnabled('notes-panel') };
     } finally {
-      button.classList.toggle('hidden', previousHidden);
       await panelFeature.restore();
     }
   });

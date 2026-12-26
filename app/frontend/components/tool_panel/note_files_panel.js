@@ -101,13 +101,6 @@ class NoteFilesPanel {
   }
 
   async init() {
-    const enableNoteFilesPanel = await ipcSettings.get('enableNoteFilesPanel', false);
-
-    if (enableNoteFilesPanel) {
-      const noteFilesPanelButton = document.getElementById('note-files-panel-button');
-      noteFilesPanelButton.classList.remove('hidden');
-    }
-
     let noteFileId = await app_controller.tab_controller.getCurrentTabNoteFileId();
     await this.loadActiveNoteFile(noteFileId);
     this.refreshNoteFiles();
@@ -453,7 +446,6 @@ NoteFilesPanel.panelDefinition = {
   title: 'notes-panel.show-note-files',
   icon: 'fa-solid fa-file-lines',
   buttonId: 'note-files-panel-button',
-  hidden: true,
   stylesheet: 'css/note_files_panel.css',
   stylesheetMedia: 'all',
   markup: template.innerHTML

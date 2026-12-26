@@ -93,9 +93,9 @@ independently. Re-enabling the flag restores the panel without deleting data.
 
 Disabling `ezraNoteFiles` hides the note-files management panel without deleting
 note files or changing the active note file. When enabled, the panel remains
-subject to its existing `enableNoteFilesPanel` setting and other panel
-availability settings. Verse and book note-taking is controlled separately by
-`ezraNoteTaking`.
+subject to the independent tool-panel availability settings. Enabling the
+feature makes its button available without opening the panel. Verse and book
+note-taking is controlled separately by `ezraNoteTaking`.
 
 ## Note taking
 

@@ -28,6 +28,9 @@ Feature: Feature flags
   Scenario: Note files can be disabled and restored at runtime
     Then changing the note files feature class preserves settings and closes open dialogs
 
+  Scenario: The note files feature toggle makes the panel button available
+    Then the note files toggle respects panel availability without opening the panel
+
   Scenario: Verse and book note-taking can be disabled and restored at runtime
     Then changing the note-taking feature class hides user notes but preserves tag notes
 
