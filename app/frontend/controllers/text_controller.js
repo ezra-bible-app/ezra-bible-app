@@ -59,9 +59,6 @@ class TextController {
       uiHelper.showTextLoadingIndicator();
     }
 
-    // Store the navigation context for use in on-bible-text-loaded event
-    this._explicitChapterNavigation = explicitChapterNavigation;
-
     app_controller.book_selection_menu.hideBookMenu(true);
     await waitUntilIdle();
 
@@ -112,7 +109,11 @@ class TextController {
                                    null,
                                    chapter,
                                    instantLoad,
-                                   targetIndex);
+                                   targetIndex,
+                                   -1,
+                                   undefined,
+                                   false,
+                                   explicitChapterNavigation ? { chapter: instantLoad ? chapter : 1 } : null);
 
       await waitUntilIdle();
       if (!targetTab || tabController.getTab() === targetTab) {
@@ -203,7 +204,8 @@ class TextController {
                           tabIndex=undefined,
                           searchResultBookId=-1,
                           target=undefined,
-                          renderInTab=false) {
+                          renderInTab=false,
+                          chapterNavigation=null) {
 
     this.textUpdateInProgress = true;
     var textType = app_controller.tab_controller.getTab(tabIndex).getTextType();
@@ -259,12 +261,12 @@ class TextController {
           await this.requestBookText(
             tabIndex, tabId, book,
             async (htmlVerseList, hasNotes) => {
-              await this.renderVerseList(htmlVerseList, null, 'book', tabIndex, false, false, undefined, true, firstPartHasNotes || hasNotes);
+              await this.renderVerseList(htmlVerseList, null, 'book', tabIndex, false, false, undefined, true, firstPartHasNotes || hasNotes, false, chapterNavigation);
             }, 51, 51, -1
           );
 
         } else { // Load only one chapter
-          await this.loadOneBookChapter(tabIndex, tabId, book, chapter);
+          await this.loadOneBookChapter(tabIndex, tabId, book, chapter, chapterNavigation);
         }
       }
 
@@ -328,7 +330,7 @@ class TextController {
     this.textUpdateInProgress = false;
   }
 
-  async loadOneBookChapter(tabIndex, tabId, book, chapter) {
+  async loadOneBookChapter(tabIndex, tabId, book, chapter, chapterNavigation=null) {
     const currentBibleTranslationId = app_controller.tab_controller.getTab(tabIndex).getBibleTranslationId();
     const secondBibleTranslationId = app_controller.tab_controller.getTab(tabIndex).getSecondBibleTranslationId();
     const separator = await i18nHelper.getReferenceSeparator(currentBibleTranslationId);
@@ -339,7 +341,7 @@ class TextController {
 
     await this.requestBookText(tabIndex, tabId, book,
                                async (htmlVerseList, hasNotes) => {
-                                 await this.renderVerseList(htmlVerseList, null, 'book', tabIndex, false, false, undefined, false, hasNotes);
+                                 await this.renderVerseList(htmlVerseList, null, 'book', tabIndex, false, false, undefined, false, hasNotes, false, chapterNavigation);
                                }, startVerseNr, startVerseNr2, verseCount
     );
 
@@ -900,7 +902,8 @@ class TextController {
                         target=undefined, 
                         append=false, 
                         hasNotes=false,
-                        renderInTab=false) {
+                        renderInTab=false,
+                        chapterNavigation=null) {
     
     if (!append) {
       await eventController.publishAsync('on-verse-list-init', tabIndex);
@@ -1093,13 +1096,10 @@ class TextController {
 
         const navigationContext = {
           tabIndex: tabIndex,
-          explicitChapterNavigation: this._explicitChapterNavigation || false
+          chapterNavigation: chapterNavigation
         };
         
         await eventController.publishAsync('on-bible-text-loaded', navigationContext);
-        
-        // Reset the flag after publishing
-        this._explicitChapterNavigation = false;
       }
 
       if (!app_controller.tab_controller.startupLoadingInProgress) {

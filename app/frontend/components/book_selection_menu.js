@@ -451,7 +451,7 @@ class BookSelectionMenu {
         referenceBookTitle,
         instantLoad,
         chapterToLoad,
-        false,
+        true,
         targetTab,
         inlineMenu
       );
