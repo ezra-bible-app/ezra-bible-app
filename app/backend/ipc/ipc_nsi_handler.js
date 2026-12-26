@@ -252,12 +252,18 @@ class IpcNsiHandler {
         return modules.filter(m => {
           if (moduleType === 'BIBLE') return m.type === SWORD_MODULE_TYPE.BIBLE;
           if (moduleType === 'COMMENTARY') return m.type === SWORD_MODULE_TYPE.COMMENTARY;
-          if (moduleType === 'DICTIONARY') return this.isDictionaryType(m.type);
+          if (moduleType === 'DICTIONARY' || moduleType === 'DICT') return this.isDictionaryType(m.type);
           return true;
         });
       }
 
       return this._nsi.getAllRepoModules(repositoryName, moduleType);
+    });
+
+    this._ipcMain.add('nsi_ensureDevotionalMetadata', async (repositoryName) => {
+      if (this._cloudModuleHelper.isCloudRepository(repositoryName)) {
+        await this._cloudModuleHelper.ensureDevotionalMetadata();
+      }
     });
 
     this._ipcMain.add('nsi_getRepoModulesByLang', async (repositoryName, language, moduleType, headersFilter, strongsFilter, hebrewStrongsKeys, greekStrongsKeys) => {
@@ -269,7 +275,7 @@ class IpcNsiHandler {
           
           if (moduleType === 'BIBLE' && m.type !== SWORD_MODULE_TYPE.BIBLE) return false;
           if (moduleType === 'COMMENTARY' && m.type !== SWORD_MODULE_TYPE.COMMENTARY) return false;
-          if (moduleType === 'DICTIONARY' && !this.isDictionaryType(m.type)) return false;
+          if ((moduleType === 'DICTIONARY' || moduleType === 'DICT') && !this.isDictionaryType(m.type)) return false;
           if (moduleType === 'MAPS' && m.type !== SWORD_MODULE_TYPE.MAPS) return false;
           if (moduleType === 'IMAGES' && m.type !== SWORD_MODULE_TYPE.IMAGES) return false;
           

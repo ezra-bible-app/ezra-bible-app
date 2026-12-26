@@ -66,6 +66,10 @@ class IpcNsi {
     return returnValue;
   }
 
+  async ensureDevotionalMetadata(repositoryName) {
+    return this._ipcRenderer.call('nsi_ensureDevotionalMetadata', repositoryName);
+  }
+
   async getRepoModulesByLang(repositoryName,
                              language,
                              moduleType,

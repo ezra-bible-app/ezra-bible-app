@@ -1,4 +1,16 @@
 {
+  "daily-devotional": {
+    "title": "Daily devotional",
+    "configure": "Configure daily devotionals",
+    "module": "Devotional module",
+    "date": "Reading date",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "no-modules": "No daily devotional modules are installed.",
+    "no-reading": "No reading is available for this date.",
+    "error": "Unable to load the daily devotional. See the application log for details."
+  },
   "application-menu": {
     "quit-app": "Închide Ezra Bible App"
   },
@@ -43,6 +55,12 @@
     "module-type-bible_instrumental": "traduceri biblice",
     "module-type-bible_singular": "traducere",
     "module-type-bible_singular-genitive": "traducerii",
+    "module-type-devotional": "daily devotionals",
+    "module-type-devotional_accusative": "daily devotionals",
+    "module-type-devotional_genitive": "daily devotionals",
+    "module-type-devotional_instrumental": "daily devotionals",
+    "module-type-devotional_singular": "daily devotional",
+    "module-type-devotional_singular-genitive": "daily devotional",
     "module-type-dict": "dicționare",
     "module-type-dict_accusative": "dicționare",
     "module-type-dict_genitive": "dicționarelor",
@@ -117,7 +135,8 @@
       "select-module-to-be-removed": "Select the {{module_type, accusative}} that you would like to remove.",
       "disable-remove-note": "Acest {{module_type, singular}} nu este instalat în folderul utilizatorului sau este necesar pentru funcționarea Ezra Bible App.",
       "removing-modules": "Dezinstalare {{module_type, accusative}}",
-      "removing": "Se șterge"
+      "removing": "Se șterge",
+      "failed": "Removal failed. See the application log for details."
     },
     "unlock": {
       "module-lock-info": "Acest {{module_type, singular}} este protejat prin licență și necesită achiziționarea unuei chei pentru deblocare de la proprietarul conținutului!",
@@ -695,6 +714,7 @@
     "invalid-settings": "Introduceți un nume afișat fără caractere de control."
   },
   "feature-flags": {
+    "ezraDailyDevotional": "Daily devotional panel",
     "menu-button": "Toggle app features",
     "title": "Toggle app features",
     "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",

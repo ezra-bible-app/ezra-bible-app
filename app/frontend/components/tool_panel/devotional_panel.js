@@ -1,0 +1,199 @@
+const { html } = require('../../helpers/ezra_helper.js');
+const eventController = require('../../controllers/event_controller.js');
+const i18nController = require('../../controllers/i18n_controller.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
+const swordUrlHelper = require('../../helpers/sword_url_helper.js');
+const { isDevotional } = require('../../../lib/devotional_modules.js');
+const ReferenceBoxHelper = require('./reference_box_helper.js');
+
+const template = html`
+<section id="devotional-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
+  <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
+    <a href="#" i18n="daily-devotional.title"></a>
+    <div id="devotional-panel-fullscreen-button" class="panel-header-icon panel-fullscreen-button fg-button ui-corner-all ui-state-default" i18n="[title]menu.fullscreen">
+      <i class="fas fa-expand"></i>
+    </div>
+  </h3>
+  <div id="devotional-panel-wrapper">
+    <div id="devotional-panel-main" class="panel-wrapper ui-widget-content">
+      <div id="devotional-empty" class="hidden">
+        <p i18n="daily-devotional.no-modules"></p>
+        <button id="devotional-configure" type="button" class="fg-button ui-corner-all ui-state-default" i18n="daily-devotional.configure"></button>
+      </div>
+      <div id="devotional-controls" class="hidden">
+        <label for="devotional-module" i18n="daily-devotional.module"></label>
+        <select id="devotional-module"></select>
+        <button id="devotional-info" type="button" i18n="[title]menu.show-module-info;[aria-label]menu.show-module-info"><i class="fas fa-info"></i></button>
+        <div class="devotional-date-controls">
+          <button id="devotional-previous" type="button" i18n="[title]daily-devotional.previous;[aria-label]daily-devotional.previous"><i class="fas fa-chevron-left"></i></button>
+          <input id="devotional-date" type="date" i18n="[aria-label]daily-devotional.date">
+          <button id="devotional-next" type="button" i18n="[title]daily-devotional.next;[aria-label]daily-devotional.next"><i class="fas fa-chevron-right"></i></button>
+          <button id="devotional-today" type="button" i18n="daily-devotional.today"></button>
+        </div>
+        <div id="devotional-date-label" aria-live="polite"></div>
+      </div>
+      <div id="devotional-status" role="status"></div>
+      <div id="devotional-content" class="scrollable sword-module panel-content reference-box"></div>
+    </div>
+    <div id="devotional-reference-box" class="tool-panel-reference-box reference-box scrollable ui-corner-bottom ui-widget-content"></div>
+  </div>
+</section>
+`;
+
+function localDate(date = new Date()) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+}
+
+function dateValue(date) {
+  const pad = value => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+class DevotionalPanel {
+  constructor() {
+    this.panel = document.getElementById('devotional-panel');
+    this.select = document.getElementById('devotional-module');
+    this.dateInput = document.getElementById('devotional-date');
+    this.content = document.getElementById('devotional-content');
+    this.status = document.getElementById('devotional-status');
+    this.referenceBox = new ReferenceBoxHelper(this.panel, document.getElementById('devotional-reference-box'));
+    this.date = localDate();
+    this.followToday = true;
+    this.sequence = 0;
+    this.active = false;
+    this.timer = null;
+
+    this.select.addEventListener('change', () => this.run(async () => {
+      await ipcSettings.set('selectedDevotional', this.select.value);
+      await this.render();
+    }));
+    document.getElementById('devotional-configure').addEventListener('click', () => app_controller.openModuleSettingsAssistant('DEVOTIONAL'));
+    document.getElementById('devotional-info').addEventListener('click', () => app_controller.info_popup.showAppInfo(this.select.value));
+    document.getElementById('devotional-previous').addEventListener('click', () => this.changeDay(-1));
+    document.getElementById('devotional-next').addEventListener('click', () => this.changeDay(1));
+    document.getElementById('devotional-today').addEventListener('click', () => this.setDate(localDate()));
+    this.dateInput.addEventListener('change', () => {
+      const parts = this.dateInput.value.split('-').map(Number);
+      if (parts.length === 3 && parts.every(Number.isFinite)) this.setDate(new Date(parts[0], parts[1] - 1, parts[2], 12));
+    });
+    eventController.subscribe('on-devotional-panel-switched', open => {
+      this.active = open;
+      if (open) this.run(() => this.refresh());
+    });
+    eventController.subscribeMultiple(['on-devotional-added', 'on-devotional-removed'], () => {
+      if (this.active) this.run(() => this.refresh());
+    });
+    eventController.subscribe('on-locale-changed', () => {
+      if (this.active) this.run(() => this.render());
+    });
+    document.addEventListener('visibilitychange', () => this.checkToday());
+    window.addEventListener('focus', () => this.checkToday());
+    this.scheduleDateCheck();
+  }
+
+  run(action) {
+    Promise.resolve().then(action).catch(error => {
+      console.error('Daily devotional panel failed:', error);
+      this.content.textContent = '';
+      this.status.textContent = i18n.t('daily-devotional.error');
+    });
+  }
+
+  scheduleDateCheck() {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.checkToday(), Math.max(1000, next - now + 100));
+  }
+
+  checkToday() {
+    if (this.followToday && dateValue(this.date) !== dateValue(localDate())) {
+      this.date = localDate();
+      if (this.active) this.run(() => this.render());
+    }
+    this.scheduleDateCheck();
+  }
+
+  setDate(date) {
+    this.date = localDate(date);
+    this.followToday = dateValue(this.date) === dateValue(localDate());
+    this.run(() => this.render());
+  }
+
+  changeDay(delta) {
+    const date = localDate(this.date);
+    date.setDate(date.getDate() + delta);
+    this.setDate(date);
+  }
+
+  async refresh() {
+    const sequence = ++this.sequence;
+    const modules = (await ipcNsi.getAllLocalModules('DICT')).filter(isDevotional);
+    modules.sort(swordModuleHelper.sortModules);
+    const saved = await ipcSettings.get('selectedDevotional', null);
+    if (sequence !== this.sequence) return;
+    this.select.replaceChildren();
+    modules.forEach(module => {
+      const option = document.createElement('option');
+      option.value = module.name;
+      option.textContent = module.description;
+      this.select.append(option);
+    });
+    document.getElementById('devotional-empty').classList.toggle('hidden', modules.length > 0);
+    document.getElementById('devotional-controls').classList.toggle('hidden', modules.length === 0);
+    if (!modules.length) {
+      this.content.textContent = '';
+      this.status.textContent = '';
+      this.referenceBox.hideReferenceBox();
+      return;
+    }
+    this.select.value = modules.some(module => module.name === saved) ? saved : modules[0].name;
+    await this.render();
+  }
+
+  async render() {
+    const sequence = ++this.sequence;
+    this.dateInput.value = dateValue(this.date);
+    document.getElementById('devotional-date-label').textContent = this.date.toLocaleDateString(i18nController.getLocale(), {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    });
+    if (!this.select.value) return;
+    this.status.textContent = i18n.t('general.loading');
+    this.content.textContent = '';
+    this.referenceBox.hideReferenceBox();
+    const key = dateValue(this.date).slice(5).replace('-', '.');
+    const entry = await ipcNsi.getRawModuleEntry(this.select.value, key, true);
+    if (sequence !== this.sequence) return;
+    this.status.textContent = entry == null || entry === '' ? i18n.t('daily-devotional.no-reading') : '';
+    if (!entry) return;
+    this.content.innerHTML = swordModuleHelper.formatDictionaryMarkup(entry);
+    this.content.scrollTop = 0;
+    this.content.setAttribute('module', this.select.value);
+    this.content.setAttribute('module-context', `${this.select.value} – ${key}`);
+    this.content.querySelectorAll('reference, scripref, .sword-scripref, ref').forEach(reference => {
+      reference.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.run(() => this.referenceBox.handleReferenceClick({
+          target: reference,
+          preventDefault() {},
+          stopPropagation() {}
+        }, false, true));
+      });
+    });
+    swordUrlHelper.initSwordUrlLinks(this.content, this.referenceBox);
+  }
+}
+
+DevotionalPanel.panelDefinition = {
+  id: 'devotional-panel',
+  featureClass: 'feature-ezraDailyDevotional',
+  event: 'on-devotional-panel-switched',
+  title: 'daily-devotional.title',
+  icon: 'fa fa-calendar-day',
+  stylesheet: 'css/devotional_panel.css',
+  markup: template.innerHTML,
+  init() { return new DevotionalPanel(); }
+};
+
+module.exports = DevotionalPanel;

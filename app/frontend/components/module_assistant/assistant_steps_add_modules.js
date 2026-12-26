@@ -168,7 +168,8 @@ class AssistantStepsAddModules extends HTMLElement {
 
   async _stepsFinished() {
     $('#module-settings-assistant').dialog('close');
-    assistantController.init('installedModules', await app_controller.translation_controller.getInstalledModules());
+    const modules = await require('./module_catalog.js').getInstalledModules(assistantController.get('moduleType'));
+    assistantController.init('installedModules', modules.map(module => ({ name: module.name, repository: module.repository || '' })));
   }
 
   _setupSteps(container) {

@@ -1,4 +1,16 @@
 {
+  "daily-devotional": {
+    "title": "Daily devotional",
+    "configure": "Configure daily devotionals",
+    "module": "Devotional module",
+    "date": "Reading date",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "no-modules": "No daily devotional modules are installed.",
+    "no-reading": "No reading is available for this date.",
+    "error": "Unable to load the daily devotional. See the application log for details."
+  },
   "application-menu": {
     "quit-app": "Вийти з Біблійного Застосунку Єздри"
   },
@@ -43,6 +55,12 @@
     "module-type-bible_instrumental": "перекладами Біблії",
     "module-type-bible_singular": "переклад",
     "module-type-bible_singular-genitive": "перекладу",
+    "module-type-devotional": "daily devotionals",
+    "module-type-devotional_accusative": "daily devotionals",
+    "module-type-devotional_genitive": "daily devotionals",
+    "module-type-devotional_instrumental": "daily devotionals",
+    "module-type-devotional_singular": "daily devotional",
+    "module-type-devotional_singular-genitive": "daily devotional",
     "module-type-dict": "словники",
     "module-type-dict_accusative": "словники",
     "module-type-dict_genitive": "словників",
@@ -117,7 +135,8 @@
       "select-module-to-be-removed": "Оберіть {{module_type, accusative}}, які хочете видалити.",
       "disable-remove-note": "Цей {{module_type, singular}} не встановленно у користувацькій теці або він необхідний для чину застосунку.",
       "removing-modules": "Видалення вибраних {{module_type, genitive}}",
-      "removing": "Видалення"
+      "removing": "Видалення",
+      "failed": "Removal failed. See the application log for details."
     },
     "unlock": {
       "module-lock-info": "Цей {{module_type, singular}} захищено ліцензією. Потрібно придбати ключа розблокування у власника вмісту!",
@@ -696,6 +715,7 @@
     "invalid-settings": "Введіть ім’я для показу без керівних символів."
   },
   "feature-flags": {
+    "ezraDailyDevotional": "Daily devotional panel",
     "menu-button": "Toggle app features",
     "title": "Toggle app features",
     "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",

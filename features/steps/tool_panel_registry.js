@@ -115,7 +115,7 @@ Then('the existing tool panel buttons and panels are registered in order', async
   }));
   const expected = [
     'tag-panel', 'tag-statistics-panel', 'notes-panel', 'commentary-panel',
-    'word-study-panel', 'dictionary-panel', 'compare-panel'
+    'word-study-panel', 'dictionary-panel', 'devotional-panel', 'compare-panel'
   ];
   expect(result.buttons).to.deep.equal(expected);
   expect(result.panels).to.deep.equal(expected);
@@ -153,7 +153,7 @@ Then('existing panel stylesheets are loaded in the correct cascade position', as
   expect(result.ordered).to.equal(true);
   expect(result.beforeOverrides).to.equal(true);
   expect(result.definitions).to.deep.equal([
-    'css/note_files_panel.css', 'css/commentary_panel.css', 'css/dictionary_panel.css'
+    'css/note_files_panel.css', 'css/commentary_panel.css', 'css/dictionary_panel.css', 'css/devotional_panel.css'
   ]);
 });
 
@@ -317,6 +317,7 @@ Then('panel definitions are registered from their initialized components', async
       [require('./app/frontend/components/tool_panel/commentary_panel.js'), registry.getInstance('commentary-panel')],
       [require('./app/frontend/components/tool_panel/word_study_panel/word_study_panel.js'), registry.getInstance('word-study-panel')],
       [require('./app/frontend/components/tool_panel/dictionary_panel.js'), registry.getInstance('dictionary-panel')],
+      [require('./app/frontend/components/tool_panel/devotional_panel.js'), registry.getInstance('devotional-panel')],
       [require('./app/frontend/components/tool_panel/translation_comparison.js'), registry.getInstance('compare-panel')]
     ];
     const WordStudyEventHandler = require('./app/frontend/components/tool_panel/word_study_panel/word_study_event_handler.js');

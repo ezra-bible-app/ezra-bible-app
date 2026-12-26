@@ -72,6 +72,8 @@ const i18nextOptions = {
         value = "module-assistant.module-type-dict";
       } else if (value == 'COMMENTARY') {
         value = "module-assistant.module-type-commentary";
+      } else if (value == 'DEVOTIONAL') {
+        value = 'module-assistant.module-type-devotional';
       }
 
       value = i18n.t(value, {context});

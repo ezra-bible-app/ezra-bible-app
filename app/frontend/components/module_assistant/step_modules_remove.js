@@ -88,7 +88,7 @@ module.exports = StepModulesRemove;
 
 async function getInstalledModulesByLanguage() {
   const moduleType = assistantController.get('moduleType');
-  const modules = await ipcNsi.getAllLocalModules(moduleType);
+  const modules = await require('./module_catalog.js').getInstalledModules(moduleType);
 
   var moduleList = {};
   const fixedDictionaries = [ "StrongsHebrew", "StrongsGreek" ];

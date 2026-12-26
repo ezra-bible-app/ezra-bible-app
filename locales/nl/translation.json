@@ -1,4 +1,16 @@
 {
+  "daily-devotional": {
+    "title": "Daily devotional",
+    "configure": "Configure daily devotionals",
+    "module": "Devotional module",
+    "date": "Reading date",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "no-modules": "No daily devotional modules are installed.",
+    "no-reading": "No reading is available for this date.",
+    "error": "Unable to load the daily devotional. See the application log for details."
+  },
   "application-menu": {
     "quit-app": "Sluit Ezra Bible App"
   },
@@ -44,6 +56,12 @@
     "module-type-bible_singular": "de vertaling",
     "module-type-bible_singular-genitive": "vertaling",
     "module-type-bible_singular-demonstrative-pronoun": "Deze vertaling",
+    "module-type-devotional": "daily devotionals",
+    "module-type-devotional_accusative": "daily devotionals",
+    "module-type-devotional_genitive": "daily devotionals",
+    "module-type-devotional_instrumental": "daily devotionals",
+    "module-type-devotional_singular": "daily devotional",
+    "module-type-devotional_singular-genitive": "daily devotional",
     "module-type-dict": "woordenboeken",
     "module-type-dict_accusative": "woordenboeken",
     "module-type-dict_genitive": "woordenboeken",
@@ -119,7 +137,8 @@
       "select-module-to-be-removed": "Kies {{module_type, accusative}} die u wilt verwijderen.",
       "disable-remove-note": "{{module_type, singular-demonstrative-pronoun}} is niet geïnstalleerd in de gebruikersmap of is essentieel voor de functionaliteit van Ezra Bible App.",
       "removing-modules": "{{module_type, capitalize}} verwijderen",
-      "removing": "Verwijderen"
+      "removing": "Verwijderen",
+      "failed": "Removal failed. See the application log for details."
     },
     "unlock": {
       "module-lock-info": "{{module_type, , singular-demonstrative-pronoun}} is auteursrechtelijk beschermd. U moet hiervoor een ontgrendelingssleutel kopen van de rechtenhouder!",
@@ -696,6 +715,7 @@
     "invalid-settings": "Voer een weergavenaam in zonder controletekens."
   },
   "feature-flags": {
+    "ezraDailyDevotional": "Daily devotional panel",
     "menu-button": "Toggle app features",
     "title": "Toggle app features",
     "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",

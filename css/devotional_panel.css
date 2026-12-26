@@ -1,0 +1,68 @@
+#devotional-panel {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+#devotional-panel-wrapper {
+  clear: both;
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 2.6em);
+  min-height: 0;
+}
+
+#devotional-panel-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.6em;
+  height: 100% !important;
+}
+
+#devotional-panel.with-reference-box #devotional-panel-main {
+  height: calc(100% - 18em) !important;
+}
+
+#devotional-controls select {
+  max-width: 80%;
+}
+
+.devotional-date-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  align-items: center;
+  margin: 0.5em 0;
+}
+
+#devotional-date {
+  max-width: 100%;
+}
+
+#devotional-date-label {
+  font-weight: bold;
+  margin-bottom: 0.5em;
+}
+
+#devotional-content {
+  flex: 1;
+  min-height: 0;
+  user-select: text;
+}
+
+#devotional-content reference,
+#devotional-content scripref,
+#devotional-content .sword-scripref,
+#devotional-content ref {
+  color: var(--accent-color);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.darkmode--activated #devotional-content reference,
+.darkmode--activated #devotional-content scripref,
+.darkmode--activated #devotional-content .sword-scripref,
+.darkmode--activated #devotional-content ref {
+  color: var(--accent-color-darkmode);
+}

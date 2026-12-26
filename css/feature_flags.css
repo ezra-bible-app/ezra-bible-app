@@ -107,6 +107,11 @@ html:not(.feature-ezraCommentaryPanel) #commentary-panel {
   display: none !important;
 }
 
+html:not(.feature-ezraDailyDevotional) .devotional-option,
+html:not(.feature-ezraDailyDevotional) #devotional-panel {
+  display: none !important;
+}
+
 html:not(.feature-ezraCompareTranslationPanel) #compare-panel {
   display: none !important;
 }

@@ -126,7 +126,8 @@ class AssistantStepsRemoveModules extends HTMLElement {
   async _finished() {
     $('#module-settings-assistant').dialog('close');
 
-    assistantController.init('installedModules', await app_controller.translation_controller.getInstalledModules());
+    const modules = await require('./module_catalog.js').getInstalledModules(assistantController.get('moduleType'));
+    assistantController.init('installedModules', modules.map(module => ({ name: module.name, repository: module.repository || '' })));
 
     if (assistantController.get('moduleType') == 'BIBLE') {
       await app_controller.translation_controller.initTranslationsMenu();

@@ -433,6 +433,15 @@ module.exports.sortModules = function(a,b) {
   }
 };
 
+module.exports.formatDictionaryMarkup = function(content) {
+  return content.replaceAll('<lb', '<p')
+    .replaceAll('lb>', 'p>')
+    .replaceAll('<list>', '<ul>')
+    .replaceAll('</list>', '</ul>')
+    .replaceAll('<item>', '<li>')
+    .replaceAll('</item>', '</li>');
+};
+
 module.exports.getModuleVersionInfo = async function(moduleId, version, getRemoteModule=false) {
   let versionInfo = '';
   

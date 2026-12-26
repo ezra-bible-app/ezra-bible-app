@@ -91,6 +91,20 @@ already provide the needed behavior. For an example combining events, SWORD
 access, settings, and localization, see the
 [commentary panel](../app/frontend/components/tool_panel/commentary_panel.js).
 
+## Daily devotional panel
+
+When `ezraDailyDevotional` is enabled, the panel opens on the local current
+date and lets users select a module, browse by day or choose a date. It follows
+midnight while displaying today, but preserves a date selected for browsing.
+The selected module is remembered; the date is not. Missing entries display a
+message rather than substituting another day's reading. Scripture references
+use the current Bible translation; chapter references open the whole chapter.
+
+The separate module assistant installs and removes SWORD dictionary modules
+marked `Feature=DailyDevotion` or `Category=Daily Devotional`; these modules
+are excluded from the ordinary dictionary assistant and panel. The panel reads
+entries using `MM.DD` keys.
+
 ## Adding a panel
 
 ### 1. Create a component and definition

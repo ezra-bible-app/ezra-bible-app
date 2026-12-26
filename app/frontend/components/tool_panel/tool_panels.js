@@ -26,6 +26,7 @@ const registry = new ToolPanelRegistry();
   require('./commentary_panel.js').panelDefinition,
   require('./word_study_panel/word_study_panel.js').panelDefinition,
   require('./dictionary_panel.js').panelDefinition,
+  require('./devotional_panel.js').panelDefinition,
   require('./translation_comparison.js').panelDefinition
 ].forEach(panel => registry.register(panel));
 

@@ -1,0 +1,24 @@
+# This file is part of Ezra Bible App.
+#
+# Copyright (C) 2026 Ezra Bible App Development Team
+#
+# Ezra Bible App is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 2 of the License, or
+# (at your option) any later version.
+
+Feature: Daily devotional panel
+  Scenario: Browse devotional readings
+    Then devotional modules and calendar navigation work independently of dictionaries
+
+  Scenario: Feature availability and assistant lifecycle
+    Then the devotional feature controls its panel and assistant without interrupting an installation
+
+  Scenario: Whole-chapter scripture links
+    Then devotional chapter references expand using the active translation
+
+  Scenario: Removal errors are visible
+    Then a failed devotional removal is not reported as successful
+
+  Scenario: Panel layout adapts to the available space
+    Then the devotional reading remains visible in desktop and portrait layouts

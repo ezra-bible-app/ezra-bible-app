@@ -24,13 +24,31 @@ class ReferenceBoxHelper {
     this._referenceBox = referenceBox;
   }
 
-  async handleReferenceClick(event, withReferenceVerse=true) {
+  async handleReferenceClick(event, withReferenceVerse=true, expandChapters=false) {
     event.preventDefault();
     event.stopPropagation();
 
     let newTabOption = app_controller.optionsMenu._verseListNewTabOption;
 
     await app_controller.verse_list_popup.initCurrentCommentaryDictXrefs(event.target, withReferenceVerse);
+
+    if (expandChapters) {
+      const bibleTranslationId = app_controller.tab_controller.getTab().getBibleTranslationId();
+      const expanded = [];
+      for (const reference of app_controller.verse_list_popup.currentXrefs) {
+        const chapter = /^([^.]+)\.(\d+)$/.exec(reference);
+        if (chapter) {
+          const count = await ipcNsi.getChapterVerseCount(bibleTranslationId, chapter[1], Number(chapter[2]));
+          if (!Number.isInteger(count) || count < 1) {
+            throw new Error(`Could not determine verse count for ${reference} in ${bibleTranslationId}`);
+          }
+          for (let verse = 1; verse <= count; verse++) expanded.push(`${reference}.${verse}`);
+        } else {
+          expanded.push(reference);
+        }
+      }
+      app_controller.verse_list_popup.currentXrefs = expanded;
+    }
 
     if (app_controller.verse_list_popup.currentXrefs.length > 2 || platformHelper.isMobile()) {
       this.hideReferenceBox();

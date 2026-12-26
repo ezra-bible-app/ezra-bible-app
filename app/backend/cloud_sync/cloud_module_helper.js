@@ -291,12 +291,29 @@ class CloudModuleHelper {
         console.warn('[CloudModuleHelper] mods.d directory not found after extraction');
       }
 
-      const cache = { provider, repoPath, modules };
+      const cache = { provider, repoPath, modules, metadataVersion: 2 };
       fs.writeFileSync(this.getCacheFilePath(), JSON.stringify(cache, null, 2), 'utf-8');
       removeIfExisting(this.getLegacyDropboxCacheFilePath());
+      return true;
 
     } catch (error) {
       console.error('[CloudModuleHelper] Error updating cloud modules cache:', error);
+      return false;
+    }
+  }
+
+  async ensureDevotionalMetadata() {
+    if (!this.isCustomModuleRepoEnabled()) return;
+    const config = this._getConfig();
+    const cachePath = this.getCacheFilePath();
+    if (fs.existsSync(cachePath)) {
+      const cache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+      if (cache.metadataVersion === 2 &&
+          cache.provider === this.getActiveProvider(config) &&
+          cache.repoPath === normalizeRepoPath(config.get(CUSTOM_MODULE_REPO_KEY, ''))) return;
+    }
+    if (!await this.updateCloudModulesCache()) {
+      throw new Error('Unable to refresh custom repository devotional metadata');
     }
   }
 
@@ -360,10 +377,12 @@ class CloudModuleHelper {
           if (key === 'Version') config.version = value;
           if (key === 'About') config.about = value;
           if (key === 'InstallSize') config.size = parseInt(value);
+          if (key === 'Category') config.category = value;
+          if (key === 'Feature' && value === 'DailyDevotion') config.hasDailyDevotion = true;
           if (key === 'ModDrv') {
-             if (value === 'zText') config.type = SWORD_MODULE_TYPE.BIBLE;
-             if (value === 'zCom') config.type = SWORD_MODULE_TYPE.COMMENTARY;
-             if (value === 'zLD') config.type = SWORD_MODULE_TYPE.DICTIONARY;
+            if (value === 'zText') config.type = SWORD_MODULE_TYPE.BIBLE;
+            if (value === 'zCom') config.type = SWORD_MODULE_TYPE.COMMENTARY;
+            if (value === 'zLD' || value === 'RawLD' || value === 'RawLD4') config.type = SWORD_MODULE_TYPE.DICTIONARY;
           }
           if (key === 'GlobalOptionFilter') {
             if (value === 'OSISStrongs') {

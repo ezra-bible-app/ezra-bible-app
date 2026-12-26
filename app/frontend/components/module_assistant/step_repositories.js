@@ -165,7 +165,7 @@ async function getRepoModuleDetails(repos) {
   var repoData = new Map();
 
   for(const repo of repos) {
-    const allRepoModules = await ipcNsi.getAllRepoModules(repo, moduleType);
+    const allRepoModules = await require('./module_catalog.js').getRepositoryModules(repo, moduleType);
 
     // Ensure allRepoModules is iterable
     if (!allRepoModules || !Array.isArray(allRepoModules)) {

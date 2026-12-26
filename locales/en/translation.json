@@ -1,4 +1,16 @@
 {
+  "daily-devotional": {
+    "title": "Daily devotional",
+    "configure": "Configure daily devotionals",
+    "module": "Devotional module",
+    "date": "Reading date",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "no-modules": "No daily devotional modules are installed.",
+    "no-reading": "No reading is available for this date.",
+    "error": "Unable to load the daily devotional. See the application log for details."
+  },
   "application-menu": {
     "quit-app": "Quit Ezra Bible App"
   },
@@ -43,6 +55,12 @@
     "module-type-bible_instrumental": "Bible translations",
     "module-type-bible_singular": "translation",
     "module-type-bible_singular-genitive": "translation",
+    "module-type-devotional": "daily devotionals",
+    "module-type-devotional_accusative": "daily devotionals",
+    "module-type-devotional_genitive": "daily devotionals",
+    "module-type-devotional_instrumental": "daily devotionals",
+    "module-type-devotional_singular": "daily devotional",
+    "module-type-devotional_singular-genitive": "daily devotional",
     "module-type-dict": "dictionaries",
     "module-type-dict_accusative": "dictionaries",
     "module-type-dict_genitive": "dictionaries",
@@ -117,7 +135,8 @@
       "select-module-to-be-removed": "Select the {{module_type, accusative}} that you would like to remove.",
       "disable-remove-note": "This {{module_type, singular}} is not installed in the user's directory or is essential for Ezra Bible App's functionality.",
       "removing-modules": "Removing {{module_type, accusative}}",
-      "removing": "Removing"
+      "removing": "Removing",
+      "failed": "Removal failed. See the application log for details."
     },
     "unlock": {
       "module-lock-info": "This {{module_type, singular}} is license-protected and requires that you purchase an unlock key from the content owner!",
@@ -705,6 +724,7 @@
     "invalid-settings": "Enter a display name without control characters."
   },
   "feature-flags": {
+    "ezraDailyDevotional": "Daily devotional panel",
     "menu-button": "Toggle app features",
     "title": "Toggle app features",
     "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",
