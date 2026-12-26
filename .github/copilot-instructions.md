@@ -79,6 +79,11 @@ if (obj?.property) {  // Don't use optional chaining
 
 ## General Guidelines
 
+### Tool Panel Controls
+Use the existing dictionary panel's jQuery selectmenu for module selectors and
+its shared module-info button styling for module information controls. Preserve
+the app's desktop and mobile sizing conventions and accessible labels.
+
 ### Options Menu Buttons
 When adding an options-menu button, match the styling and full-width sizing of
 the existing buttons in `html/display_options_menu.html` and the shared

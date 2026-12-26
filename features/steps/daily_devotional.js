@@ -103,6 +103,137 @@ Then('devotional modules and calendar navigation work independently of dictionar
   expect(result.followsToday).to.equal(true);
 });
 
+Then('the devotional module selector and information button work like the dictionary controls', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = registry.getInstance('devotional-panel');
+    const buttons = document.getElementById('panel-buttons');
+    const original = {
+      local: ipcNsi.getAllLocalModules,
+      entry: ipcNsi.getRawModuleEntry,
+      get: ipcSettings.get,
+      set: ipcSettings.set,
+      info: app_controller.info_popup.showAppInfo,
+      mobile: platformHelper.isMobile,
+      panel: buttons.activePanel,
+      enabled: document.documentElement.classList.contains('feature-ezraDailyDevotional')
+    };
+    let modules = [
+      { name: 'First', description: 'First devotional', hasDailyDevotion: true },
+      { name: 'Second', description: 'Second devotional', hasDailyDevotion: true }
+    ];
+    let saved = 'First';
+    let infoModule;
+    try {
+      ipcNsi.getAllLocalModules = async () => modules;
+      ipcNsi.getRawModuleEntry = async module => `<p>${module}</p>`;
+      ipcSettings.get = async () => saved;
+      ipcSettings.set = async (key, value) => { saved = value; };
+      app_controller.info_popup.showAppInfo = module => { infoModule = module; };
+      platformHelper.isMobile = () => false;
+      document.documentElement.classList.add('feature-ezraDailyDevotional');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+      await buttons._updatePanels('devotional-panel', false);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await panel.refresh();
+      const widget = document.getElementById('devotional-module-button');
+      const menu = document.getElementById('devotional-module-menu');
+      const row = document.querySelector('.devotional-module-controls');
+      const previousWidth = row.style.width;
+      const layouts = [200, 400, 600].map(width => {
+        row.style.width = `${width}px`;
+        $(panel.select).selectmenu('open');
+        const rowBox = row.getBoundingClientRect();
+        const buttonBox = widget.getBoundingClientRect();
+        const infoBox = document.getElementById('devotional-info').getBoundingClientRect();
+        const menuBox = menu.getBoundingClientRect();
+        $(panel.select).selectmenu('close');
+        return {
+          width: buttonBox.width,
+          remainingSpace: rowBox.right - infoBox.right,
+          sameRow: Math.abs(buttonBox.top - infoBox.top),
+          menuWidth: menuBox.width,
+          menuAlignment: Math.abs(buttonBox.left - menuBox.left)
+        };
+      });
+      row.style.width = previousWidth;
+      const desktopItems = [...menu.querySelectorAll('li')].map(item => item.textContent.trim());
+      const info = document.getElementById('devotional-info');
+      const dictionaryInfo = document.getElementById('dictionary-panel-info-button');
+      const styles = element => {
+        const style = getComputedStyle(element);
+        return {
+          padding: style.padding, border: style.border, boxSizing: style.boxSizing,
+          fontSize: style.fontSize, fontFamily: style.fontFamily, lineHeight: style.lineHeight,
+          color: style.color, backgroundColor: style.backgroundColor
+        };
+      };
+      const infoStyles = [styles(info), styles(dictionaryInfo)];
+      menu.querySelectorAll('li')[1].dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      await new Promise(resolve => setTimeout(resolve, 50));
+      info.click();
+      const selected = panel.select.value;
+      const reading = panel.content.textContent;
+      const selectedLabel = widget.textContent.trim();
+      modules = [];
+      await panel.refresh();
+      const hiddenWhenEmpty = document.getElementById('devotional-controls').classList.contains('hidden');
+      modules = [{ name: 'Third', description: 'Third devotional', hasDailyDevotion: true }];
+      $(panel.select).selectmenu('destroy');
+      platformHelper.isMobile = () => true;
+      await panel.refresh();
+      const mobileWidget = document.getElementById('devotional-module-button');
+      const mobileMenu = document.getElementById('devotional-module-menu');
+      return {
+        layouts, desktopItems, infoStyles, selected, saved, reading, selectedLabel, infoModule, hiddenWhenEmpty,
+        restored: !document.getElementById('devotional-controls').classList.contains('hidden'),
+        mobileItems: [...mobileMenu.querySelectorAll('li')].map(item => item.textContent.trim()),
+        mobileLabel: mobileWidget.textContent.trim(),
+        accessibleName: mobileWidget.getAttribute('aria-label'),
+        expectedName: `${i18n.t('daily-devotional.module')}: Third`,
+        visibleLabel: !!document.querySelector('label[for="devotional-module"]')
+      };
+    } finally {
+      if ($(panel.select).data('selectmenu')) $(panel.select).selectmenu('destroy');
+      ipcNsi.getAllLocalModules = original.local;
+      ipcNsi.getRawModuleEntry = original.entry;
+      ipcSettings.get = original.get;
+      ipcSettings.set = original.set;
+      app_controller.info_popup.showAppInfo = original.info;
+      platformHelper.isMobile = original.mobile;
+      if (panel.active) await panel.refresh();
+      if (original.panel && original.panel !== 'devotional-panel') {
+        await buttons._updatePanels(original.panel, false);
+      }
+      document.documentElement.classList.toggle('feature-ezraDailyDevotional', original.enabled);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await registry.transition;
+    }
+  });
+  expect(result.layouts[1].width).to.be.greaterThan(300);
+  expect(result.layouts[2].width).to.be.greaterThan(result.layouts[1].width);
+  result.layouts.forEach(layout => {
+    expect(layout.remainingSpace).to.be.closeTo(0, 1);
+    expect(layout.sameRow).to.be.lessThan(5);
+    expect(layout.menuWidth).to.be.closeTo(layout.width, 2);
+    expect(layout.menuAlignment).to.be.lessThan(3);
+  });
+  expect(result.desktopItems).to.deep.equal(['First devotional', 'Second devotional']);
+  expect(result.infoStyles[0]).to.deep.equal(result.infoStyles[1]);
+  expect(result.selected).to.equal('Second');
+  expect(result.saved).to.equal('Second');
+  expect(result.selectedLabel).to.equal('Second devotional');
+  expect(result.reading).to.equal('Second');
+  expect(result.infoModule).to.equal('Second');
+  expect(result.hiddenWhenEmpty).to.equal(true);
+  expect(result.restored).to.equal(true);
+  expect(result.mobileItems).to.deep.equal(['Third']);
+  expect(result.mobileLabel).to.equal('Third');
+  expect(result.accessibleName).to.equal(result.expectedName);
+  expect(result.visibleLabel).to.equal(false);
+});
+
 Then('the devotional feature controls its panel and assistant without interrupting an installation', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
@@ -233,10 +364,15 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
         await new Promise(resolve => setTimeout(resolve, 300));
         const section = panel.panel.getBoundingClientRect();
         const content = panel.content.getBoundingClientRect();
+        const row = document.querySelector('.devotional-module-controls').getBoundingClientRect();
+        const selector = document.getElementById('devotional-module-button').getBoundingClientRect();
+        const info = document.getElementById('devotional-info').getBoundingClientRect();
         measurements.push({
           width: window.innerWidth, height: window.innerHeight,
           inset: content.left - section.left,
-          contentHeight: content.height, overflow: content.bottom - section.bottom
+          contentHeight: content.height, overflow: content.bottom - section.bottom,
+          selectorWidth: selector.width, rowWidth: row.width,
+          infoInset: row.right - info.right, verticalOffset: Math.abs(selector.top - info.top)
         });
       }
       return measurements;
@@ -259,6 +395,9 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
     expect(layout.inset).to.be.lessThan(30);
     expect(layout.contentHeight).to.be.greaterThan(15);
     expect(layout.overflow).to.be.at.most(2);
+    expect(layout.selectorWidth).to.be.greaterThan(layout.rowWidth * 0.6);
+    expect(layout.infoInset).to.be.closeTo(0, 1);
+    expect(layout.verticalOffset).to.be.lessThan(5);
   });
 });
 

@@ -24,8 +24,29 @@
   height: calc(100% - 18em) !important;
 }
 
-#devotional-controls select {
-  max-width: 80%;
+#devotional-panel .ui-icon-triangle-1-s {
+  display: unset !important;
+}
+
+.devotional-module-controls {
+  display: flex;
+  align-items: center;
+}
+
+.devotional-module-controls > span {
+  flex: 1;
+  min-width: 0;
+}
+
+#devotional-module-button {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+#devotional-info {
+  box-sizing: content-box;
+  flex: none;
+  line-height: 1.3;
 }
 
 .devotional-date-controls {

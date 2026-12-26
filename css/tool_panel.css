@@ -335,6 +335,15 @@ body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
   font-size: 0.9em !important;
 }
 
+#dictionary-panel-info-button,
+#devotional-info {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0.5em 0.8em;
+  text-align: center;
+  cursor: pointer;
+}
+
 #tag-statistics-panel-wrapper {
   padding: 0 !important;
   height: calc(100% - 2.9em);

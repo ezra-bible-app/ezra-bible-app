@@ -21,9 +21,10 @@ const template = html`
         <button id="devotional-configure" type="button" class="fg-button ui-corner-all ui-state-default" i18n="daily-devotional.configure"></button>
       </div>
       <div id="devotional-controls" class="hidden">
-        <label for="devotional-module" i18n="daily-devotional.module"></label>
-        <select id="devotional-module"></select>
-        <button id="devotional-info" type="button" i18n="[title]menu.show-module-info;[aria-label]menu.show-module-info"><i class="fas fa-info"></i></button>
+        <div class="devotional-module-controls">
+          <select id="devotional-module" i18n="[aria-label]daily-devotional.module"></select>
+          <button id="devotional-info" type="button" class="fg-button module-info-button ui-corner-all ui-state-default" i18n="[title]menu.show-module-info;[aria-label]menu.show-module-info"><i class="fas fa-info"></i></button>
+        </div>
         <div class="devotional-date-controls">
           <button id="devotional-previous" type="button" i18n="[title]daily-devotional.previous;[aria-label]daily-devotional.previous"><i class="fas fa-chevron-left"></i></button>
           <input id="devotional-date" type="date" i18n="[aria-label]daily-devotional.date">
@@ -63,10 +64,6 @@ class DevotionalPanel {
     this.active = false;
     this.timer = null;
 
-    this.select.addEventListener('change', () => this.run(async () => {
-      await ipcSettings.set('selectedDevotional', this.select.value);
-      await this.render();
-    }));
     document.getElementById('devotional-configure').addEventListener('click', () => app_controller.openModuleSettingsAssistant('DEVOTIONAL'));
     document.getElementById('devotional-info').addEventListener('click', () => app_controller.info_popup.showAppInfo(this.select.value));
     document.getElementById('devotional-previous').addEventListener('click', () => this.changeDay(-1));
@@ -136,7 +133,7 @@ class DevotionalPanel {
     modules.forEach(module => {
       const option = document.createElement('option');
       option.value = module.name;
-      option.textContent = module.description;
+      option.textContent = platformHelper.isMobile() ? module.name : module.description;
       this.select.append(option);
     });
     document.getElementById('devotional-empty').classList.toggle('hidden', modules.length > 0);
@@ -148,6 +145,19 @@ class DevotionalPanel {
       return;
     }
     this.select.value = modules.some(module => module.name === saved) ? saved : modules[0].name;
+    $(this.select).selectmenu({
+      width: platformHelper.isMobile() ? 110 : 200,
+      change: () => this.run(async () => {
+        await ipcSettings.set('selectedDevotional', this.select.value);
+        await this.render();
+      }),
+      open: () => {
+        const button = $('#devotional-module-button');
+        const menu = $('#devotional-module-menu');
+        menu.width(button.outerWidth());
+        menu.parent().position({ of: button, my: 'left top', at: 'left bottom', collision: 'flip' });
+      }
+    });
     await this.render();
   }
 
@@ -158,6 +168,10 @@ class DevotionalPanel {
       weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
     });
     if (!this.select.value) return;
+    const selectButton = document.getElementById('devotional-module-button');
+    if (selectButton) {
+      selectButton.setAttribute('aria-label', `${i18n.t('daily-devotional.module')}: ${this.select.selectedOptions[0].textContent}`);
+    }
     this.status.textContent = i18n.t('general.loading');
     this.content.textContent = '';
     this.referenceBox.hideReferenceBox();
