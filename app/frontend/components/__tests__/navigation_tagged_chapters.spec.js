@@ -175,7 +175,7 @@ describe('chapter tag indicators', () => {
     app_controller.book_selection_menu = { updateRecentPassages: jest.fn().mockResolvedValue() };
 
     await pane.goToChapter(2, false, false);
-    expect(app_controller.text_controller.loadBook).toHaveBeenCalledWith('book', 'Book', 'Book', false, 2);
+    expect(app_controller.text_controller.loadBook).toHaveBeenCalledWith('book', 'Book', 'Book', false, 2, true);
     expect(app_controller.book_selection_menu.updateRecentPassages).toHaveBeenCalledWith('book', 2);
     expect(ipcDb.getBibleBook).not.toHaveBeenCalled();
   });
@@ -218,7 +218,7 @@ describe('chapter tag indicators', () => {
     currentTab.getBookTitle = () => 'Book';
     currentTab.getReferenceBookTitle = () => 'Book';
     await pane.goToChapter(2, false, false);
-    expect(app_controller.text_controller.loadBook).toHaveBeenCalledWith('book', 'Book', 'Book', false, 2);
+    expect(app_controller.text_controller.loadBook).toHaveBeenCalledWith('book', 'Book', 'Book', false, 2, true);
     expect(pane.getHighlightedChapter).not.toHaveBeenCalled();
   });
 
