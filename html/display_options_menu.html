@@ -53,6 +53,37 @@
 </div>
 
 <div class="options-group" style="clear: both;">
+  <div class="options-header" i18n="general.general-options"></div>
+
+  <config-option id="checkNewReleasesOption" settingsKey="checkNewReleases" label="general.check-new-releases" checkedByDefault="true"></config-option>
+  <config-option id="sendCrashReportsOption" settingsKey="sendCrashReports" label="general.send-crash-reports" checkedByDefault="true"></config-option>
+  <config-option id="copyVerseReferenceBeforeTextOption" settingsKey="copyVerseReferenceBeforeText" label="general.copy-verse-reference-before-text" checkedByDefault="false"></config-option>
+
+  <div class="switch-box cloud-sync-option">
+    <button id="setup-cloud-sync-button" class="fg-button ui-corner-all ui-state-default" i18n="cloud-sync.setup-cloud-sync"></button>
+  </div>
+  <config-option id="bibleSyncEnabledOption" class="bible-sync-option" label="bible-sync.toggle" autoLoad="false"></config-option>
+  <div class="switch-box bible-sync-option">
+    <button id="setup-bible-sync-button" class="fg-button ui-corner-all ui-state-default" i18n="bible-sync.setup"></button>
+  </div>
+  <div class="switch-box">
+    <button id="select-app-features-button" class="fg-button ui-corner-all ui-state-default" i18n="feature-flags.menu-button"></button>
+  </div>
+</div>
+
+<div class="options-group">
+  <div class="options-header" i18n="bible-browser.bible-browser-layout"></div>
+
+  <config-option id="showBookChapterNavigationOption" settingsKey="showBookChapterNavigation" label="bible-browser.show-book-chapter-navigation" checkedByDefault="false"></config-option>
+  <config-option id="showHeaderNavigationOption" settingsKey="showHeaderNavigation" label="bible-browser.show-header-navigation" checkedByDefault="false"></config-option>
+  <config-option id="showChapterNavOption" settingsKey="showChapterNav" label="bible-browser.show-chapter-headings" checkedByDefault="true"></config-option>
+  <config-option id="showTabSearchOption" settingsKey="showTabSearch" label="bible-browser.show-tab-search" checkedByDefault="false"></config-option>
+  <config-option id="showBookMenuInEmptyTabsOption" settingsKey="showBookMenuInEmptyTabs" label="bible-browser.show-book-menu-in-empty-tabs" checkedByDefault="false"></config-option>
+  <config-option id="showTagIndicatorOption" class="tagging-option" settingsKey="showTagIndicators" label="bible-browser.show-tag-indicators" checkedByDefault="false"></config-option>
+  <config-option id="showNoteIndicatorOption" class="note-taking-option" settingsKey="showNoteIndicators" label="bible-browser.show-note-indicators" checkedByDefault="false"></config-option>
+</div>
+
+<div class="options-group" style="clear: both;">
   <div class="options-header" i18n="bible-browser.display"></div>
 
   <config-option id="useSystemTheme" settingsKey="useSystemTheme" label="bible-browser.use-system-theme" checkedByDefault="true" autoLoad="false"></config-option>
@@ -71,37 +102,6 @@
 
   <div class="switch-box">
     <button id="show-typeface-settings-button" class="fg-button ui-corner-all ui-state-default" i18n="general.type-face.configure-typeface"></button>
-  </div>
-</div>
-
-<div class="options-group">
-  <div class="options-header" i18n="bible-browser.bible-browser-layout"></div>
-
-  <config-option id="showBookChapterNavigationOption" settingsKey="showBookChapterNavigation" label="bible-browser.show-book-chapter-navigation" checkedByDefault="false"></config-option>
-  <config-option id="showHeaderNavigationOption" settingsKey="showHeaderNavigation" label="bible-browser.show-header-navigation" checkedByDefault="false"></config-option>
-  <config-option id="showChapterNavOption" settingsKey="showChapterNav" label="bible-browser.show-chapter-headings" checkedByDefault="true"></config-option>
-  <config-option id="showTabSearchOption" settingsKey="showTabSearch" label="bible-browser.show-tab-search" checkedByDefault="false"></config-option>
-  <config-option id="showBookMenuInEmptyTabsOption" settingsKey="showBookMenuInEmptyTabs" label="bible-browser.show-book-menu-in-empty-tabs" checkedByDefault="false"></config-option>
-  <config-option id="showTagIndicatorOption" class="tagging-option" settingsKey="showTagIndicators" label="bible-browser.show-tag-indicators" checkedByDefault="false"></config-option>
-  <config-option id="showNoteIndicatorOption" class="note-taking-option" settingsKey="showNoteIndicators" label="bible-browser.show-note-indicators" checkedByDefault="false"></config-option>
-</div>
-
-<div class="options-group" style="clear: both;">
-  <div class="options-header" i18n="general.general-options"></div>
-
-  <config-option id="checkNewReleasesOption" settingsKey="checkNewReleases" label="general.check-new-releases" checkedByDefault="true"></config-option>
-  <config-option id="sendCrashReportsOption" settingsKey="sendCrashReports" label="general.send-crash-reports" checkedByDefault="true"></config-option>
-  <config-option id="copyVerseReferenceBeforeTextOption" settingsKey="copyVerseReferenceBeforeText" label="general.copy-verse-reference-before-text" checkedByDefault="false"></config-option>
-
-  <div class="switch-box cloud-sync-option">
-    <button id="setup-cloud-sync-button" class="fg-button ui-corner-all ui-state-default" i18n="cloud-sync.setup-cloud-sync"></button>
-  </div>
-  <config-option id="bibleSyncEnabledOption" class="bible-sync-option" label="bible-sync.toggle" autoLoad="false"></config-option>
-  <div class="switch-box bible-sync-option">
-    <button id="setup-bible-sync-button" class="fg-button ui-corner-all ui-state-default" i18n="bible-sync.setup"></button>
-  </div>
-  <div class="switch-box">
-    <button id="select-app-features-button" class="fg-button ui-corner-all ui-state-default" i18n="feature-flags.menu-button"></button>
   </div>
 </div>
 
