@@ -1439,6 +1439,11 @@ main.content {
   overflow-y: auto;
 }
 
+.feature-selection-dialog #feature-selection-box {
+  padding-top: 1em;
+  padding-left: 1.5em;
+}
+
 .feature-selection-intro {
   margin: 0 0 0.75em;
 }
