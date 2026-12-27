@@ -419,6 +419,12 @@ class CloudModuleHelper {
     }
   }
 
+  /**
+   * Downloads the named module package from the configured cloud repository, extracts it
+   * into the local SWORD directory using node-sword-interface, which also refreshes the
+   * local module list after installation. Reports progress through the optional callback
+   * and returns 0 on success or -1 on failure.
+   */
   async installCloudModule(moduleCode, progressCB) {
     const config = this._getConfig();
     const repoPath = normalizeRepoPath(config.get(CUSTOM_MODULE_REPO_KEY, ''));
@@ -526,6 +532,12 @@ class CloudModuleHelper {
     }
   }
 
+  /**
+   * Downloads and extracts a cloud ZIP to verify it has the SWORD module directory
+   * structure, reads its module ID from a .conf file, and checks whether that module
+   * is already installed. Returns the validation status and module details, then
+   * removes the temporary download and extracted files.
+   */
   async validateModuleZip(remotePath, storage) {
     const tempDir = this._platformHelper.getTempDir();
     const extractDir = path.join(tempDir, `extract_${Date.now()}`);
