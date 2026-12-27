@@ -723,7 +723,7 @@
     "ezraCloudSync": "Cloud sync functionality",
     "ezraCustomRepositories": "Custom repositories"
   },
-  "daily-devotional": {
+  "devotional-panel": {
     "title": "Daily devotional",
     "configure": "Configure daily devotionals",
     "module": "Devotional module",

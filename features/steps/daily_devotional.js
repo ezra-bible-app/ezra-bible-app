@@ -412,7 +412,7 @@ Then('the devotional module selector and information button work like the dictio
         mobileItems: [...mobileMenu.querySelectorAll('li')].map(item => item.textContent.trim()),
         mobileLabel: mobileWidget.textContent.trim(),
         accessibleName: mobileWidget.getAttribute('aria-label'),
-        expectedName: `${i18n.t('daily-devotional.module')}: Third`,
+        expectedName: `${i18n.t('devotional-panel.module')}: Third`,
         visibleLabel: !!document.querySelector('label[for="devotional-module"]')
       };
     } finally {

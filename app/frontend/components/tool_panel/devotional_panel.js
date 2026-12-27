@@ -26,7 +26,7 @@ const ReferenceBoxHelper = require('./reference_box_helper.js');
 const template = html`
 <section id="devotional-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons" tabindex="0">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
-    <a href="#" i18n="daily-devotional.title"></a>
+    <a href="#" i18n="devotional-panel.title"></a>
     <div id="devotional-panel-fullscreen-button" class="panel-header-icon panel-fullscreen-button fg-button ui-corner-all ui-state-default" i18n="[title]menu.fullscreen">
       <i class="fas fa-expand"></i>
     </div>
@@ -34,23 +34,23 @@ const template = html`
   <div id="devotional-panel-wrapper">
     <div id="devotional-panel-main" class="panel-wrapper ui-widget-content">
       <div id="devotional-empty" class="hidden">
-        <p i18n="daily-devotional.no-modules"></p>
-        <button id="devotional-configure" type="button" class="fg-button ui-corner-all ui-state-default" i18n="daily-devotional.configure"></button>
+        <p i18n="devotional-panel.no-modules"></p>
+        <button id="devotional-configure" type="button" class="fg-button ui-corner-all ui-state-default" i18n="devotional-panel.configure"></button>
       </div>
       <div id="devotional-controls" class="hidden">
         <div class="devotional-module-controls">
-          <select id="devotional-module" i18n="[aria-label]daily-devotional.module"></select>
+          <select id="devotional-module" i18n="[aria-label]devotional-panel.module"></select>
           <button id="devotional-info" type="button" class="fg-button module-info-button ui-corner-all ui-state-default" i18n="[title]menu.show-module-info;[aria-label]menu.show-module-info"><i class="fas fa-info"></i></button>
         </div>
         <div class="devotional-date-controls">
-          <button id="devotional-previous" type="button" class="fg-button ui-corner-all ui-state-default" i18n="[title]daily-devotional.previous;[aria-label]daily-devotional.previous"><i class="fas fa-chevron-left"></i></button>
-          <input id="devotional-date" type="date" i18n="[aria-label]daily-devotional.date">
-          <button id="devotional-next" type="button" class="fg-button ui-corner-all ui-state-default" i18n="[title]daily-devotional.next;[aria-label]daily-devotional.next"><i class="fas fa-chevron-right"></i></button>
-          <button id="devotional-today" type="button" class="fg-button ui-corner-all ui-state-default" i18n="daily-devotional.today"></button>
+          <button id="devotional-previous" type="button" class="fg-button ui-corner-all ui-state-default" i18n="[title]devotional-panel.previous;[aria-label]devotional-panel.previous"><i class="fas fa-chevron-left"></i></button>
+          <input id="devotional-date" type="date" i18n="[aria-label]devotional-panel.date">
+          <button id="devotional-next" type="button" class="fg-button ui-corner-all ui-state-default" i18n="[title]devotional-panel.next;[aria-label]devotional-panel.next"><i class="fas fa-chevron-right"></i></button>
+          <button id="devotional-today" type="button" class="fg-button ui-corner-all ui-state-default" i18n="devotional-panel.today"></button>
         </div>
         <div class="devotional-date-heading">
           <div id="devotional-date-label" aria-live="polite"></div>
-          <button id="devotional-copy" type="button" class="fg-button copy-devotional-button ui-corner-all ui-state-default" i18n="[title]daily-devotional.copy;[aria-label]daily-devotional.copy" disabled><i class="fas fa-copy copy-icon"></i></button>
+          <button id="devotional-copy" type="button" class="fg-button copy-devotional-button ui-corner-all ui-state-default" i18n="[title]devotional-panel.copy;[aria-label]devotional-panel.copy" disabled><i class="fas fa-copy copy-icon"></i></button>
         </div>
       </div>
       <div id="devotional-status" role="status"></div>
@@ -175,7 +175,7 @@ class DevotionalPanel {
       console.error('Daily devotional panel failed:', error);
       this.content.textContent = '';
       this.copyButton.disabled = true;
-      this.status.textContent = i18n.t('daily-devotional.error');
+      this.status.textContent = i18n.t('devotional-panel.error');
     });
   }
 
@@ -273,7 +273,7 @@ class DevotionalPanel {
     const selectButton = document.getElementById('devotional-module-button');
 
     if (selectButton) {
-      selectButton.setAttribute('aria-label', `${i18n.t('daily-devotional.module')}: ${this.select.selectedOptions[0].textContent}`);
+      selectButton.setAttribute('aria-label', `${i18n.t('devotional-panel.module')}: ${this.select.selectedOptions[0].textContent}`);
     }
 
     this.status.textContent = i18n.t('general.loading');
@@ -283,7 +283,7 @@ class DevotionalPanel {
     const entry = await ipcNsi.getRawModuleEntry(this.select.value, key, true);
     if (sequence !== this.sequence) return;
 
-    this.status.textContent = entry == null || entry === '' ? i18n.t('daily-devotional.no-reading') : '';
+    this.status.textContent = entry == null || entry === '' ? i18n.t('devotional-panel.no-reading') : '';
     if (!entry) return;
 
     const markup = swordModuleHelper.formatDictionaryMarkup(entry)
@@ -333,11 +333,11 @@ class DevotionalPanel {
       } else {
         await getPlatform().copyToClipboard(text, htmlText);
       }
-      uiHelper.showSuccessMessage(i18n.t('daily-devotional.copy-success'));
+      uiHelper.showSuccessMessage(i18n.t('devotional-panel.copy-success'));
     } catch (error) {
       console.error('Could not copy daily devotional:', error);
       // eslint-disable-next-line no-undef
-      iziToast.error({ message: i18n.t('daily-devotional.copy-error'), position: platformHelper.getIziPosition() });
+      iziToast.error({ message: i18n.t('devotional-panel.copy-error'), position: platformHelper.getIziPosition() });
     }
   }
 }
@@ -346,7 +346,7 @@ DevotionalPanel.panelDefinition = {
   id: 'devotional-panel',
   featureClass: 'feature-ezraDailyDevotional',
   event: 'on-devotional-panel-switched',
-  title: 'daily-devotional.title',
+  title: 'devotional-panel.title',
   icon: 'fa fa-calendar-day',
   stylesheet: 'css/devotional_panel.css',
   markup: template.innerHTML,
