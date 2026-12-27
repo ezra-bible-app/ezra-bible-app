@@ -465,7 +465,7 @@ Then('the related entries section releases space when no verse is selected', asy
   expect(result.layouts[1].keysHidden).to.be.closeTo(600 - 4.6 * 16, 0.1);
   expect(result.layouts[1].keysVisible).to.be.closeTo(600 - 11.1 * 16, 0.1);
   expect(result.layouts[1].entryHidden).to.be.closeTo(600 - 5.5 * 16, 0.1);
-  expect(result.layouts[1].entryVisible).to.be.closeTo(600 - 9.5 * 16, 0.1);
+  expect(result.layouts[1].entryVisible).to.be.closeTo(600 - 12 * 16, 0.1);
 });
 
 Then('the related entries scrollbar aligns with the dictionary list', async function () {
@@ -481,11 +481,12 @@ Then('the related entries scrollbar aligns with the dictionary list', async func
       frameDocument.body.innerHTML = '<div id="dictionary-panel" class="dictionary-context-visible" ' +
         'style="height:600px;width:320px;font-size:16px">' +
         '<div id="dictionary-panel-wrapper" style="border:1px solid">' +
-        '<div id="dictionary-panel-context"><div id="dictionary-panel-context-entries" ' +
+        '<div id="dictionary-panel-context" class="dictionary-panel-context"><div id="dictionary-panel-context-entries" ' +
         'class="dictionary-panel-context-entries"><div style="height:200px"></div></div></div></div>' +
         '<div id="dictionary-panel-keys" style="border:1px solid"></div></div>';
       const entries = frameDocument.getElementById('dictionary-panel-context-entries');
       const keys = frameDocument.getElementById('dictionary-panel-keys');
+      const context = frameDocument.getElementById('dictionary-panel-context');
       return [[1200, 700], [700, 900]].map(([width, height]) => {
         frame.style.width = `${width}px`;
         frame.style.height = `${height}px`;
@@ -494,9 +495,11 @@ Then('the related entries scrollbar aligns with the dictionary list', async func
           width,
           entriesRight: entries.getBoundingClientRect().right,
           keysRight: keys.getBoundingClientRect().right - parseFloat(keyStyle.borderRightWidth),
+          paddingLeft: parseFloat(frame.contentWindow.getComputedStyle(context).paddingLeft),
           overflows: entries.scrollHeight > entries.clientHeight
         };
       });
+
     } finally {
       frame.remove();
     }
@@ -504,6 +507,53 @@ Then('the related entries scrollbar aligns with the dictionary list', async func
 
   for (const layout of result) {
     expect(layout.overflows, `viewport ${layout.width}`).to.equal(true);
+    expect(layout.paddingLeft, `viewport ${layout.width}`).to.equal(8);
     expect(layout.entriesRight, `viewport ${layout.width}`).to.be.closeTo(layout.keysRight, 0.1);
+  }
+});
+
+Then('dictionary details fit when related entries are visible', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    try {
+      const sheet = Array.from(document.styleSheets).find(item => item.href && item.href.endsWith('/css/dictionary_panel.css'));
+      const frameDocument = frame.contentDocument;
+      const style = frameDocument.createElement('style');
+      style.textContent = Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+      frameDocument.head.appendChild(style);
+      frameDocument.body.innerHTML = '<div id="dictionary-panel" class="dict-entry-shown" ' +
+        'style="height:600px;width:320px;font-size:16px">' +
+        '<div style="height:1.5em"></div><div id="dictionary-panel-wrapper"></div>' +
+        '<div id="dictionary-panel-keys"></div><div id="dictionary-panel-content"></div>' +
+        '<div id="dictionary-panel-reference-box"></div></div>';
+      const panel = frameDocument.getElementById('dictionary-panel');
+      const content = frameDocument.getElementById('dictionary-panel-content');
+      const reference = frameDocument.getElementById('dictionary-panel-reference-box');
+      const layouts = [];
+      for (const [width, height] of [[1200, 700], [700, 900]]) {
+        frame.style.width = `${width}px`;
+        frame.style.height = `${height}px`;
+        for (const withReference of [false, true]) {
+          panel.classList.toggle('with-reference-box', withReference);
+          reference.style.display = withReference ? 'block' : 'none';
+          panel.classList.remove('dictionary-context-visible');
+          const hiddenBottom = (withReference ? reference : content).getBoundingClientRect().bottom;
+          panel.classList.add('dictionary-context-visible');
+          const visibleBottom = (withReference ? reference : content).getBoundingClientRect().bottom;
+          layouts.push({ width, withReference, hiddenBottom, visibleBottom, panelBottom: panel.getBoundingClientRect().bottom });
+        }
+      }
+      return layouts;
+    } finally {
+      frame.remove();
+    }
+  });
+
+  for (const layout of result) {
+    expect(layout.visibleBottom, `${layout.width}px, reference box: ${layout.withReference}`)
+      .to.be.at.most(layout.hiddenBottom + 0.2);
+    expect(layout.visibleBottom, `${layout.width}px, reference box: ${layout.withReference}`)
+      .to.be.at.most(layout.panelBottom + 0.2);
   }
 });
