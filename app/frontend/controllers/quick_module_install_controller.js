@@ -287,6 +287,14 @@ function createDialog(modules) {
         .quick-module-install-dialog .error, .quick-module-install-dialog .quick-install-error { color: var(--text-color-red); }
         .darkmode--activated .quick-module-install-dialog .error,
         .darkmode--activated .quick-module-install-dialog .quick-install-error { color: var(--text-color-red-darkmode); }
+        .quick-install-buttons .ui-dialog-buttonset {
+          display: flex;
+          float: none;
+          justify-content: flex-end;
+          width: 100%;
+        }
+        .quick-install-buttons .quick-install-confirm { order: 1; }
+        .quick-install-buttons .quick-install-cancel { order: 2; margin-right: 0; }
       </style>
       <p class="quick-install-modules"></p>
       <p class="quick-install-warning"></p>
