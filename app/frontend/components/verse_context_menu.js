@@ -277,30 +277,51 @@ class VerseContextMenu extends HTMLElement {
           const bookLongTitle = await ipcDb.getBookLongTitle(book);
           const bookTitleTranslation = await ipcDb.getBookTitleTranslation(book);
 
+          if (app_controller.tab_controller.getTab() !== tab) {
+            return;
+          }
+
           const newTab = await app_controller.tab_controller.addTab();
+          if (!newTab) {
+            throw new Error('Could not open a new tab for the selected verse');
+          }
           newTab.setBibleTranslationId(bibleTranslationId);
           newTab.setSecondBibleTranslationId(secondBibleTranslationId);
+          await app_controller.tab_controller.waitForTabShow(newTab);
+
+          if (app_controller.tab_controller.getTab() !== newTab) {
+            return;
+          }
 
           const instantLoad = await app_controller.translation_controller.isInstantLoadingBook(bibleTranslationId,
                                                                                                secondBibleTranslationId,
                                                                                                book);
+          if (app_controller.tab_controller.getTab() !== newTab) {
+            return;
+          }
 
-          await app_controller.text_controller.loadBook(book,
-                                                        bookTitleTranslation,
-                                                        bookLongTitle,
-                                                        instantLoad,
-                                                        chapter);
+          const loaded = await app_controller.text_controller.loadBook(book,
+                                                                       bookTitleTranslation,
+                                                                       bookLongTitle,
+                                                                       instantLoad,
+                                                                       chapter);
+
+          if (loaded === false || app_controller.tab_controller.getTab() !== newTab) {
+            return;
+          }
 
           const verseList = verseListController.getCurrentVerseList()[0];
-          const verseElement = verseList.querySelector(`.verse-nr-${absoluteVerseNr}`);
-          const verseTextContainer = verseElement.querySelector('.verse-text-container');
+          const verseElement = verseList && verseList.querySelector(`.verse-nr-${absoluteVerseNr}`);
+          const verseTextContainer = verseElement && verseElement.querySelector('.verse-text-container');
 
-          if (verseTextContainer) {
-            if (platformHelper.isElectron()) {
-              verseElement.scrollIntoView();
-            }
+          if (!verseTextContainer) {
+            throw new Error(`Could not select verse ${absoluteVerseNr} in ${book}`);
+          }
 
-            await app_controller.verse_selection.setVerseAsSelection(verseTextContainer);
+          await app_controller.verse_selection.setVerseAsSelection(verseTextContainer);
+          if (app_controller.tab_controller.getTab() === newTab) {
+            const verseListFrame = verseListController.getCurrentVerseListFrame()[0];
+            uiHelper.scrollElementToTop(verseListFrame, verseElement);
           }
         }
       }
