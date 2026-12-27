@@ -177,6 +177,8 @@ module.exports.localizeContainer = function (container, module_type) {
     context = i18n.t("module-assistant.module-type-dict", {context: 'gender'});
   } else if (module_type == 'COMMENTARY') {
     context = i18n.t("module-assistant.module-type-commentary", {context: 'gender'});
+  } else if (module_type == 'DEVOTIONAL') {
+    context = i18n.t('module-assistant.module-type-devotional', {context: 'gender'});
   }
 
   container.querySelectorAll('[i18n]').forEach(element => {
@@ -200,6 +202,8 @@ module.exports.localizeText = function (key, data) {
       context = i18n.t("module-assistant.module-type-dict", {context: 'gender'});
     } else if (data == 'COMMENTARY') {
       context = i18n.t("module-assistant.module-type-commentary", {context: 'gender'});
+    } else if (data == 'DEVOTIONAL') {
+      context = i18n.t('module-assistant.module-type-devotional', {context: 'gender'});
     }
 
     data = { module_type: data };

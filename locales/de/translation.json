@@ -42,6 +42,12 @@
     "module-type-bible_dative": "Bibelübersetzungen",
     "module-type-bible_singular": "Diese Übersetzung",
     "module-type-bible_singular-dative": "einer Bibelübersetzung",
+    "module-type-devotional": "daily devotionals",
+    "module-type-devotional_accusative": "daily devotionals",
+    "module-type-devotional_genitive": "daily devotionals",
+    "module-type-devotional_instrumental": "daily devotionals",
+    "module-type-devotional_singular": "daily devotional",
+    "module-type-devotional_singular-genitive": "daily devotional",
     "module-type-dict": "Wörterbücher",
     "module-type-dict_accusative": "Wörterbücher",
     "module-type-dict_dative": "Wörterbüchern",
@@ -117,7 +123,8 @@
       "select-module-to-be-removed": "Wählen Sie {{module_type, accusative}} die Sie entfernen wollen.",
       "disable-remove-note": "{{module_type, singular}} ist nicht im Benutzerverzeichnis installiert oder unbedingt nötig für die Grundfunktionalität von Ezra Bible App.",
       "removing-modules": "Entferne {{module_type, accusative}}",
-      "removing": "Entferne"
+      "removing": "Entferne",
+      "failed": "Removal failed."
     },
     "unlock": {
       "module-lock-info": "{{module_type, singular}} ist lizenzgeschützt und setzt voraus, dass Sie einen Freischaltschlüssel vom Rechtehalter erwerben!",
@@ -690,6 +697,7 @@
     "invalid-settings": "Geben Sie einen Anzeigenamen ohne Steuerzeichen ein."
   },
   "feature-flags": {
+    "ezraDailyDevotional": "Daily devotional panel",
     "menu-button": "Toggle app features",
     "title": "Toggle app features",
     "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",
@@ -706,5 +714,20 @@
     "ezraBibleSync": "BibleSync Co-Navigation",
     "ezraCloudSync": "Cloud sync functionality",
     "ezraCustomRepositories": "Custom repositories"
+  },
+  "devotional-panel": {
+    "title": "Daily devotional",
+    "configure": "Configure daily devotionals",
+    "module": "Devotional module",
+    "date": "Reading date",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "copy": "Copy devotional to clipboard",
+    "copy-success": "Devotional copied to clipboard!",
+    "copy-error": "Unable to copy the devotional to the clipboard.",
+    "no-modules": "No daily devotional modules are installed.",
+    "no-reading": "No reading is available for this date.",
+    "error": "Unable to load the daily devotional."
   }
 }

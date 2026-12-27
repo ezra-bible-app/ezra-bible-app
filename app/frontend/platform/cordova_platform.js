@@ -400,8 +400,8 @@ class CordovaPlatform {
     this.copyTextToClipboard(html);
   }
 
-  copyToClipboard(text, html) {
-    this.copyTextToClipboard(text);
+  copyToClipboard(text, html, onSuccess, onError) {
+    cordova.plugins.clipboard.copy(text, onSuccess, onError);
   }
 
   setupPanelScrollHandler() {

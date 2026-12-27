@@ -27,14 +27,16 @@ const rtfHelper = require('./rtf_helper.js');
 const PUBLIC_LICENSES = ['Public Domain', 'General public license for distribution for any purpose'];
 
 /**
- * SWORD module type strings as returned by node-sword-interface
+ * SWORD module type strings as returned by node-sword-interface. DEVOTIONAL is the
+ * module's SWORD Category value, not a native node-sword-interface module type.
  */
 const SWORD_MODULE_TYPE = {
   BIBLE: 'Biblical Texts',
   COMMENTARY: 'Commentaries',
   DICTIONARY: 'Lexicons / Dictionaries',
   IMAGES: 'Images',
-  MAPS: 'Maps'
+  MAPS: 'Maps',
+  DEVOTIONAL: 'Daily Devotional'
 };
 
 module.exports.SWORD_MODULE_TYPE = SWORD_MODULE_TYPE;
@@ -69,6 +71,44 @@ module.exports.isDictionaryModule = function(moduleOrType) {
 module.exports.isCommentaryModule = function(moduleOrType) {
   const type = typeof moduleOrType === 'string' ? moduleOrType : moduleOrType.type;
   return type === SWORD_MODULE_TYPE.COMMENTARY;
+};
+
+/**
+ * Identifies daily devotional modules by their SWORD configuration category.
+ * @param {Object} swordModule - Module metadata containing its category field.
+ * @returns {boolean} True if the module is marked as a daily devotional.
+ */
+module.exports.isDevotional = function(swordModule) {
+  return swordModule.category === SWORD_MODULE_TYPE.DEVOTIONAL;
+};
+
+/**
+ * Checks whether a module belongs to the module assistant's requested type.
+ * Devotionals are treated as a subset of dictionary modules.
+ * @param {Object} swordModule - SWORD module metadata.
+ * @param {string} type - Assistant module type.
+ * @returns {boolean} True if the module matches the requested type.
+ */
+module.exports.matchesAssistantType = function(swordModule, type) {
+  if (type === 'DEVOTIONAL') return module.exports.isDevotional(swordModule);
+
+  if (type === 'DICT') return !module.exports.isDevotional(swordModule);
+
+  return true;
+};
+
+/**
+ * Determines whether a repository module should be offered for installation.
+ * Excludes unsupported modules and dictionary morphology modules.
+ * @param {Object} swordModule - SWORD module metadata.
+ * @param {string} type - Assistant module type.
+ * @returns {boolean} True if the module is available for installation.
+ */
+module.exports.isAvailableForInstallation = function(swordModule, type) {
+  if (['GerHfa2002', 'GerHfaLex2002', 'Personal', 'NaveLinked'].includes(swordModule.name)) return false;
+
+  return module.exports.matchesAssistantType(swordModule, type) &&
+    (type !== 'DICT' || !swordModule.description.includes('Morph'));
 };
 
 var _moduleVersificationCache = {};
@@ -433,6 +473,15 @@ module.exports.sortModules = function(a,b) {
   }
 };
 
+module.exports.formatDictionaryMarkup = function(content) {
+  return content.replaceAll('<lb', '<p')
+    .replaceAll('lb>', 'p>')
+    .replaceAll('<list>', '<ul>')
+    .replaceAll('</list>', '</ul>')
+    .replaceAll('<item>', '<li>')
+    .replaceAll('</item>', '</li>');
+};
+
 module.exports.getModuleVersionInfo = async function(moduleId, version, getRemoteModule=false) {
   let versionInfo = '';
   
@@ -649,6 +698,49 @@ module.exports.getReferencesFromIndividualOsisRef = async function(bibleTranslat
 module.exports.getReferencesFromScripRef = async function(referenceString, book, chapter) {
   const bibleTranslationId = app_controller.tab_controller.getTab().getBibleTranslationId();
   const xrefs = [];
+
+  const passagePattern = /^\d+(?::[\d,-]+)?$/;
+  const bookPattern = /^(?:[1-3])?[A-Za-z][A-Za-z.]*$/;
+  const tokens = referenceString.trim().split(/\s+/);
+  const explicitReferences = [];
+  let currentBook = null;
+  let tokenIndex = 0;
+  let canParseExplicitReferences = tokens.length > 1;
+
+  while (canParseExplicitReferences && tokenIndex < tokens.length) {
+    const token = tokens[tokenIndex];
+
+    if (passagePattern.test(token)) {
+      if (currentBook == null) {
+        canParseExplicitReferences = false;
+        break;
+      }
+
+      explicitReferences.push(`${currentBook} ${token}`);
+      tokenIndex++;
+      continue;
+    }
+
+    const passage = tokens[tokenIndex + 1];
+    if (!bookPattern.test(token) || passage == null || !passagePattern.test(passage)) {
+      canParseExplicitReferences = false;
+      break;
+    }
+
+    currentBook = token;
+    explicitReferences.push(`${currentBook} ${passage}`);
+    tokenIndex += 2;
+  }
+
+  if (canParseExplicitReferences && explicitReferences.length > 1) {
+    for (const reference of explicitReferences) {
+      const currentReference = transformReferenceToOsis(reference);
+      const splitOsisRefs = await this.getReferencesFromOsisRef(bibleTranslationId, currentReference);
+      xrefs.push(...splitOsisRefs);
+    }
+
+    return xrefs;
+  }
 
   // We fix weird references that look like this: 1Thes 2:9,10,
   referenceString = referenceString.replace(', ', ';');

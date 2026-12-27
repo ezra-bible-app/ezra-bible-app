@@ -9,6 +9,7 @@ window.featureFlags = {
   ezraWordStudy: false,
   ezraNoteFiles: false,
   ezraDictionaryPanel: false,
+  ezraDailyDevotional: false,
   ezraCommentaryPanel: false,
   ezraCompareTranslationPanel: true,
   ezraBibleSync: true,
@@ -113,6 +114,13 @@ Disabling `ezraDictionaryPanel` hides the dictionary panel and prevents
 dictionary links from opening it. Installed dictionaries and the separate word
 study panel are unaffected. Re-enabling the flag restores availability, subject
 to the panel's existing settings.
+
+## Daily devotionals
+
+`ezraDailyDevotional` is disabled by default. Enabling it makes the Daily
+Devotional tool panel and its separate module assistant available. Disabling it
+hides the panel and assistant without uninstalling modules or deleting settings.
+Panel availability is also subject to the independent tool-panel settings.
 
 ## Commentary panel
 

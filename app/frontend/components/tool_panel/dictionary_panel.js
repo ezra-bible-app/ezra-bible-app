@@ -350,12 +350,7 @@ class DictionaryPanel {
       return;
     }
 
-    dictContent = dictContent.replaceAll('<lb', '<p');
-    dictContent = dictContent.replaceAll('lb>', 'p>');
-    dictContent = dictContent.replaceAll('<list>', '<ul>');
-    dictContent = dictContent.replaceAll('</list>', '</ul>');
-    dictContent = dictContent.replaceAll('<item>', '<li>');
-    dictContent = dictContent.replaceAll('</item>', '</li>');
+    dictContent = swordModuleHelper.formatDictionaryMarkup(dictContent);
 
     this.getPanel().classList.add('dict-entry-shown');
     this.getContentContainer().setAttribute('module-context', this._currentDict + ' – ' + keyValue);
@@ -690,7 +685,7 @@ class DictionaryPanel {
     modules.forEach((module) => {
       const hasStrongs = module.hasHebrewStrongsKeys || module.hasGreekStrongsKeys;
 
-      if (!hasStrongs) {
+      if (!hasStrongs && !swordModuleHelper.isDevotional(module)) {
         filteredModules.push(module);
       }
     });

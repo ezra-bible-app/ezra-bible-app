@@ -27,15 +27,17 @@ const path = require('path');
 const DEFAULT_REPO_TIMEOUT = 20000;
 
 /**
- * SWORD module type strings as returned by node-sword-interface.
- * These must be kept in sync with app/frontend/helpers/sword_module_helper.js
+ * SWORD module type strings as returned by node-sword-interface, plus the devotional
+ * category value. DEVOTIONAL is a Category label, not a native module type. Keep in
+ * sync with app/frontend/helpers/sword_module_helper.js.
  */
 const SWORD_MODULE_TYPE = {
   BIBLE: 'Biblical Texts',
   COMMENTARY: 'Commentaries',
   DICTIONARY: 'Lexicons / Dictionaries',
   IMAGES: 'Images',
-  MAPS: 'Maps'
+  MAPS: 'Maps',
+  DEVOTIONAL: 'Daily Devotional'
 };
 
 class IpcNsiHandler {
@@ -252,12 +254,18 @@ class IpcNsiHandler {
         return modules.filter(m => {
           if (moduleType === 'BIBLE') return m.type === SWORD_MODULE_TYPE.BIBLE;
           if (moduleType === 'COMMENTARY') return m.type === SWORD_MODULE_TYPE.COMMENTARY;
-          if (moduleType === 'DICTIONARY') return this.isDictionaryType(m.type);
+          if (moduleType === 'DICTIONARY' || moduleType === 'DICT') return this.isDictionaryType(m.type);
           return true;
         });
       }
 
       return this._nsi.getAllRepoModules(repositoryName, moduleType);
+    });
+
+    this._ipcMain.add('nsi_ensureCustomRepositoryModuleMetadataIsCurrent', async (repositoryName) => {
+      if (this._cloudModuleHelper.isCloudRepository(repositoryName)) {
+        await this._cloudModuleHelper.ensureCustomRepositoryModuleMetadataIsCurrent();
+      }
     });
 
     this._ipcMain.add('nsi_getRepoModulesByLang', async (repositoryName, language, moduleType, headersFilter, strongsFilter, hebrewStrongsKeys, greekStrongsKeys) => {
@@ -269,7 +277,7 @@ class IpcNsiHandler {
           
           if (moduleType === 'BIBLE' && m.type !== SWORD_MODULE_TYPE.BIBLE) return false;
           if (moduleType === 'COMMENTARY' && m.type !== SWORD_MODULE_TYPE.COMMENTARY) return false;
-          if (moduleType === 'DICTIONARY' && !this.isDictionaryType(m.type)) return false;
+          if ((moduleType === 'DICTIONARY' || moduleType === 'DICT') && !this.isDictionaryType(m.type)) return false;
           if (moduleType === 'MAPS' && m.type !== SWORD_MODULE_TYPE.MAPS) return false;
           if (moduleType === 'IMAGES' && m.type !== SWORD_MODULE_TYPE.IMAGES) return false;
           

@@ -46,6 +46,12 @@
     "module-type-bible_singular-genitive": "de la traduction",
     "module-type-bible_singular-pronoun": "la traduction",
     "module-type-bible_singular-demonstrative-pronoun": "Cette traduction",
+    "module-type-devotional": "daily devotionals",
+    "module-type-devotional_accusative": "daily devotionals",
+    "module-type-devotional_genitive": "daily devotionals",
+    "module-type-devotional_instrumental": "daily devotionals",
+    "module-type-devotional_singular": "daily devotional",
+    "module-type-devotional_singular-genitive": "daily devotional",
     "module-type-dict": "dictionnaires",
     "module-type-dict_accusative": "dictionnaires",
     "module-type-dict_genitive": "dictionnaires",
@@ -126,7 +132,8 @@
       "disable-remove-note_masculine": "{{module_type, singular-demonstrative-pronoun}} n’est pas installé dans le répertoire de l’utilisateur ou est essentiel pour la fonctionnalité d’Ezra Bible App.",
       "disable-remove-note_feminine": "{{module_type, singular-demonstrative-pronoun}} n’est pas installée dans le répertoire de l’utilisateur ou est essentiel pour la fonctionnalité d’Ezra Bible App.",
       "removing-modules": "Suppression de {{module_type, accusative}}",
-      "removing": "Suppression"
+      "removing": "Suppression",
+      "failed": "Removal failed."
     },
     "unlock": {
       "module-lock-info_masculine": "{{module_type, singular-demonstrative-pronoun}} est protégé par une licence et vous devez acheter une clé de déverrouillage du propriétaire du contenu !",
@@ -715,6 +722,7 @@
     "invalid-settings": "Saisissez un nom affiché sans caractères de contrôle."
   },
   "feature-flags": {
+    "ezraDailyDevotional": "Daily devotional panel",
     "menu-button": "Toggle app features",
     "title": "Toggle app features",
     "intro": "Turn app features on or off here. Your choices are saved and take effect immediately.",
@@ -731,5 +739,20 @@
     "ezraBibleSync": "BibleSync Co-Navigation",
     "ezraCloudSync": "Cloud sync functionality",
     "ezraCustomRepositories": "Custom repositories"
+  },
+  "devotional-panel": {
+    "title": "Daily devotional",
+    "configure": "Configure daily devotionals",
+    "module": "Devotional module",
+    "date": "Reading date",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "copy": "Copy devotional to clipboard",
+    "copy-success": "Devotional copied to clipboard!",
+    "copy-error": "Unable to copy the devotional to the clipboard.",
+    "no-modules": "No daily devotional modules are installed.",
+    "no-reading": "No reading is available for this date.",
+    "error": "Unable to load the daily devotional."
   }
 }

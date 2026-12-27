@@ -229,6 +229,10 @@ class IpcDb {
     return await this._ipcRenderer.call('db_getBibleBook', shortTitle);
   }
 
+  async getBibleBookBySwordReference(bookReference) {
+    return await this._ipcRenderer.call('db_getBibleBookBySwordReference', bookReference);
+  }
+
   async getBibleBooksFromSearchResults(searchResults) {
     return await this._ipcRenderer.call('db_getBibleBooksFromSearchResults', searchResults);
   }

@@ -66,6 +66,10 @@ class IpcNsi {
     return returnValue;
   }
 
+  async ensureCustomRepositoryModuleMetadataIsCurrent(repositoryName) {
+    return this._ipcRenderer.call('nsi_ensureCustomRepositoryModuleMetadataIsCurrent', repositoryName);
+  }
+
   async getRepoModulesByLang(repositoryName,
                              language,
                              moduleType,

@@ -306,7 +306,10 @@ module.exports.showCloudZipInstallDialog = async function() {
   }
 
   async function publishModuleAdded(result) {
-    if (swordModuleHelper.isBibleModule(result.moduleType)) {
+    const module = await ipcNsi.getLocalModule(result.moduleId);
+    if (module && swordModuleHelper.isDevotional(module)) {
+      await eventController.publishAsync('on-devotional-added', result.moduleId);
+    } else if (swordModuleHelper.isBibleModule(result.moduleType)) {
       await eventController.publishAsync('on-translation-added', result.moduleId);
     } else if (swordModuleHelper.isDictionaryModule(result.moduleType)) {
       await eventController.publishAsync('on-dictionary-added', result.moduleId);

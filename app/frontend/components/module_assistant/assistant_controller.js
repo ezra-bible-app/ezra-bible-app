@@ -16,11 +16,15 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/* global iziToast */
 const eventController = require('../../controllers/event_controller.js');
+const moduleCatalog = require('./module_catalog.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 
 var state = {
   allRepositories: [],
   installedModules: [],
+  otherDictionaryModules: [],
   selectedLanguages: new Set(),
   selectedRepositories: new Set(),
   selectedModules: new Map(),
@@ -32,7 +36,7 @@ var state = {
 const stateSetItems = new Set(['selectedLanguages', 'selectedRepositories']);
 
 module.exports.initState = async function(moduleType) {
-  if(moduleType !== 'BIBLE' && moduleType !== 'DICT' && moduleType !== 'COMMENTARY') {
+  if(moduleType !== 'BIBLE' && moduleType !== 'DICT' && moduleType !== 'COMMENTARY' && moduleType !== 'DEVOTIONAL') {
     console.log('ERROR: addModuleAssistant.initState: unable to recognize module type', moduleType);
     return false;
   }
@@ -43,7 +47,16 @@ module.exports.initState = async function(moduleType) {
   }
   state.selectedModules.clear();
 
-  state.installedModules = await app_controller.translation_controller.getInstalledModules(moduleType);
+  moduleCatalog.clear();
+  state.installedModules = (await moduleCatalog.getInstalledModules(moduleType)).map(module => ({
+    name: module.name,
+    repository: module.repository || ''
+  }));
+  state.otherDictionaryModules = moduleType === 'DICT' || moduleType === 'DEVOTIONAL'
+    ? (await ipcNsi.getAllLocalModules('DICT'))
+      .filter(module => !swordModuleHelper.matchesAssistantType(module, moduleType))
+      .map(module => ({ name: module.name, repository: '' }))
+    : [];
 
   const lastUpdate = Date.parse(await ipcSettings.get('lastSwordRepoUpdate', null));
   const repositoriesAvailable = lastUpdate && await ipcNsi.repositoryConfigExisting();
@@ -156,7 +169,10 @@ module.exports.applyUnlockKey = async (moduleId) => {
 var moduleInstallStatus = 'DONE';
 module.exports.isInstallCompleted = () => moduleInstallStatus !== 'IN_PROGRESS'; 
 module.exports.setInstallInProgress = () => moduleInstallStatus = 'IN_PROGRESS';
-module.exports.setInstallDone = () => moduleInstallStatus = 'DONE';
+module.exports.setInstallDone = () => {
+  moduleInstallStatus = 'DONE';
+  eventController.publish('on-module-assistant-action-finished');
+};
 
 
 // *** Functions to deal with repository data update ****************************
@@ -167,6 +183,7 @@ module.exports.resetRepositoryUpdateSubscribers = function() {
 
 
 var updateInProgress = false;
+module.exports.isRepositoryUpdateInProgress = () => updateInProgress;
 module.exports.updateRepositories = async function() {
   if (updateInProgress) {
     return;
@@ -183,6 +200,7 @@ module.exports.updateRepositories = async function() {
   const repoUpdateStatus = await ipcNsi.updateRepositoryConfig(async (progress) => { 
     await eventController.publishAsync('on-repo-update-progress', progress);
   });
+  moduleCatalog.clear();
 
   for (let key in repoUpdateStatus) {
     if (key != 'result') {
@@ -232,6 +250,7 @@ module.exports.updateRepositories = async function() {
 
   await eventController.publishAsync('on-repo-update-completed', overallStatus);
   updateInProgress = false;
+  await eventController.publishAsync('on-module-assistant-action-finished');
 };
 
 module.exports.notifyRepositoriesAvailable = async () => {

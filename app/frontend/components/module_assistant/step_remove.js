@@ -72,8 +72,8 @@ class StepRemove extends HTMLElement {
         await this._uninstallModule(moduleCode);
       }
 
-      assistantController.setInstallDone();
       assistantHelper.unlockDialog('module-settings-assistant-remove');
+      assistantController.setInstallDone();
     }, 800);
   }
 
@@ -90,7 +90,14 @@ class StepRemove extends HTMLElement {
       });
     }
 
-    await ipcNsi.uninstallModule(moduleCode);
+    const result = await ipcNsi.uninstallModule(moduleCode);
+    if (result < 0) {
+      console.error(`Could not remove module ${moduleCode} (result ${result})`);
+      const infoStatus = this.lastElementChild.querySelector('.removal-status');
+      infoStatus.textContent = i18n.t('module-assistant.remove.failed');
+      infoStatus.style.color = 'red';
+      return;
+    }
 
     // Delete Strong's index file if present for this translation
     await ipcGeneral.deleteStrongsIndex(moduleCode);
@@ -121,6 +128,8 @@ class StepRemove extends HTMLElement {
       
     } else if (moduleType == 'DICT') {
       await eventController.publishAsync('on-dictionary-removed', moduleCode);
+    } else if (moduleType == 'DEVOTIONAL') {
+      await eventController.publishAsync('on-devotional-removed', moduleCode);
     }
 
     this._setRemovalInfoStatus();

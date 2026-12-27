@@ -1,0 +1,131 @@
+/* This file is part of Ezra Bible App.
+
+   Copyright (C) 2019 - 2026 Ezra Bible App Development Team <contact@ezrabibleapp.net>
+
+   Ezra Bible App is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 2 of the License, or
+   (at your option) any later version.
+
+   Ezra Bible App is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with Ezra Bible App. See the file LICENSE.
+   If not, see <http://www.gnu.org/licenses/>. */
+
+#devotional-panel {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+#devotional-panel-wrapper {
+  clear: both;
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 2.6em);
+  min-height: 0;
+}
+
+#devotional-panel-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.5em 1em !important;
+  height: 100% !important;
+}
+
+#devotional-panel:not(.with-reference-box) #devotional-panel-main {
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+#devotional-panel.with-reference-box #devotional-panel-main {
+  height: calc(100% - 18em) !important;
+}
+
+#devotional-panel .ui-icon-triangle-1-s {
+  display: unset !important;
+}
+
+#devotional-controls {
+  padding-top: 0.5em;
+}
+
+.devotional-module-controls {
+  display: flex;
+  align-items: center;
+}
+
+.devotional-module-controls > span {
+  flex: 1;
+  min-width: 0;
+}
+
+#devotional-module-button {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+#devotional-info {
+  box-sizing: content-box;
+  flex: none;
+  line-height: 1.3;
+}
+
+.devotional-date-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  align-items: center;
+  margin: 1em 0;
+}
+
+#devotional-date {
+  max-width: 100%;
+}
+
+.devotional-date-heading {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 0.5em;
+}
+
+#devotional-date-label {
+  font-weight: bold;
+}
+
+#devotional-copy {
+  box-sizing: content-box;
+  flex: none;
+}
+
+#devotional-content {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -1em;
+  padding: 0.5em 1em 0;
+  border-top: 1px solid;
+  border-top-color: inherit;
+  overflow-y: auto;
+  user-select: text;
+}
+
+#devotional-content reference,
+#devotional-content scripref,
+#devotional-content .sword-scripref,
+#devotional-content ref {
+  color: var(--accent-color);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.darkmode--activated #devotional-content reference,
+.darkmode--activated #devotional-content scripref,
+.darkmode--activated #devotional-content .sword-scripref,
+.darkmode--activated #devotional-content ref {
+  color: var(--accent-color-darkmode);
+}

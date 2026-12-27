@@ -22,15 +22,17 @@ const path = require('path');
 const syncProviderFactory = require('./sync_provider_factory.js');
 
 /**
- * SWORD module type strings as returned by node-sword-interface.
- * These must be kept in sync with app/frontend/helpers/sword_module_helper.js
+ * SWORD module type strings as returned by node-sword-interface, plus the devotional
+ * category value. DEVOTIONAL is a Category label, not a native module type. Keep in
+ * sync with app/frontend/helpers/sword_module_helper.js.
  */
 const SWORD_MODULE_TYPE = {
   BIBLE: 'Biblical Texts',
   COMMENTARY: 'Commentaries',
   DICTIONARY: 'Lexicons / Dictionaries',
   IMAGES: 'Images',
-  MAPS: 'Maps'
+  MAPS: 'Maps',
+  DEVOTIONAL: 'Daily Devotional'
 };
 
 const USE_CUSTOM_MODULE_REPO_KEY = 'cloudSyncUseCustomModuleRepo';
@@ -245,6 +247,12 @@ class CloudModuleHelper {
     }
   }
 
+  /**
+   * Refreshes the local cache of modules in the configured cloud repository by downloading
+   * and parsing its SWORD module configuration archive. The cached metadata is used to
+   * list and classify repository modules without downloading their packages. Clears the
+   * cache when no custom repository is configured.
+   */
   async updateCloudModulesCache() {
     const config = this._getConfig();
 
@@ -291,12 +299,36 @@ class CloudModuleHelper {
         console.warn('[CloudModuleHelper] mods.d directory not found after extraction');
       }
 
-      const cache = { provider, repoPath, modules };
+      const cache = { provider, repoPath, modules, metadataVersion: 2 };
       fs.writeFileSync(this.getCacheFilePath(), JSON.stringify(cache, null, 2), 'utf-8');
       removeIfExisting(this.getLegacyDropboxCacheFilePath());
+      return true;
 
     } catch (error) {
       console.error('[CloudModuleHelper] Error updating cloud modules cache:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Ensures the local module metadata cache matches the configured custom repository.
+   * The cache is considered current when its metadata version, provider, and normalized
+   * repository path match the current configuration; otherwise, it is rebuilt by
+   * downloading and parsing the repository's SWORD module configuration archive. Does
+   * nothing when the custom repository is disabled and throws if rebuilding the cache fails.
+   */
+  async ensureCustomRepositoryModuleMetadataIsCurrent() {
+    if (!this.isCustomModuleRepoEnabled()) return;
+    const config = this._getConfig();
+    const cachePath = this.getCacheFilePath();
+    if (fs.existsSync(cachePath)) {
+      const cache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+      if (cache.metadataVersion === 2 &&
+          cache.provider === this.getActiveProvider(config) &&
+          cache.repoPath === normalizeRepoPath(config.get(CUSTOM_MODULE_REPO_KEY, ''))) return;
+    }
+    if (!await this.updateCloudModulesCache()) {
+      throw new Error('Unable to refresh custom repository devotional metadata');
     }
   }
 
@@ -338,6 +370,11 @@ class CloudModuleHelper {
     }
   }
 
+  /**
+   * Parses a SWORD module .conf file into the metadata object used by cloud module
+   * listings, including its type, language, category, and supported features.
+   * Returns null if the file cannot be read or parsed.
+   */
   parseModuleConfig(configPath) {
     try {
       const content = fs.readFileSync(configPath, 'utf-8');
@@ -360,10 +397,11 @@ class CloudModuleHelper {
           if (key === 'Version') config.version = value;
           if (key === 'About') config.about = value;
           if (key === 'InstallSize') config.size = parseInt(value);
+          if (key === 'Category') config.category = value;
           if (key === 'ModDrv') {
-             if (value === 'zText') config.type = SWORD_MODULE_TYPE.BIBLE;
-             if (value === 'zCom') config.type = SWORD_MODULE_TYPE.COMMENTARY;
-             if (value === 'zLD') config.type = SWORD_MODULE_TYPE.DICTIONARY;
+            if (value === 'zText') config.type = SWORD_MODULE_TYPE.BIBLE;
+            if (value === 'zCom') config.type = SWORD_MODULE_TYPE.COMMENTARY;
+            if (value === 'zLD' || value === 'RawLD' || value === 'RawLD4') config.type = SWORD_MODULE_TYPE.DICTIONARY;
           }
           if (key === 'GlobalOptionFilter') {
             if (value === 'OSISStrongs') {
@@ -382,6 +420,12 @@ class CloudModuleHelper {
     }
   }
 
+  /**
+   * Downloads the named module package from the configured cloud repository, extracts it
+   * into the local SWORD directory using node-sword-interface, which also refreshes the
+   * local module list after installation. Reports progress through the optional callback
+   * and returns 0 on success or -1 on failure.
+   */
   async installCloudModule(moduleCode, progressCB) {
     const config = this._getConfig();
     const repoPath = normalizeRepoPath(config.get(CUSTOM_MODULE_REPO_KEY, ''));
@@ -489,6 +533,12 @@ class CloudModuleHelper {
     }
   }
 
+  /**
+   * Downloads and extracts a cloud ZIP to verify it has the SWORD module directory
+   * structure, reads its module ID from a .conf file, and checks whether that module
+   * is already installed. Returns the validation status and module details, then
+   * removes the temporary download and extracted files.
+   */
   async validateModuleZip(remotePath, storage) {
     const tempDir = this._platformHelper.getTempDir();
     const extractDir = path.join(tempDir, `extract_${Date.now()}`);

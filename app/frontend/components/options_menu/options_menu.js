@@ -69,6 +69,10 @@ class OptionsMenu {
       app_controller.openModuleSettingsAssistant('COMMENTARY'); 
     });
 
+    $('#show-devotional-settings-button').bind('click', function() {
+      app_controller.openModuleSettingsAssistant('DEVOTIONAL');
+    });
+
     $('#show-custom-repos-button').bind('click', async () => {
       this.hideDisplayMenu();
       await customRepoController.showCustomRepoDialog();

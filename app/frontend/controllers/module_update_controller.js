@@ -403,9 +403,27 @@ async function performModuleUpdate() {
 
     // Installation on top of an existing installation is buggy!
     // Therefore, the explicit uninstall step is quite important!
-    await ipcNsi.uninstallModule(moduleCode);
-
-    await ipcNsi.installModule(repository, moduleCode);
+    const previousModule = await ipcNsi.getLocalModule(moduleCode);
+    const wasDevotional = previousModule && swordModuleHelper.isDevotional(previousModule);
+    const uninstallResult = await ipcNsi.uninstallModule(moduleCode);
+    const installResult = uninstallResult < 0 ? uninstallResult : await ipcNsi.installModule(repository, moduleCode);
+    if (installResult < 0) {
+      console.error(`Module update failed for ${moduleCode} (result ${installResult})`);
+      loadingIndicator.style.display = 'none';
+      const failureIndicator = document.createElement('i');
+      failureIndicator.classList.add('fas', 'fa-times', 'fa-lg');
+      failureIndicator.style.color = 'red';
+      failureIndicator.title = i18n.t('general.module-install-failed');
+      statusCell.appendChild(failureIndicator);
+      if (wasDevotional && !(uninstallResult < 0)) {
+        await eventController.publishAsync('on-devotional-removed', moduleCode);
+      }
+      continue;
+    }
+    const updatedModule = await ipcNsi.getLocalModule(moduleCode);
+    if (updatedModule && swordModuleHelper.isDevotional(updatedModule)) {
+      await eventController.publishAsync('on-devotional-added', moduleCode);
+    }
 
     if (previousLoadingIndicator != null) {
       previousLoadingIndicator.style.display = 'none';

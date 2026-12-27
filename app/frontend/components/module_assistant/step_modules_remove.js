@@ -21,6 +21,7 @@ const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
 require('../generic/loading_indicator.js');
 
 const template = html`
@@ -88,7 +89,7 @@ module.exports = StepModulesRemove;
 
 async function getInstalledModulesByLanguage() {
   const moduleType = assistantController.get('moduleType');
-  const modules = await ipcNsi.getAllLocalModules(moduleType);
+  const modules = await moduleCatalog.getInstalledModules(moduleType);
 
   var moduleList = {};
   const fixedDictionaries = [ "StrongsHebrew", "StrongsGreek" ];

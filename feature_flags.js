@@ -6,6 +6,7 @@ window.featureFlags = {
   ezraNoteFiles: false,
   ezraDictionaryPanel: true,
   ezraCommentaryPanel: true,
+  ezraDailyDevotional: false,
   ezraCompareTranslationPanel: true,
   ezraBibleSync: false,
   ezraCloudSync: true,

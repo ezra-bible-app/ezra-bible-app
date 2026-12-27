@@ -59,7 +59,9 @@ Ezra Bible App is a cross-platform Bible study application focusing on topical s
 - **Always** use single quotes for strings
 - Use 2 spaces for indentation (not tabs)
 - **Do not** use optional chaining operator (`?.`) in code
+- Do not chain `require()` directly into a function or method call. Assign the required module to a `const` first, then call functions through that variable.
 - Add semicolons at end of statements
+- Insert blank lines before and after larger logical blocks, such as loops, multi-statement `if` blocks, and `try`/`catch` blocks, and substantial function calls that span multiple lines. Do not insert a blank line after a block when the next line is the closing brace of its surrounding block. Insert a blank line after every `return` statement unless it is immediately followed by the closing brace of its block. Omit the leading blank line when the block is the first statement in a function
 - Follow ESLint configuration in `.eslintrc.json`
 
 ### Examples
@@ -78,6 +80,26 @@ if (obj?.property) {  // Don't use optional chaining
 ```
 
 ## General Guidelines
+
+### License Headers
+Add the project-standard GPL license header to every new source file, matching the
+header format used by nearby files of the same type. Do not update or reformat
+license headers in existing files when making changes.
+
+### Tool Panel Controls
+Use the existing dictionary panel's jQuery selectmenu for module selectors and
+its shared module-info button styling for module information controls. Preserve
+the app's desktop and mobile sizing conventions and accessible labels.
+
+### Tool Panel Corners
+Match existing tool panels' rounded bottom corners. When an inline reference box
+is open, keep the adjoining panel edges square and round the outer bottom corners.
+
+### Options Menu Buttons
+When adding an options-menu button, match the styling and full-width sizing of
+the existing buttons in `html/display_options_menu.html` and the shared
+button rules in `css/main.css`. Verify the rendered result alongside neighboring
+buttons in desktop and mobile layouts.
 
 ### License Headers
 **Do not** update or reformat license headers in existing files when making changes.

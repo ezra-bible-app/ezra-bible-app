@@ -47,7 +47,7 @@ module.exports.init = async function() {
     sampleTextStylesheet, 
     textStylesheet, 
     '#bible-font-sample-text', 
-    '.verse-text, .sword-section-title, .commentary-content, .commentary-name, .word-study-title, .dictionary-content, .book-intro'
+    '.verse-text, .sword-section-title, .commentary-content, .commentary-name, .word-study-title, .dictionary-content, .devotional-content, .book-intro'
   );
   
   applyUserContentFontChange = createFontChangeApplier(

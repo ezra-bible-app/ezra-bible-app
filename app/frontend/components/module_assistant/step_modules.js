@@ -17,10 +17,13 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 
+/* global iziToast */
 const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 require('../generic/loading_indicator.js');
 
 
@@ -190,7 +193,7 @@ class StepModules extends HTMLElement {
     const repositories = [...assistantController.get('selectedRepositories')];
 
     // Convert installedModules array to Map for efficient lookup (moduleCode -> repository)
-    const installedModulesArray = assistantController.get('installedModules');
+    const installedModulesArray = assistantController.get('installedModules').concat(assistantController.get('otherDictionaryModules'));
     const installedModules = new Map();
     for (const mod of installedModulesArray) {
       installedModules.set(mod.name, mod.repository || '');
@@ -269,7 +272,7 @@ class StepModules extends HTMLElement {
     const repository = checkbox.getAttribute('repository');
 
     // Early return if module is already installed (from any repo)
-    const installedModulesArray = assistantController.get('installedModules');
+    const installedModulesArray = assistantController.get('installedModules').concat(assistantController.get('otherDictionaryModules'));
     const installedModules = new Map();
     for (const mod of installedModulesArray) {
       installedModules.set(mod.name, mod.repository || '');
@@ -362,38 +365,18 @@ async function getModulesByLang(languageCode, repositories, installedModules, he
   const currentModuleType = assistantController.get('moduleType');
 
   for (const currentRepo of repositories) {
-    const currentRepoLangModules = await ipcNsi.getRepoModulesByLang(currentRepo,
-                                                                     languageCode,
-                                                                     currentModuleType,
-                                                                     headingsFilter,
-                                                                     strongsFilter,
-                                                                     hebrewStrongsFilter,
-                                                                     greekStrongsFilter);
-    
-    const hiddenModules = [
-      'GerHfa2002',     // The GerHfa2002 (Hoffnung für alle) is excluded from the list, since you cannot purchase an unlock key anymore.
-      'GerHfaLex2002',  // The GerHfaLex2002 (Hoffnung für alle Lexikon) is excluded from the list, since you cannot purchase an unlock key anymore.
-      'Personal',       // The Personal Commentary module is not useful in the context of Ezra Bible App.
-      'NaveLinked'      // The NaveLinked Dictionary module does not work in the context of Ezra Bible App.
-    ];
-
-    // We do not support these categories
-    const unsupportedCategories = [
-      'Daily Devotional'
-    ];
+    const currentRepoLangModules = currentModuleType === 'DEVOTIONAL'
+      ? (await moduleCatalog.getRepositoryModules(currentRepo, currentModuleType)).filter(module => module.language === languageCode)
+      : await ipcNsi.getRepoModulesByLang(currentRepo,
+                                          languageCode,
+                                          currentModuleType,
+                                          headingsFilter,
+                                          strongsFilter,
+                                          hebrewStrongsFilter,
+                                          greekStrongsFilter);
 
     for (const swordModule of currentRepoLangModules) {
-
-      if (hiddenModules.includes(swordModule.name)) {
-        continue;
-      }
-
-      if (unsupportedCategories.includes(swordModule.category)) {
-        continue;
-      }
-
-      // Exclude Morphology modules from the list in case of dictionary modules
-      if (currentModuleType == 'DICT' && swordModule.description.indexOf('Morph') != -1) {
+      if (!swordModuleHelper.isAvailableForInstallation(swordModule, currentModuleType)) {
         continue;
       }
 

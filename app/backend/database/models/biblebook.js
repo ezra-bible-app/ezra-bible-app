@@ -487,6 +487,30 @@ module.exports = (sequelize, DataTypes) => {
     return global.bookMap[swordBook];
   };
 
+  BibleBook.findBySwordBookReference = async function(bookReference) {
+    const normalizedReference = bookReference.trim().toLowerCase();
+    let bibleBook = await BibleBook.findOne({ where: { shortTitle: bookReference } });
+
+    if (bibleBook != null) {
+      return bibleBook;
+    }
+
+    let bookId = global.bookMap[bookReference];
+
+    if (bookId == null) {
+      const bookDetails = global.bible_books.find(book =>
+        book.long_title.toLowerCase() === normalizedReference ||
+        book.long_title.toLowerCase().startsWith(`${normalizedReference} `)
+      );
+
+      if (bookDetails != null) {
+        bookId = global.bookMap[bookDetails.short_title];
+      }
+    }
+
+    return bookId == null ? null : await BibleBook.findByPk(bookId);
+  };
+
   BibleBook.getBookMap = function() {
     return global.bookMap;
   };

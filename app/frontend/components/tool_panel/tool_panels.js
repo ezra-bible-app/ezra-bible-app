@@ -17,6 +17,7 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 const ToolPanelRegistry = require('./tool_panel_registry.js');
+const devotionalPanel = require('./devotional_panel.js');
 
 const registry = new ToolPanelRegistry();
 [
@@ -26,6 +27,7 @@ const registry = new ToolPanelRegistry();
   require('./commentary_panel.js').panelDefinition,
   require('./word_study_panel/word_study_panel.js').panelDefinition,
   require('./dictionary_panel.js').panelDefinition,
+  devotionalPanel.panelDefinition,
   require('./translation_comparison.js').panelDefinition
 ].forEach(panel => registry.register(panel));
 

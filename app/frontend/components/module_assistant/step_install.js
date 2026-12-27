@@ -134,8 +134,8 @@ class StepInstall extends HTMLElement {
     }
 
     this.querySelector('#cancel-module-installation-button').classList.add('ui-state-disabled');
-    assistantController.setInstallDone();
     assistantHelper.unlockDialog('module-settings-assistant-add');
+    assistantController.setInstallDone();
   }
 
   async _installModule(moduleCode, repository) {
@@ -206,6 +206,10 @@ class StepInstall extends HTMLElement {
 
       if (moduleType == 'COMMENTARY') {
         await eventController.publishAsync('on-commentary-added', moduleCode);
+      }
+
+      if (moduleType == 'DEVOTIONAL') {
+        await eventController.publishAsync('on-devotional-added', moduleCode);
       }
 
       if (moduleType == 'BIBLE' && swordModule.hasStrongs && !strongsAvailable) {

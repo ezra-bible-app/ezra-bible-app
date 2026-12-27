@@ -498,6 +498,43 @@ Then('the fully loaded book is positioned at chapter {int}', async function(chap
   assert.closeTo(result.afterRestore, 0, 200, 'Restoring the tab should remain near the selected chapter');
 });
 
+Then('a multi-passage scripref resolves every passage in the current translation', async function() {
+  const results = await browser.execute(async () => {
+    const swordModuleHelper = require('./app/frontend/helpers/sword_module_helper.js');
+    const cases = [
+      ' Mr 2:5 Jer 31:34 Mr 2:7 Isa 43:25 Ps 32:1,2 Mic 7:18 Eph 4:32',
+      ' 2Co 4:18 Heb 13:14 10:34 Lu 12:32 1Pe 1:6 Job 3:17 2Co 5:4'
+    ];
+    const results = [];
+
+    for (const reference of cases) {
+      results.push(await swordModuleHelper.getReferencesFromScripRef(reference, 'Gen', 1));
+    }
+
+    return results;
+  });
+
+  assert.deepEqual(results[0], [
+    'Mark.2.5',
+    'Jer.31.34',
+    'Mark.2.7',
+    'Isa.43.25',
+    'Ps.32.1',
+    'Ps.32.2',
+    'Mic.7.18',
+    'Eph.4.32'
+  ]);
+  assert.deepEqual(results[1], [
+    '2Co.4.18',
+    'Heb.13.14',
+    'Heb.10.34',
+    'Luke.12.32',
+    '1Pe.1.6',
+    'Job.3.17',
+    '2Co.5.4'
+  ]);
+});
+
 Given('I select the verse {string}', async function (selectedVerse) {
   var splittedSelectedVerse = selectedVerse.split(' ');
   var book = splittedSelectedVerse[0];
