@@ -9,6 +9,7 @@ function clear() {
 async function getRepositoryModules(repository, type) {
   const nativeType = type === 'DEVOTIONAL' ? 'DICT' : type;
   const key = `${repository}:${nativeType}`;
+
   if (!cache.has(key)) {
     const request = (async () => {
       if (nativeType === 'DICT') await ipcNsi.ensureDevotionalMetadata(repository);
@@ -20,8 +21,10 @@ async function getRepositoryModules(repository, type) {
       cache.delete(key);
       throw error;
     });
+
     cache.set(key, request);
   }
+
   const modules = await cache.get(key);
   return modules.filter(module => isAvailableForInstallation(module, type));
 }

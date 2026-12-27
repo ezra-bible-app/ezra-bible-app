@@ -70,16 +70,19 @@ function buildClipboardHtml(heading, contentElement) {
   clone.querySelectorAll(REFERENCE_SELECTOR).forEach(refEl => {
     const anchor = document.createElement('a');
     const osisRef = refEl.getAttribute('osisref') || refEl.getAttribute('data-osisref') || refEl.getAttribute('href');
+
     if (osisRef) {
       const href = osisRef.startsWith('sword://') ? osisRef : `sword://${osisRef}`;
       anchor.setAttribute('href', href);
     }
+
     anchor.className = 'sword-scripref';
     anchor.append(...Array.from(refEl.childNodes));
     refEl.replaceWith(anchor);
   });
 
   // Normalize any non-anchor elements that carry sword:// links
+
   clone.querySelectorAll('[href^="sword://"]:not(a)').forEach(el => {
     const anchor = document.createElement('a');
     anchor.setAttribute('href', el.getAttribute('href'));
@@ -126,10 +129,13 @@ class DevotionalPanel {
       if (!this.active || !this.select.value || event.defaultPrevented ||
           event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+
       const target = event.target;
       if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+
       const selectMenu = $(this.select).data('selectmenu');
       if (selectMenu && selectMenu.isOpen) return;
+
       event.preventDefault();
       event.stopPropagation();
       this.changeDay(event.key === 'ArrowLeft' ? -1 : 1);
@@ -141,20 +147,25 @@ class DevotionalPanel {
     document.getElementById('devotional-next').addEventListener('click', () => this.changeDay(1));
     document.getElementById('devotional-today').addEventListener('click', () => this.setDate(localDate()));
     this.copyButton.addEventListener('click', () => this.copyReading());
+
     this.dateInput.addEventListener('change', () => {
       const parts = this.dateInput.value.split('-').map(Number);
       if (parts.length === 3 && parts.every(Number.isFinite)) this.setDate(new Date(parts[0], parts[1] - 1, parts[2], 12));
     });
+
     eventController.subscribe('on-devotional-panel-switched', open => {
       this.active = open;
       if (open) this.run(() => this.refresh());
     });
+
     eventController.subscribeMultiple(['on-devotional-added', 'on-devotional-removed'], () => {
       if (this.active) this.run(() => this.refresh());
     });
+
     eventController.subscribe('on-locale-changed', () => {
       if (this.active) this.run(() => this.render());
     });
+
     document.addEventListener('visibilitychange', () => this.checkToday());
     window.addEventListener('focus', () => this.checkToday());
     this.scheduleDateCheck();
@@ -181,6 +192,7 @@ class DevotionalPanel {
       this.date = localDate();
       if (this.active) this.run(() => this.render());
     }
+
     this.scheduleDateCheck();
   }
 
@@ -200,26 +212,34 @@ class DevotionalPanel {
   async refresh() {
     const sequence = ++this.sequence;
     this.copyButton.disabled = true;
+
     const modules = (await ipcNsi.getAllLocalModules('DICT')).filter(isDevotional);
     modules.sort(swordModuleHelper.sortModules);
+
     const saved = await ipcSettings.get('selectedDevotional', null);
     if (sequence !== this.sequence) return;
+
     this.select.replaceChildren();
+
     modules.forEach(module => {
       const option = document.createElement('option');
       option.value = module.name;
       option.textContent = platformHelper.isMobile() ? module.name : module.description;
       this.select.append(option);
     });
+
     document.getElementById('devotional-empty').classList.toggle('hidden', modules.length > 0);
     document.getElementById('devotional-controls').classList.toggle('hidden', modules.length === 0);
+
     if (!modules.length) {
       this.content.textContent = '';
       this.status.textContent = '';
       this.referenceBox.hideReferenceBox();
       return;
     }
+
     this.select.value = modules.some(module => module.name === saved) ? saved : modules[0].name;
+
     $(this.select).selectmenu({
       width: platformHelper.isMobile() ? 110 : 200,
       change: () => {
@@ -236,6 +256,7 @@ class DevotionalPanel {
         menu.parent().position({ of: button, my: 'left top', at: 'left bottom', collision: 'flip' });
       }
     });
+
     await this.render();
   }
 
@@ -243,26 +264,34 @@ class DevotionalPanel {
     const sequence = ++this.sequence;
     this.copyButton.disabled = true;
     this.dateInput.value = dateValue(this.date);
+
     document.getElementById('devotional-date-label').textContent = this.date.toLocaleDateString(i18nController.getLocale(), {
       weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
     });
+
     if (!this.select.value) return;
+
     const selectButton = document.getElementById('devotional-module-button');
+
     if (selectButton) {
       selectButton.setAttribute('aria-label', `${i18n.t('daily-devotional.module')}: ${this.select.selectedOptions[0].textContent}`);
     }
+
     this.status.textContent = i18n.t('general.loading');
     this.content.textContent = '';
     this.referenceBox.hideReferenceBox();
     const key = dateValue(this.date).slice(5).replace('-', '.');
     const entry = await ipcNsi.getRawModuleEntry(this.select.value, key, true);
     if (sequence !== this.sequence) return;
+
     this.status.textContent = entry == null || entry === '' ? i18n.t('daily-devotional.no-reading') : '';
     if (!entry) return;
+
     const markup = swordModuleHelper.formatDictionaryMarkup(entry)
       .replace(/<title(?=[\s/>])/gi, '<devotional-title')
       .replace(/<\/title\s*>/gi, '</devotional-title>');
     this.content.innerHTML = markup;
+
     this.content.querySelectorAll('devotional-title').forEach(title => {
       const paragraph = document.createElement('p');
       const bold = document.createElement('strong');
@@ -270,13 +299,16 @@ class DevotionalPanel {
       paragraph.append(bold);
       title.replaceWith(paragraph);
     });
+
     this.content.scrollTop = 0;
     this.content.setAttribute('module', this.select.value);
     this.content.setAttribute('module-context', `${this.select.value} – ${key}`);
+
     this.content.querySelectorAll(REFERENCE_SELECTOR).forEach(reference => {
       reference.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
+
         this.run(() => this.referenceBox.handleReferenceClick({
           target: reference,
           preventDefault() {},
@@ -284,15 +316,18 @@ class DevotionalPanel {
         }, false, true));
       });
     });
+
     swordUrlHelper.initSwordUrlLinks(this.content, this.referenceBox);
     this.copyButton.disabled = !this.content.innerText.trim();
   }
 
   async copyReading() {
     if (this.copyButton.disabled) return;
+
     const heading = `${this.select.selectedOptions[0].textContent} - ${document.getElementById('devotional-date-label').textContent}`;
     const text = `${heading}\n\n${this.content.innerText}`;
     const htmlText = buildClipboardHtml(heading, this.content);
+
     try {
       if (platformHelper.isCordova()) {
         await new Promise((resolve, reject) => getPlatform().copyToClipboard(text, htmlText, resolve, reject));
@@ -316,7 +351,9 @@ DevotionalPanel.panelDefinition = {
   icon: 'fa fa-calendar-day',
   stylesheet: 'css/devotional_panel.css',
   markup: template.innerHTML,
-  init() { return new DevotionalPanel(); }
+  init() {
+    return new DevotionalPanel();
+  }
 };
 
 module.exports = DevotionalPanel;
