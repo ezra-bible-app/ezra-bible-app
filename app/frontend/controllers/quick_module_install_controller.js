@@ -337,6 +337,7 @@ function createDialog(modules) {
 
   const options = uiHelper.getDialogOptions(Math.min(520, window.innerWidth - 20), null, true, null);
   options.title = i18n.t('quick-module-install.title');
+  options.closeText = i18n.t('quick-module-install.close');
   options.modal = true;
   options.dialogClass = 'ezra-dialog quick-module-install-dialog';
   options.beforeClose = () => !running;

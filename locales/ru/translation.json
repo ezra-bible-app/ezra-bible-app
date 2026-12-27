@@ -471,6 +471,7 @@
     "empty-tab-title": "Пустая вкладка"
   },
   "quick-module-install": {
+    "close": "Close",
     "auto-close": "This dialog will close automatically",
     "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
