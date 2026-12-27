@@ -473,7 +473,8 @@
   "quick-module-install": {
     "title": "Install selected modules",
     "install-strongs": "Install Strong's dictionaries",
-    "preparing": "Preparing module repositories...",
+    "preparing": "Checking SWORD repository data...",
+    "updating-repositories": "Updating SWORD repository data...",
     "installing": "Installing {{module}}...",
     "cancelling": "Cancelling. Please wait...",
     "cancel-failed": "Unable to cancel the current download.",

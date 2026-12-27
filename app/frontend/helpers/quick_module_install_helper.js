@@ -100,6 +100,7 @@ async function installModules(modules) {
 
         if (!cancelled && (!configExists || !lastUpdate ||
             modules.some(item => !repositories.includes(item.repository)))) {
+          dialog.setMessage(i18n.t('quick-module-install.updating-repositories'));
           const update = await ipcNsi.updateRepositoryConfig();
           if (update == null) {
             preparationError = i18n.t('quick-module-install.response-lost');
@@ -178,6 +179,7 @@ async function installModules(modules) {
           continue;
         }
 
+        dialog.setMessage(i18n.t('quick-module-install.installing', { module: item.moduleCode }));
         downloading = true;
         let result;
         try {
