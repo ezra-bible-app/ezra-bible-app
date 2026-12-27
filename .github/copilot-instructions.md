@@ -81,6 +81,11 @@ if (obj?.property) {  // Don't use optional chaining
 
 ## General Guidelines
 
+### License Headers
+Add the project-standard GPL license header to every new source file, matching the
+header format used by nearby files of the same type. Do not update or reformat
+license headers in existing files when making changes.
+
 ### Tool Panel Controls
 Use the existing dictionary panel's jQuery selectmenu for module selectors and
 its shared module-info button styling for module information controls. Preserve
