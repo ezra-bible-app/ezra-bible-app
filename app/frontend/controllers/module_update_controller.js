@@ -31,6 +31,8 @@ var repoUpdateInProgress = false;
 var moduleUpdateInitiated = false;
 var moduleUpdateCompleted = false;
 
+module.exports.isUpdateInProgress = () => moduleUpdateInitiated && !moduleUpdateCompleted;
+
 module.exports.init = function() {
   eventController.subscribe('on-repo-update-started', () => {
     disableDialogButtons();
@@ -106,6 +108,7 @@ module.exports.showModuleUpdateDialog = async function() {
   `;
 
   moduleUpdateInitiated = false;
+  moduleUpdateCompleted = false;
 
   return new Promise((resolve) => {
 

@@ -95,6 +95,19 @@ verse in a new tab using the current Bible translation, so the verse context
 and commentary refresh together without changing the original tab. Other
 scripture references retain their inline reference-box behavior.
 
+## Word Study dictionaries
+
+When either Strong's dictionary is missing, Word Study help offers to install
+the missing CrossWire dictionaries. The
+[quick installation helper](../app/frontend/helpers/quick_module_install_helper.js)
+also accepts other lists of repository/module pairs. Its dialog shows equally
+weighted total progress and per-module results, and allows cancellation.
+Locked modules are not supported. An existing module from another or an unknown
+repository is preserved because safe replacement cannot currently be guaranteed.
+Successful installations publish the usual module-added events so panels can
+refresh without restarting. The existing Bible installation assistant retains
+its separate automatic Strong's installation behavior.
+
 ## Daily devotional panel
 
 When `ezraDailyDevotional` is enabled, the panel opens on the local current

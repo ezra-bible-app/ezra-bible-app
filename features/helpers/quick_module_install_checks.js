@@ -1,0 +1,304 @@
+/* This file is part of Ezra Bible App.
+
+   Copyright (C) 2026 Ezra Bible App Development Team <contact@ezrabibleapp.net>
+
+   Ezra Bible App is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 2 of the License, or
+   (at your option) any later version.
+
+   Ezra Bible App is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with Ezra Bible App. See the file LICENSE.
+   If not, see <http://www.gnu.org/licenses/>. */
+
+// Run with: node --test features/helpers/quick_module_install_checks.js
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Module = require('node:module');
+const { EventEmitter } = require('node:events');
+const { JSDOM } = require('jsdom');
+
+const root = path.resolve(__dirname, '../..');
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+  url: 'http://localhost/',
+  runScripts: 'outside-only',
+  pretendToBeVisual: true
+});
+dom.window.eval(fs.readFileSync(path.join(root, 'lib/jquery/jquery.js'), 'utf8'));
+dom.window.eval(fs.readFileSync(path.join(root, 'lib/jquery-ui/jquery-ui.js'), 'utf8'));
+global.window = dom.window;
+global.document = dom.window.document;
+global.$ = dom.window.$;
+global.uiHelper = {
+  configureButtonStyles() {},
+  getDialogOptions() { return {}; },
+  fixDialogCloseIconOnCordova() {}
+};
+const translations = require('../../locales/en/translation.json');
+global.i18n = {
+  t(key, values = {}) {
+    let text = key.split('.').reduce((value, part) => value && value[part], translations) || key;
+    for (const [name, value] of Object.entries(values)) {
+      text = text.replace(`{{${name}}}`, value);
+    }
+    return text;
+  }
+};
+
+let operation = false;
+let events = [];
+const assistant = {
+  isInstallCompleted: () => !operation,
+  isRepositoryUpdateInProgress: () => false,
+  setInstallInProgress: () => { operation = true; },
+  setInstallDone: () => { operation = false; }
+};
+const eventController = { publishAsync: async (name, code) => { events.push([name, code]); } };
+const helper = {
+  isDevotional: module => module.category === 'Daily Devotional',
+  isBibleModule: module => module.type === 'Biblical Texts',
+  isDictionaryModule: module => module.type === 'Lexicons / Dictionaries',
+  isCommentaryModule: module => module.type === 'Commentaries',
+  resetModuleCache() {}
+};
+const originalLoad = Module._load;
+Module._load = function(request, parent, ...args) {
+  if (parent && parent.filename.endsWith('/quick_module_install_helper.js')) {
+    if (request === '../controllers/event_controller.js') return eventController;
+    if (request === '../components/module_assistant/assistant_controller.js') return assistant;
+    if (request === '../components/module_assistant/module_catalog.js') return { clear() {} };
+    if (request === '../controllers/module_update_controller.js') return { isUpdateInProgress: () => false };
+    if (request === './sword_module_helper.js') return helper;
+  }
+  return originalLoad.call(this, request, parent, ...args);
+};
+const { installModules } = require('../../app/frontend/helpers/quick_module_install_helper.js');
+Module._load = originalLoad;
+
+const dictionary = { type: 'Lexicons / Dictionaries', category: '', locked: false };
+function setup(overrides = {}) {
+  events = [];
+  operation = false;
+  const installed = new Map();
+  global.ipcSettings = { get: async () => '2026-01-01', set: async () => {} };
+  global.ipcNsi = {
+    isModuleOperationInProgress: () => false,
+    repositoryConfigExisting: async () => true,
+    getRepoNames: async () => ['CrossWire', 'Xiphos'],
+    updateRepositoryConfig: async () => ({ CrossWire: true, Xiphos: true }),
+    ensureCustomRepositoryModuleMetadataIsCurrent: async () => {},
+    getRepoModule: async () => dictionary,
+    getLocalModuleChecked: async code => installed.get(code) || null,
+    installModule: async (repository, code, progress) => {
+      progress({ totalPercent: 50 });
+      installed.set(code, { ...dictionary, repository });
+      return 0;
+    },
+    cancelInstallation: async () => {},
+    ...overrides
+  };
+  window.confirm = () => true;
+  return installed;
+}
+
+async function waitFor(predicate) {
+  for (let count = 0; count < 100; count++) {
+    if (predicate()) return;
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  throw new Error('Timed out waiting for quick-install dialog');
+}
+
+async function closeWhenFinished(promise) {
+  await waitFor(() => {
+    const button = document.querySelector('.quick-install-cancel');
+    return button && button.textContent === 'Close';
+  });
+  document.querySelector('.quick-install-cancel').click();
+  return promise;
+}
+
+test('installs mixed modules, reports failures and reaches weighted total progress', async () => {
+  const installed = setup();
+  const progressValues = [];
+  const originalProgressbar = $.fn.progressbar;
+  $.fn.progressbar = function(...args) {
+    if (args[0] === 'value' && typeof args[1] === 'number') progressValues.push(args[1]);
+    return originalProgressbar.apply(this, args);
+  };
+  ipcNsi.installModule = async (repo, code, progress) => {
+    progress({ totalPercent: 50 });
+    if (code === 'Broken') return -1;
+    installed.set(code, { ...dictionary, repository: repo });
+    return 0;
+  };
+  try {
+    const result = await closeWhenFinished(installModules([
+      { repository: 'CrossWire', moduleCode: 'First' },
+      { repository: 'CrossWire', moduleCode: 'Broken' },
+      { repository: 'Xiphos', moduleCode: 'Last' }
+    ]));
+    assert.deepEqual(result.map(item => item.status), ['installed', 'failed', 'installed']);
+    assert.deepEqual(events, [['on-dictionary-added', 'First'], ['on-dictionary-added', 'Last']]);
+    assert(progressValues.includes(16));
+    assert(progressValues.includes(50));
+    assert.equal(progressValues.at(-1), 100);
+    assert.equal(operation, false);
+  } finally {
+    $.fn.progressbar = originalProgressbar;
+  }
+});
+
+test('initializes repositories and reports a failed repository without stopping other modules', async () => {
+  const installed = setup({
+    repositoryConfigExisting: async () => false,
+    updateRepositoryConfig: async () => ({ CrossWire: true, Xiphos: false })
+  });
+  const result = await closeWhenFinished(installModules([
+    { repository: 'Xiphos', moduleCode: 'Vines' },
+    { repository: 'CrossWire', moduleCode: 'StrongsGreek' }
+  ]));
+  assert.deepEqual(result.map(item => item.status), ['failed', 'installed']);
+  assert(installed.has('StrongsGreek'));
+});
+
+test('cancellation stops the active download and leaves later modules unattempted', async () => {
+  setup();
+  let finishDownload;
+  let starts = 0;
+  let cancellations = 0;
+  ipcNsi.installModule = async () => {
+    starts++;
+    return new Promise(resolve => { finishDownload = resolve; });
+  };
+  ipcNsi.cancelInstallation = async () => {
+    cancellations++;
+    finishDownload(-1);
+  };
+  const promise = installModules([
+    { repository: 'CrossWire', moduleCode: 'StrongsGreek' },
+    { repository: 'CrossWire', moduleCode: 'StrongsHebrew' }
+  ]);
+  await waitFor(() => starts === 1);
+  document.querySelector('.quick-install-cancel').click();
+  const result = await closeWhenFinished(promise);
+  assert.equal(cancellations, 1);
+  assert.equal(starts, 1);
+  assert.deepEqual(result.map(item => item.status), ['cancelled', 'cancelled']);
+  assert.deepEqual(events, []);
+});
+
+test('cancellation waits for repository preparation and starts no downloads', async () => {
+  let finishUpdate;
+  let starts = 0;
+  setup({
+    repositoryConfigExisting: async () => false,
+    updateRepositoryConfig: async () => new Promise(resolve => { finishUpdate = resolve; }),
+    installModule: async () => { starts++; return 0; }
+  });
+  const promise = installModules([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  await waitFor(() => !!finishUpdate);
+  document.querySelector('.quick-install-cancel').click();
+  finishUpdate({ CrossWire: true });
+  const result = await closeWhenFinished(promise);
+  assert.equal(starts, 0);
+  assert.equal(result[0].status, 'cancelled');
+});
+
+test('a lost installation response is reported and no further downloads start', async () => {
+  let starts = 0;
+  let cancellations = 0;
+  setup({
+    installModule: async () => { starts++; return null; },
+    cancelInstallation: async () => { cancellations++; }
+  });
+  const result = await closeWhenFinished(installModules([
+    { repository: 'CrossWire', moduleCode: 'First' },
+    { repository: 'CrossWire', moduleCode: 'Second' }
+  ]));
+  assert.deepEqual(result.map(item => item.status), ['failed', 'cancelled']);
+  assert.match(result[0].reason, /Restart the app/);
+  assert.equal(starts, 1);
+  assert.equal(cancellations, 1);
+});
+
+test('preserves already installed modules and rejects unsafe replacements', async () => {
+  const installed = setup();
+  installed.set('Same', { ...dictionary, repository: 'CrossWire' });
+  installed.set('Different', { ...dictionary, repository: 'Other' });
+  installed.set('Unknown', { ...dictionary, repository: '' });
+  let confirmations = 0;
+  window.confirm = () => { confirmations++; return true; };
+  ipcNsi.repositoryConfigExisting = async () => { throw new Error('No network needed'); };
+  const result = await closeWhenFinished(installModules([
+    { repository: 'CrossWire', moduleCode: 'Same' },
+    { repository: 'CrossWire', moduleCode: 'Different' },
+    { repository: 'CrossWire', moduleCode: 'Unknown' }
+  ]));
+  assert.deepEqual(result.map(item => item.status), ['skipped', 'failed', 'failed']);
+  assert.equal(confirmations, 2);
+  assert.equal(installed.get('Different').repository, 'Other');
+});
+
+test('rejects duplicate names and reports locked modules', async () => {
+  setup({ getRepoModule: async () => ({ ...dictionary, locked: true }) });
+  await assert.rejects(installModules([
+    { repository: 'CrossWire', moduleCode: 'Same' },
+    { repository: 'Xiphos', moduleCode: 'Same' }
+  ]), /Duplicate module/);
+  const result = await closeWhenFinished(installModules([{ repository: 'CrossWire', moduleCode: 'Locked' }]));
+  assert.equal(result[0].status, 'failed');
+  assert.match(result[0].reason, /locked/i);
+});
+
+test('handles an empty list and rejects a concurrent module operation', async () => {
+  setup();
+  const result = await closeWhenFinished(installModules([]));
+  assert.deepEqual(result, []);
+  ipcNsi.isModuleOperationInProgress = () => true;
+  await assert.rejects(installModules([{ repository: 'CrossWire', moduleCode: 'KJV' }]), /in progress/);
+});
+
+test('progress listeners are reused and overlapping callbacks are rejected', async () => {
+  const emitter = new EventEmitter();
+  let finish;
+  emitter.invoke = () => new Promise(resolve => { finish = resolve; });
+  class Platform {
+    isElectron() { return true; }
+    isCordova() { return false; }
+  }
+  Module._load = function(request, parent, ...args) {
+    if (parent && parent.filename.endsWith('/ipc_renderer.js')) {
+      if (request === '../../lib/platform_helper.js') return Platform;
+      if (request === 'electron') return { ipcRenderer: emitter };
+    }
+    return originalLoad.call(this, request, parent, ...args);
+  };
+  let renderer;
+  try {
+    const IpcRenderer = require('../../app/frontend/ipc/ipc_renderer.js');
+    renderer = new IpcRenderer();
+  } finally {
+    Module._load = originalLoad;
+  }
+  const seen = [];
+  const first = renderer.callWithProgressCallback('install', 'progress', value => seen.push(value), 100);
+  await assert.rejects(renderer.callWithProgressCallback('install', 'progress', () => {}, 100), /already in use/);
+  emitter.emit('progress', {}, 1);
+  finish(0);
+  await first;
+  emitter.emit('progress', {}, 2);
+  const second = renderer.callWithProgressCallback('install', 'progress', value => seen.push(value), 100);
+  emitter.emit('progress', {}, 3);
+  finish(0);
+  await second;
+  assert.deepEqual(seen, [1, 3]);
+  assert.equal(emitter.listenerCount('progress'), 1);
+});

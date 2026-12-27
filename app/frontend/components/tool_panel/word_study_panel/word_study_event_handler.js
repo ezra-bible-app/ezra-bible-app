@@ -44,6 +44,7 @@ class WordStudyEventHandler {
     this.strongsBox = $('#strongs-box');
     this.shiftKeyPressed = false;
     this.strongsAvailable = false;
+    this.strongsAvailabilityChecked = false;
     this._wordStudyPanel = wordStudyPanel;
     this._lastSelection = null;
     this._lastClickedReference = null;
@@ -96,8 +97,8 @@ class WordStudyEventHandler {
       }
     });
 
-    eventController.subscribe('on-dictionary-added', () => {
-      this.runAvailabilityCheck();
+    eventController.subscribeMultiple(['on-dictionary-added', 'on-dictionary-removed'], () => {
+      return this.runAvailabilityCheck();
     });
 
     eventController.subscribe('on-bible-text-loaded', (context) => {
@@ -153,9 +154,11 @@ class WordStudyEventHandler {
 
   async runAvailabilityCheck() {
     var oldStatus = this.strongsAvailable;
+    const wasChecked = this.strongsAvailabilityChecked;
     this.strongsAvailable = await ipcNsi.strongsAvailable();
+    this.strongsAvailabilityChecked = true;
 
-    if (this.strongsAvailable != oldStatus) {
+    if (this.strongsAvailable != oldStatus || (!wasChecked && this._wordStudyPanel.currentStrongsEntry == null)) {
       this._wordStudyPanel.clear();
     }
   }

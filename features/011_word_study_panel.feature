@@ -8,6 +8,18 @@
 # (at your option) any later version.
 
 Feature: Word study panel
+  @quick-install
+  Scenario: Install missing Strong's dictionaries from Word Study help
+    Given the Word Study dictionaries are missing and downloads are simulated
+    When I install the missing Word Study dictionaries
+    Then both dictionaries are installed and Word Study help is updated
+
+  @quick-install
+  Scenario: Install only the missing Strong's dictionary
+    Given the Greek Word Study dictionary is installed and downloads are simulated
+    When I install the missing Word Study dictionaries
+    Then only the Hebrew dictionary is downloaded and Word Study help is updated
+
   @cached-strongs
   Scenario: Strong's mouseover works after restoring a cached tab and word study panel
     Given I open the book selection menu

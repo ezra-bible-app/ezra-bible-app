@@ -28,6 +28,10 @@
   overscroll-behavior-y: none;
 }
 
+#word-study-panel-help .install-strongs-button {
+  margin-top: 0.5em;
+}
+
 /* LANDSCAPE */
 @media screen and (min-aspect-ratio: 13/10) {
   .Cordova #tool-panel #tag-list-stats {
