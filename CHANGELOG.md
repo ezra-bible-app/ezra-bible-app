@@ -10,6 +10,7 @@ All notable changes to Ezra Bible App are documented in this file.
 
 ### Enhancements
 
+* Exclude noncanonical OSIS, ThML and GBF headings from phrase and multiword searches.
 * Filter module lists by name or code in the module assistant.
 * Enable book-based module search. ([#1413][i1413])
 * Support adding verses to the selection via long-press tap on mobile. ([#1416][i1416])

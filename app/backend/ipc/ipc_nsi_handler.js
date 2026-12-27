@@ -533,7 +533,8 @@ class IpcNsiHandler {
                                                                searchScope,
                                                                isCaseSensitive,
                                                                useExtendedVerseBoundaries,
-                                                               useWordBoundaries);
+                                                               useWordBoundaries,
+                                                               true); // Do not search in headers
 
         return results;
       },
