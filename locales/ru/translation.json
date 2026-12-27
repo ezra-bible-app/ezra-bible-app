@@ -1,19 +1,4 @@
 {
-  "daily-devotional": {
-    "title": "Daily devotional",
-    "configure": "Configure daily devotionals",
-    "module": "Devotional module",
-    "date": "Reading date",
-    "previous": "Previous day",
-    "next": "Next day",
-    "today": "Today",
-    "copy": "Copy devotional to clipboard",
-    "copy-success": "Devotional copied to clipboard!",
-    "copy-error": "Unable to copy the devotional to the clipboard. See the application log for details.",
-    "no-modules": "No daily devotional modules are installed.",
-    "no-reading": "No reading is available for this date.",
-    "error": "Unable to load the daily devotional. See the application log for details."
-  },
   "application-menu": {
     "quit-app": "Выйти из Ezra Bible App"
   },
@@ -141,7 +126,7 @@
       "disable-remove-note": "Этот {{module_type, singular}} не установленный в пользовательском каталоге или необходим для работы приложения.",
       "removing-modules": "Удаление выбранных {{module_type, genitive}}",
       "removing": "Удаление",
-      "failed": "Removal failed. See the application log for details."
+      "failed": "Removal failed."
     },
     "unlock": {
       "module-lock-info": "Этот {{module_type, singular}} защищен лицензией. Необходимо, чтобы вы приобрели ключ разблокировки у владельца контента!",
@@ -737,5 +722,20 @@
     "ezraBibleSync": "BibleSync Co-Navigation",
     "ezraCloudSync": "Cloud sync functionality",
     "ezraCustomRepositories": "Custom repositories"
+  },
+  "daily-devotional": {
+    "title": "Daily devotional",
+    "configure": "Configure daily devotionals",
+    "module": "Devotional module",
+    "date": "Reading date",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "copy": "Copy devotional to clipboard",
+    "copy-success": "Devotional copied to clipboard!",
+    "copy-error": "Unable to copy the devotional to the clipboard.",
+    "no-modules": "No daily devotional modules are installed.",
+    "no-reading": "No reading is available for this date.",
+    "error": "Unable to load the daily devotional."
   }
 }
