@@ -19,7 +19,6 @@
 const Mousetrap = require('mousetrap');
 const eventController = require('../../../controllers/event_controller.js');
 const verseListController = require('../../../controllers/verse_list_controller.js');
-const VerseBox = require('../../../ui_models/verse_box.js');
 
 let jsStrongs = null;
 
@@ -47,7 +46,7 @@ class WordStudyEventHandler {
     this.strongsAvailabilityChecked = false;
     this._wordStudyPanel = wordStudyPanel;
     this._lastSelection = null;
-    this._lastClickedReference = null;
+    this._hoverLockedVerseText = null;
 
     this.bindEvents();
     this.runAvailabilityCheck();
@@ -57,16 +56,26 @@ class WordStudyEventHandler {
         this.hideStrongsBox(true);
         this.removeHighlight();
         this._currentWordElement = null;
-        this._lastClickedReference = null;
+        this._hoverLockedVerseText = null;
       }
     });
     this.featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   bindEvents() {
+    // The selectable overlay can trigger mouseleave while the pointer is still inside the verse.
+    document.addEventListener('mousemove', (event) => {
+      if (this._hoverLockedVerseText == null) return;
+
+      const bounds = this._hoverLockedVerseText.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX >= bounds.right ||
+          event.clientY < bounds.top || event.clientY >= bounds.bottom) {
+        this._hoverLockedVerseText = null;
+      }
+    }, true);
+
     Mousetrap.bind('shift', () => {
       this.shiftKeyPressed = true;
-      this._lastClickedReference = null;
     });
 
     $(document).on('keyup', (e) => {
@@ -137,7 +146,6 @@ class WordStudyEventHandler {
     });
 
     eventController.subscribe('on-verses-selected', (selectionDetails) => {
-      this._lastClickedReference = null;
       this._lastSelection = selectionDetails;
       this.removeHighlight();
       this.highlightStrongsFromSelection(selectionDetails);
@@ -207,18 +215,25 @@ class WordStudyEventHandler {
           this.highlightStrongsInVerse(verseElement);
         });
 
+        // The selectable overlay can intercept mouseup and prevent a click event.
+        verseElement.addEventListener('mousedown', (event) => {
+          if (!this._isDictionaryOpen || !this.strongsAvailable ||
+              !document.documentElement.classList.contains('feature-ezraWordStudy') || event.button !== 0 ||
+              (!this.shiftKeyPressed && !this.currentVerseSelected(verseElement.closest('.verse-text-container')))) {
+            return;
+          }
+
+          const wordElement = event.target.closest('w');
+
+          if (wordElement != null && this.getStrongsIdsFromWordElement(wordElement).length > 0) {
+            this._hoverLockedVerseText = verseElement;
+          }
+        });
+
         verseElement.addEventListener('click', (event) => {
           if (!document.documentElement.classList.contains('feature-ezraWordStudy')) return;
           event.preventDefault();
           event.stopPropagation();
-
-          const reference = this.getReferenceFromVerseText(event.target);
-
-          if (this._lastClickedReference == reference) {
-            this._lastClickedReference = null;
-          } else {
-            this._lastClickedReference = reference;
-          }
         });
       }
     }
@@ -240,12 +255,10 @@ class WordStudyEventHandler {
 
         wElement.addEventListener('mousemove', async (e) => {
           if (!document.documentElement.classList.contains('feature-ezraWordStudy')) return;
-          const reference = this.getReferenceFromVerseText(wElement.closest('.verse-text'));
-
           let currentTab = app_controller.tab_controller.getTab();
           currentTab.tab_search.blurInputField();
 
-          if (platformHelper.isCordova() || reference != this._lastClickedReference) {
+          if (platformHelper.isCordova() || this._hoverLockedVerseText !== wElement.closest('.verse-text')) {
             await this._handleMouseMove(e);
           }
         });
@@ -253,18 +266,6 @@ class WordStudyEventHandler {
         this.initStrongsSup(wElement);
       }
     }
-  }
-
-  getReferenceFromVerseText(verseText) {
-    let reference = null;
-
-    if (verseText != null) {
-      let verseBox = verseText.closest('.verse-box');
-      let verseBoxObject = new VerseBox(verseBox);
-      reference = verseBoxObject.getVerseReferenceId();
-    }
-
-    return reference;
   }
 
   initStrongsForContainer(container) {

@@ -54,6 +54,9 @@ Feature: Word study panel
     And the word study panel and tab are saved for startup
     When the application is reloaded
     Then the cached tab supports Strong's mouseover in the restored word study panel
+    And clicking a Strong's word pauses mouseover until the pointer leaves its verse text
+    And a physical Strong's word click pauses mouseover until the pointer leaves its verse text
+    And selecting another verse enables Strong's mouseover without leaving it
     And the cached tab supports Strong's mouseover after reopening the word study panel
 
   @cached-strongs

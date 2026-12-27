@@ -163,6 +163,148 @@ Then('the cached tab supports Strong\'s mouseover in the restored word study pan
   await assertStrongsMouseover();
 });
 
+Then('clicking a Strong\'s word pauses mouseover until the pointer leaves its verse text', async function() {
+  const result = await browser.execute(async () => {
+    const handler = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel').wordStudyEventHandler;
+    const verseList = require('./app/frontend/controllers/verse_list_controller.js').getCurrentVerseList()[0];
+    const verse = Array.from(verseList.querySelectorAll('.verse-text')).find(element =>
+      Array.from(element.querySelectorAll('w')).filter(word => handler.getStrongsIdsFromWordElement(word).length > 0).length >= 2
+    );
+
+    if (!verse) {
+      throw new Error('No verse with at least two Strong\'s words was found');
+    }
+
+    const words = Array.from(verse.querySelectorAll('w')).filter(word => handler.getStrongsIdsFromWordElement(word).length > 0);
+    const selected = verse.closest('.verse-text-container');
+    const wasSelected = selected.classList.contains('ui-selected');
+    const previousAvailability = handler.strongsAvailable;
+    const previousShowWordInfo = handler.showWordInfo;
+    const previousWordElement = handler._currentWordElement;
+    let lookups = [];
+    const bounds = verse.getBoundingClientRect();
+    const move = word => word.dispatchEvent(new MouseEvent('mousemove', {
+      bubbles: true, clientX: bounds.left + 1, clientY: bounds.top + 1
+    }));
+    const click = element => element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    const stopMouseDown = event => event.stopPropagation();
+
+    try {
+      verse.addEventListener('mousedown', stopMouseDown);
+      handler.strongsAvailable = true;
+      handler.showWordInfo = async (keys, showBox, morphEntries, word) => { lookups.push(word.textContent); };
+      handler._currentWordElement = null;
+      selected.classList.add('ui-selected');
+
+      click(verse);
+      move(words[0]);
+      await Promise.resolve();
+      const afterPlainTextClick = lookups.length;
+
+      click(words[0]);
+      click(words[0]);
+      move(words[1]);
+      await Promise.resolve();
+      const whileInside = lookups.length;
+
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: bounds.right + 1, clientY: bounds.bottom + 1 }));
+      move(words[1]);
+      await Promise.resolve();
+      return { afterPlainTextClick, whileInside, afterLeaving: lookups.length };
+    } finally {
+      handler._hoverLockedVerseText = null;
+      verse.removeEventListener('mousedown', stopMouseDown);
+      handler.strongsAvailable = previousAvailability;
+      handler.showWordInfo = previousShowWordInfo;
+      selected.classList.toggle('ui-selected', wasSelected);
+      words.forEach(word => word.classList.remove('strongs-hl'));
+      handler._currentWordElement = previousWordElement;
+    }
+  });
+
+  assert.strictEqual(result.afterPlainTextClick, 1, 'Clicking plain verse text must not pause Strong\'s mouseover');
+  assert.strictEqual(result.whileInside, 1, 'Repeated clicks must keep mouseover paused within the verse');
+  assert.strictEqual(result.afterLeaving, 2, 'Mouseover must resume after leaving the verse text');
+});
+
+Then('a physical Strong\'s word click pauses mouseover until the pointer leaves its verse text', async function() {
+  await browser.execute(() => {
+    const handler = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel').wordStudyEventHandler;
+    const verseList = require('./app/frontend/controllers/verse_list_controller.js').getCurrentVerseList()[0];
+    let words;
+
+    for (const verse of verseList.querySelectorAll('.verse-text')) {
+      const candidates = Array.from(verse.querySelectorAll('w')).filter(word =>
+        handler.getStrongsIdsFromWordElement(word).length > 0 && word.getBoundingClientRect().width > 0
+      );
+      words = candidates.find((word, index) => {
+        const next = candidates[index + 1];
+        return next && Math.abs(word.getBoundingClientRect().top - next.getBoundingClientRect().top) < 2;
+      });
+
+      if (words) {
+        const index = candidates.indexOf(words);
+        words = [words, candidates[index + 1]];
+        break;
+      }
+    }
+
+    if (!Array.isArray(words)) {
+      throw new Error('No adjacent visible Strong\'s words were found');
+    }
+
+    const selected = words[0].closest('.verse-text-container');
+    window.strongsHoverTest = {
+      handler, words, selected,
+      wasSelected: selected.classList.contains('ui-selected'),
+      availability: handler.strongsAvailable,
+      showWordInfo: handler.showWordInfo,
+      currentWord: handler._currentWordElement,
+      lookups: []
+    };
+    words[0].setAttribute('data-hover-test', 'first');
+    words[1].setAttribute('data-hover-test', 'second');
+    selected.classList.add('ui-selected');
+    handler.strongsAvailable = true;
+    handler._currentWordElement = null;
+    handler.showWordInfo = async (keys, showBox, morphEntries, word) => {
+      window.strongsHoverTest.lookups.push(word.textContent);
+    };
+  });
+
+  try {
+    const first = await browser.$('[data-hover-test="first"]');
+    const second = await browser.$('[data-hover-test="second"]');
+    await first.scrollIntoView();
+    await first.moveTo();
+    await first.click();
+    const before = await browser.execute(() => window.strongsHoverTest.lookups.length);
+    await second.moveTo();
+    const inside = await browser.execute(() => window.strongsHoverTest.lookups.length);
+    assert.isAtLeast(before, 1, 'The first word should be looked up on hover');
+    assert.strictEqual(inside, before, 'A physical click must pause lookups within the verse');
+
+    await (await browser.$('#verse-list-tabs')).moveTo();
+    await second.moveTo();
+    const after = await browser.execute(() => window.strongsHoverTest.lookups.length);
+    assert.strictEqual(after, before + 1, 'Mouseover must resume after physically leaving the verse');
+  } finally {
+    await browser.execute(() => {
+      const test = window.strongsHoverTest;
+      test.handler._hoverLockedVerseText = null;
+      test.handler.strongsAvailable = test.availability;
+      test.handler.showWordInfo = test.showWordInfo;
+      test.handler._currentWordElement = test.currentWord;
+      test.selected.classList.toggle('ui-selected', test.wasSelected);
+      test.words.forEach(word => {
+        word.removeAttribute('data-hover-test');
+        word.classList.remove('strongs-hl');
+      });
+      delete window.strongsHoverTest;
+    });
+  }
+});
+
 Then('the cached tab supports Strong\'s mouseover after reopening the word study panel', async function() {
   await browser.execute(async () => {
     const buttons = document.getElementById('panel-buttons');
@@ -170,4 +312,78 @@ Then('the cached tab supports Strong\'s mouseover after reopening the word study
     await buttons._updatePanels('word-study-panel');
   });
   await assertStrongsMouseover();
+});
+
+Then('selecting another verse enables Strong\'s mouseover without leaving it', async function() {
+  await browser.execute(() => {
+    const handler = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel').wordStudyEventHandler;
+    const verseList = require('./app/frontend/controllers/verse_list_controller.js').getCurrentVerseList()[0];
+    const verses = Array.from(verseList.querySelectorAll('.verse-text')).map(verse => {
+      const candidates = Array.from(verse.querySelectorAll('w')).filter(word =>
+        handler.getStrongsIdsFromWordElement(word).length > 0 && word.getBoundingClientRect().width > 0
+      );
+      const index = candidates.findIndex((word, i) => candidates[i + 1] &&
+        Math.abs(word.getBoundingClientRect().top - candidates[i + 1].getBoundingClientRect().top) < 2
+      );
+      return index < 0 ? null : [candidates[index], candidates[index + 1]];
+    }).filter(words => words != null);
+
+    if (verses.length < 2) {
+      throw new Error('Two verses with adjacent Strong\'s words are required');
+    }
+
+    const words = [verses[0][0], verses[0][1], verses[1][0], verses[1][1]];
+    const selected = words[0].closest('.verse-text-container');
+    const next = words[2].closest('.verse-text-container');
+    window.strongsVerseTest = {
+      handler, words, selected, next,
+      wasSelected: selected.classList.contains('ui-selected'),
+      nextWasSelected: next.classList.contains('ui-selected'),
+      availability: handler.strongsAvailable,
+      showWordInfo: handler.showWordInfo,
+      currentWord: handler._currentWordElement,
+      lookups: []
+    };
+    words.forEach((word, index) => word.setAttribute('data-verse-hover-test', index));
+    selected.classList.add('ui-selected');
+    next.classList.remove('ui-selected');
+    handler.strongsAvailable = true;
+    handler._currentWordElement = null;
+    handler.showWordInfo = async (keys, showBox, morphEntries, word) => {
+      window.strongsVerseTest.lookups.push(word.getAttribute('data-verse-hover-test'));
+    };
+  });
+
+  try {
+    const first = await browser.$('[data-verse-hover-test="0"]');
+    const secondVerseFirst = await browser.$('[data-verse-hover-test="2"]');
+    const secondVerseNext = await browser.$('[data-verse-hover-test="3"]');
+    await first.scrollIntoView();
+    await first.moveTo();
+    await first.click();
+    await secondVerseFirst.moveTo();
+    await secondVerseFirst.click();
+    await secondVerseNext.moveTo();
+    const result = await browser.execute(() => ({
+      selected: window.strongsVerseTest.next.classList.contains('ui-selected'),
+      lookups: window.strongsVerseTest.lookups
+    }));
+    assert.isTrue(result.selected, 'The second verse must be selected by the click');
+    assert.include(result.lookups, '3', 'The second verse must allow hover without leaving it');
+  } finally {
+    await browser.execute(() => {
+      const test = window.strongsVerseTest;
+      test.handler._hoverLockedVerseText = null;
+      test.handler.strongsAvailable = test.availability;
+      test.handler.showWordInfo = test.showWordInfo;
+      test.handler._currentWordElement = test.currentWord;
+      test.selected.classList.toggle('ui-selected', test.wasSelected);
+      test.next.classList.toggle('ui-selected', test.nextWasSelected);
+      test.words.forEach(word => {
+        word.removeAttribute('data-verse-hover-test');
+        word.classList.remove('strongs-hl');
+      });
+      delete window.strongsVerseTest;
+    });
+  }
 });
