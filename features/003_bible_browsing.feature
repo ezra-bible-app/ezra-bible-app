@@ -30,6 +30,28 @@ Feature: Bible browsing
 
   Scenario: Resolve several explicit references in one scripture reference
     Then a multi-passage scripref resolves every passage in the current translation
+
+  @commentary-reference
+  Scenario Outline: Navigate from a commentary entry to another entry in the same commentary
+    Given I open the book selection menu
+    And I select the book Ephesians
+    Then commentary reference "<reference>" opens <book> chapter <chapter> verse <verse> in a new tab
+
+    Examples:
+      | reference | book | chapter | verse |
+      | Heb 1:4   | Heb  | 1       | 4     |
+      | Ro 1:16   | Rom  | 1       | 16    |
+      | ro  1:16  | Rom  | 1       | 16    |
+      | Rom 1:16  | Rom  | 1       | 16    |
+      | 1Cor 2:3  | 1Cor | 2       | 3     |
+
+  @commentary-reference @reset-book-loading-mode-after-scenario
+  Scenario: Navigate a commentary reference with chapter-wise loading
+    Given I open the options dialog
+    And I set the book loading option to "Open all books chapter-wise"
+    And I open the book selection menu
+    And I select the book Ephesians
+    Then commentary reference "Ro 1:16" opens Rom chapter 1 verse 16 in a new tab
   
   @reset-book-loading-mode-after-scenario
   Scenario: Chapter-based browing

@@ -562,6 +562,8 @@ function transformReferenceToOsis(reference) {
   return reference;
 }
 
+module.exports.transformReferenceToOsis = transformReferenceToOsis;
+
 module.exports.getReferencesFromOsisRef = async function(bibleTranslationId, osisRef) {
   let references = [];
 

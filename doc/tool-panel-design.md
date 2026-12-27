@@ -90,6 +90,10 @@ and should be awaited. Prefer existing helpers and controllers where they
 already provide the needed behavior. For an example combining events, SWORD
 access, settings, and localization, see the
 [commentary panel](../app/frontend/components/tool_panel/commentary_panel.js).
+References to another verse in the same commentary select the corresponding
+verse in a new tab using the current Bible translation, so the verse context
+and commentary refresh together without changing the original tab. Other
+scripture references retain their inline reference-box behavior.
 
 ## Daily devotional panel
 

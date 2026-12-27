@@ -550,3 +550,130 @@ Given('I select the verse {string}', async function (selectedVerse) {
   await this.selectedVerseText.click();
   await appHelper.sleep();
 });
+
+Then('commentary reference {string} opens {word} chapter {int} verse {int} in a new tab', async function(reference, book, chapter, verse) {
+  const result = await browser.execute(async reference => {
+    const feature = require('./features/helpers/renderer_panel_feature_helper.js')
+      .createPanelFeatureTest('commentary-panel', 'feature-ezraCommentaryPanel');
+    const panel = feature.panel;
+    const original = {
+      modules: ipcNsi.getAllLocalModules,
+      module: ipcNsi.getLocalModule,
+      map: ipcNsi.mapVerseReference,
+      hasBook: ipcNsi.moduleHasBook,
+      text: ipcNsi.getReferenceText,
+      settings: ipcSettings.get,
+      reference: panel._referenceBoxHelper.handleReferenceClick
+    };
+    const commentary = { name: 'Scofield', description: 'Scofield', type: 'Commentaries' };
+    const tabController = app_controller.tab_controller;
+    const originalTab = tabController.getTab();
+    const initialTabCount = tabController.getAllTabs().length;
+    let ordinaryReferences = 0;
+    const mappings = [];
+    try {
+      ipcNsi.getAllLocalModules = async type =>
+        type === 'COMMENTARY' ? [commentary] : original.modules.call(ipcNsi, type);
+      ipcNsi.getLocalModule = async name =>
+        name === 'Scofield' ? commentary : original.module.call(ipcNsi, name);
+      ipcNsi.mapVerseReference = async (reference, source, target, allowRange) => {
+        mappings.push([reference, source, target]);
+        return original.map.call(ipcNsi, reference,
+                                 source === 'Scofield' ? 'KJV' : source,
+                                 target === 'Scofield' ? 'KJV' : target, allowRange);
+      };
+      ipcNsi.moduleHasBook = async (name, bookCode) =>
+        name === 'Scofield' ? false : original.hasBook.call(ipcNsi, name, bookCode);
+      ipcNsi.getReferenceText = async (name, reference) => {
+        if (name === 'Scofield') {
+          const entry = await original.text.call(ipcNsi, 'KJV', reference);
+          entry.content = 'Scofield content for the selected verse';
+          return entry;
+        }
+        return original.text.call(ipcNsi, name, reference);
+      };
+      ipcSettings.get = async (key, fallback) =>
+        key === 'shownCommentaries' ? null : original.settings.call(ipcSettings, key, fallback);
+      panel._referenceBoxHelper.handleReferenceClick = () => { ordinaryReferences++; };
+      await feature.setFeatureEnabled(true, true);
+
+      const sourceVerse = require('./app/frontend/controllers/verse_list_controller.js')
+        .getCurrentVerseList()[0].querySelector('.verse-box .verse-text-container');
+      await app_controller.verse_selection.setVerseAsSelection(sourceVerse);
+      const sourceReference = app_controller.verse_selection.getFirstSelectedVerseBox()
+        .querySelector('.verse-reference-content').textContent.trim();
+
+      const invalidRejected = [];
+      for (const invalidReference of ['Heb 99:4', 'Zzz 1:4']) {
+        try {
+          await panel.navigateToCommentaryReference('Scofield', invalidReference);
+          invalidRejected.push(false);
+        } catch (error) {
+          invalidRejected.push(error.message.includes('Invalid commentary reference'));
+        }
+      }
+
+      panel.getBoxContent().innerHTML = `<div class="commentary" module-context="Scofield">
+        <reference class="sword-scripref" osisref="Scofield:${reference}"><b>${reference}</b></reference>
+        <reference osisref="Bible:John 1:1">John 1:1</reference></div>`;
+      panel.attachContentEventListeners();
+      panel.getBoxContent().querySelector('[osisref^="Bible:"]').click();
+      panel.getBoxContent().querySelector('reference b').click();
+
+      const deadline = Date.now() + 15000;
+      while (Date.now() < deadline &&
+        !panel.getBoxContent().textContent.includes('Scofield content for the selected verse')) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+
+      const selected = app_controller.verse_selection.getFirstSelectedVerseBox();
+      const tab = app_controller.tab_controller.getTab();
+      const result = {
+        book: tab.getBook(),
+        chapter: tab.getChapter(),
+        reference: selected && selected.querySelector('.verse-reference-content').textContent.trim(),
+        context: document.getElementById('commentary-panel-verse-context').textContent,
+        content: panel.getBoxContent().textContent,
+        newTab: tab !== originalTab,
+        addedTabs: tabController.getAllTabs().length - initialTabCount,
+        originalBook: originalTab.getBook(),
+        originalChapter: originalTab.getChapter(),
+        sourceReference,
+        mappings,
+        ordinaryReferences,
+        invalidRejected
+      };
+      tabController.selectTab(tabController.getAllTabs().indexOf(originalTab), false);
+      await tabController.waitForTabShow(originalTab);
+      const originalSelection = app_controller.verse_selection.getFirstSelectedVerseBox();
+      result.originalSelection = originalSelection &&
+        originalSelection.querySelector('.verse-reference-content').textContent.trim();
+      return result;
+    } finally {
+      while (tabController.getAllTabs().length > initialTabCount) {
+        tabController.removeTabByIndex(tabController.getAllTabs().length - 1);
+      }
+      ipcNsi.getAllLocalModules = original.modules;
+      ipcNsi.getLocalModule = original.module;
+      ipcNsi.mapVerseReference = original.map;
+      ipcNsi.moduleHasBook = original.hasBook;
+      ipcNsi.getReferenceText = original.text;
+      ipcSettings.get = original.settings;
+      panel._referenceBoxHelper.handleReferenceClick = original.reference;
+      await feature.restore();
+    }
+  }, reference);
+  assert.strictEqual(result.book, book);
+  assert.strictEqual(result.chapter, chapter);
+  assert.include(result.reference, `${chapter}:${verse}`);
+  assert.include(result.context, `${chapter}:${verse}`);
+  assert.include(result.content, 'Scofield content for the selected verse');
+  assert.isTrue(result.newTab);
+  assert.strictEqual(result.addedTabs, 1);
+  assert.strictEqual(result.originalBook, 'Eph');
+  assert.strictEqual(result.originalChapter, 1);
+  assert.strictEqual(result.originalSelection, result.sourceReference);
+  assert.deepInclude(result.mappings, [`${book}.${chapter}.${verse}`, 'Scofield', 'KJV']);
+  assert.strictEqual(result.ordinaryReferences, 1);
+  assert.deepEqual(result.invalidRejected, [true, true]);
+});

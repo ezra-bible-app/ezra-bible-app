@@ -25,6 +25,8 @@ const Mousetrap = require('mousetrap');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
+const VerseReferenceHelper = require('../../helpers/verse_reference_helper.js');
+const verseListController = require('../../controllers/verse_list_controller.js');
 const { renderVerseContext, updateVerseContextReference } = require('./verse_context.js');
 
 const template = html`
@@ -808,18 +810,123 @@ class CommentaryPanel {
     let referenceElements = this.getBoxContent().querySelectorAll('reference');
     referenceElements.forEach((reference) => {
       reference.addEventListener('click', (event) => {
-        this._referenceBoxHelper.handleReferenceClick(event);
+        const module = reference.closest('.commentary[module-context]');
+        const osisRef = reference.getAttribute('osisref');
+        const separator = osisRef && osisRef.indexOf(':');
+        const moduleName = module && module.getAttribute('module-context');
+        if (moduleName && separator > 0 &&
+            osisRef.substring(0, separator).toLowerCase() === moduleName.toLowerCase()) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.navigateToCommentaryReference(moduleName, osisRef.substring(separator + 1)).catch(error => {
+            console.error('Could not open commentary reference:', error);
+            // eslint-disable-next-line no-undef
+            iziToast.warning({
+              title: i18n.t('general.warning'),
+              message: i18n.t('dictionary-panel.warning-cross-reference-not-found'),
+              position: platformHelper.getIziPosition(),
+              timeout: 5000
+            });
+          });
+        } else {
+          this._referenceBoxHelper.handleReferenceClick(event);
+        }
       });
     });
 
     let scripRefElements = this.getBoxContent().querySelectorAll('.sword-scripref');
     scripRefElements.forEach((scripRef) => {
+      if (scripRef.matches('reference')) return;
       scripRef.addEventListener('click', (event) => {
         this._referenceBoxHelper.handleReferenceClick(event);
       });
     });
 
     uiHelper.configureButtonStyles(this.getBoxContent());
+  }
+
+  async navigateToCommentaryReference(moduleName, reference) {
+    const match = /^\s*([1-3]?[a-z][a-z0-9]*)[.\s]+(\d+)[.:](\d+)\s*$/i.exec(reference);
+    if (!match || Number(match[2]) < 1 || Number(match[3]) < 1) {
+      throw new Error(`Invalid commentary reference: ${reference}`);
+    }
+
+    const tabController = app_controller.tab_controller;
+    const tab = tabController.getTab();
+    const translation = tab.getBibleTranslationId();
+    const secondTranslation = tab.getSecondBibleTranslationId();
+    const bookName = match[1].replace(/^([1-3]?)([a-z])/, (book, prefix, letter) => prefix + letter.toUpperCase());
+    const sourceReference = swordModuleHelper.transformReferenceToOsis(`${bookName} ${match[2]}:${match[3]}`);
+    const source = /^([1-3]?[a-z][a-z0-9]*)\.(\d+)\.(\d+)$/i.exec(sourceReference);
+    if (!source) {
+      throw new Error(`Invalid commentary reference: ${moduleName}:${reference}`);
+    }
+    const sourceEntry = await ipcNsi.getReferenceText(moduleName, `${source[1]} ${source[2]}:${source[3]}`);
+    if (!sourceEntry || !sourceEntry.bibleBookShortTitle ||
+        sourceEntry.bibleBookShortTitle.toLowerCase() !== source[1].toLowerCase() ||
+        Number(sourceEntry.chapter) !== Number(source[2]) || Number(sourceEntry.verseNr) !== Number(source[3])) {
+      throw new Error(`Invalid commentary reference: ${moduleName}:${reference}`);
+    }
+    const mapped = await ipcNsi.mapVerseReference(sourceReference, moduleName, translation);
+    const target = mapped && /^([1-3]?[a-z][a-z0-9]*)\.(\d+)\.(\d+)$/i.exec(mapped);
+    if (!target || Number(target[2]) < 1 || Number(target[3]) < 1) {
+      throw new Error(`Could not map commentary reference ${moduleName}:${reference} to ${translation}`);
+    }
+    if (target[1].toLowerCase() !== source[1].toLowerCase()) {
+      const reverse = await ipcNsi.mapVerseReference(mapped, translation, moduleName, true);
+      if (!reverse || reverse.split('.')[0].toLowerCase() !== source[1].toLowerCase()) {
+        throw new Error(`Could not map commentary reference ${moduleName}:${reference} to ${translation}`);
+      }
+    }
+
+    const entry = await ipcNsi.getReferenceText(translation, `${target[1]} ${target[2]}:${target[3]}`);
+    if (!entry || !entry.bibleBookShortTitle ||
+        entry.bibleBookShortTitle.toLowerCase() !== target[1].toLowerCase() ||
+        Number(entry.chapter) !== Number(target[2]) || Number(entry.verseNr) !== Number(target[3])) {
+      throw new Error(`Commentary reference ${moduleName}:${reference} is unavailable in ${translation}`);
+    }
+
+    const book = await ipcDb.getBibleBookBySwordReference(target[1]);
+    if (!book) {
+      throw new Error(`Could not find Bible book ${target[1]}`);
+    }
+    const bookCode = book.shortTitle;
+    const chapter = Number(target[2]);
+    const verse = Number(target[3]);
+    const absolute = await new VerseReferenceHelper(ipcNsi)
+      .referenceToAbsoluteVerseNr(translation, bookCode, chapter, verse);
+    const bookTitle = await ipcDb.getBookTitleTranslation(bookCode);
+    const bookLongTitle = await ipcDb.getBookLongTitle(bookCode);
+    const instant = await app_controller.translation_controller.isInstantLoadingBook(
+      translation, secondTranslation, bookCode);
+    if (tabController.getTab() !== tab || tab.getBibleTranslationId() !== translation ||
+        tab.getSecondBibleTranslationId() !== secondTranslation) {
+      return;
+    }
+
+    const newTab = await tabController.addTab(undefined, true, translation);
+    if (!newTab) {
+      throw new Error('Could not open a new tab for the commentary reference');
+    }
+    newTab.setSecondBibleTranslationId(secondTranslation);
+    await tabController.waitForTabShow(newTab);
+    if (tabController.getTab() !== newTab || newTab.getBibleTranslationId() !== translation) {
+      return;
+    }
+
+    const loaded = await app_controller.text_controller.loadBook(bookCode, bookTitle, bookLongTitle, instant, chapter, true);
+    if (loaded === false || tabController.getTab() !== newTab ||
+        newTab.getBibleTranslationId() !== translation) {
+      return;
+    }
+    const list = verseListController.getCurrentVerseList()[0];
+    const verseElement = list && list.querySelector(`.verse-nr-${absolute}`);
+    const verseText = verseElement && verseElement.querySelector('.verse-text-container');
+    if (!verseText) {
+      throw new Error(`Could not select ${mapped} in ${translation}`);
+    }
+    await app_controller.verse_selection.setVerseAsSelection(verseText);
+    verseListController.scrollSelectedVerseIntoView();
   }
 
   /**
