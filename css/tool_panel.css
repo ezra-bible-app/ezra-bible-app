@@ -739,8 +739,13 @@ table.tag-statistics a:hover {
   padding: 0.4em 0.8em;
 }
 
-#generate-vines-index-button {
+#generate-vines-index-button,
+#install-vines-button {
   padding: 0.4em 0.8em;
+}
+
+#install-vines-button {
+  margin-bottom: 0.5em;
 }
 
 #show-all-occurrences-link {

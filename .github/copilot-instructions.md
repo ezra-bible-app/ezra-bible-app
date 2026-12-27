@@ -125,6 +125,7 @@ When working with translations or documentation, **do not translate**:
 
 ### Testing Philosophy
 - **Prefer manual testing**: Changes should be verified manually by running the application
+- Run automated tests headlessly by default; on Linux, use `xvfb-run -a` for Electron tests.
 - Do not add new Jest tests.
 - Automated tests (Jest, Cucumber) exist but are not required for every change
 - Focus on ensuring changes work correctly through hands-on verification

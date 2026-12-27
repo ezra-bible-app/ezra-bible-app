@@ -471,6 +471,8 @@
     "empty-tab-title": "Пустая вкладка"
   },
   "quick-module-install": {
+    "auto-close": "This dialog will close automatically",
+    "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
     "cancelled-no-results": "Module installation cancelled.",
     "modules-to-install": "Modules to install",
@@ -503,6 +505,8 @@
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {
+    "vines-no-entry": "No corresponding entry was found in Vine's Expository Dictionary.",
+    "vines-index-failed": "Unable to generate the Vine's dictionary index. Please try again.",
     "greek-dict": "Изучение греческих слов",
     "hebrew-dict": "Изучение слов иврита",
     "default-header": "<b>Изучение слов</b>",
@@ -525,7 +529,7 @@
     "show-occurrence-statistics": "Показать статистику вхождений",
     "show-all-occurrences": "Показать все вхождения",
     "vines-index-not-available": "Индекс словаря Вайна еще не создан. После его создания здесь будут перечислены соответствующие статьи из Vine's Expository Dictionary.",
-    "vines-not-installed": "Модуль Vine's Expository Dictionary не установлен. Вы можете установить его из репозитория Xiphos через помощник модулей."
+    "vines-not-installed": "Модуль Vine's Expository Dictionary не установлен."
   },
   "dictionary-panel": {
     "default-header": "<b>Словарь</b>",

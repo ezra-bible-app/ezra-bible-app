@@ -469,6 +469,8 @@
     "empty-tab-title": "Leeg tabblad"
   },
   "quick-module-install": {
+    "auto-close": "This dialog will close automatically",
+    "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
     "cancelled-no-results": "Module installation cancelled.",
     "modules-to-install": "Modules to install",
@@ -501,6 +503,8 @@
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {
+    "vines-no-entry": "No corresponding entry was found in Vine's Expository Dictionary.",
+    "vines-index-failed": "Unable to generate the Vine's dictionary index. Please try again.",
     "greek-dict": "Griekse woordstudie",
     "hebrew-dict": "Hebreeuwse woordstudie",
     "default-header": "<b>Woordstudie</b>",
@@ -523,7 +527,7 @@
     "show-occurrence-statistics": "Voorkomensstatistieken weergeven",
     "show-all-occurrences": "Alle voorkomens weergeven",
     "vines-index-not-available": "De Vine's-woordenboekindex is nog niet gegenereerd. Zodra deze is gegenereerd, worden overeenkomende vermeldingen uit de Vine's Expository Dictionary hier weergegeven.",
-    "vines-not-installed": "De Vine's Expository Dictionary-module is niet geïnstalleerd. U kunt deze installeren vanuit het Xiphos-depot via de module-assistent."
+    "vines-not-installed": "De Vine's Expository Dictionary-module is niet geïnstalleerd."
   },
   "dictionary-panel": {
     "default-header": "<b>Woordenboek</b>",

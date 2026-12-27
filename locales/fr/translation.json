@@ -477,6 +477,8 @@
     "empty-tab-title": "Onglet vide"
   },
   "quick-module-install": {
+    "auto-close": "This dialog will close automatically",
+    "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
     "cancelled-no-results": "Module installation cancelled.",
     "modules-to-install": "Modules to install",
@@ -509,6 +511,8 @@
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {
+    "vines-no-entry": "No corresponding entry was found in Vine's Expository Dictionary.",
+    "vines-index-failed": "Unable to generate the Vine's dictionary index. Please try again.",
     "greek-dict": "Étude de mots grecs",
     "hebrew-dict": "Étude de mots hébreux",
     "default-header": "<b>Étude de mots</b>",
@@ -531,7 +535,7 @@
     "show-occurrence-statistics": "Afficher les statistiques d'occurrences",
     "show-all-occurrences": "Afficher toutes les occurrences",
     "vines-index-not-available": "L'index du dictionnaire Vine n'a pas encore été généré. Une fois généré, les entrées correspondantes du Vine's Expository Dictionary seront listées ici.",
-    "vines-not-installed": "Le module Vine's Expository Dictionary n'est pas installé. Vous pouvez l'installer depuis le dépôt Xiphos via l'assistant de modules."
+    "vines-not-installed": "Le module Vine's Expository Dictionary n'est pas installé."
   },
   "dictionary-panel": {
     "default-header": "<b>Dictionnaire</b>",

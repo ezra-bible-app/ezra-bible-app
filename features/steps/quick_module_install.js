@@ -176,3 +176,190 @@ Then('both dictionaries are installed and Word Study help is updated', async fun
 Then('only the Hebrew dictionary is downloaded and Word Study help is updated', async function() {
   await verifyDictionaries(['StrongsHebrew']);
 });
+
+Given('the Vine\'s dictionary is missing and its download is simulated', async function() {
+  const client = appHelper.getWebClient();
+  await client.execute(async () => {
+    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
+    const original = {};
+    let installed = false;
+    let indexExists = false;
+    const downloads = [];
+    const overrides = {
+      strongsAvailable: async () => true,
+      getAllLocalModuleIds: async type => type === 'DICT' && installed ? ['Vines'] : [],
+      getLocalModuleChecked: async code => code === 'Vines' && installed
+        ? { name: code, repository: 'Xiphos', type: 'Lexicons / Dictionaries', category: '' } : null,
+      repositoryConfigExisting: async () => true,
+      getRepoNames: async () => ['Xiphos'],
+      ensureCustomRepositoryModuleMetadataIsCurrent: async () => {},
+      getRepoModule: async () => ({ type: 'Lexicons / Dictionaries', category: '', locked: false }),
+      installModule: async (repository, code, progress) => {
+        downloads.push([repository, code]);
+        progress({ totalPercent: 50 });
+        await new Promise(resolve => setTimeout(resolve, 300));
+        installed = true;
+        return 0;
+      }
+    };
+    for (const [name, implementation] of Object.entries(overrides)) {
+      original[name] = ipcNsi[name];
+      ipcNsi[name] = implementation;
+    }
+    const getSetting = ipcSettings.get;
+    const vinesIndexExists = ipcGeneral.vinesIndexExists;
+    const buildVinesIndex = ipcGeneral.buildVinesIndex;
+    const getVinesKeysForStrongs = ipcGeneral.getVinesKeysForStrongs;
+    ipcSettings.get = (key, ...args) => key === 'lastSwordRepoUpdate'
+      ? Promise.resolve('2026-01-01') : getSetting.call(ipcSettings, key, ...args);
+    ipcGeneral.vinesIndexExists = async () => indexExists;
+    ipcGeneral.buildVinesIndex = async progress => {
+      window.vinesInstallTest.indexStarts++;
+      window.vinesInstallTest.dialogOpenWhenIndexStarted = !!document.querySelector('.quick-module-install-dialog');
+      progress({ totalPercent: 50 });
+      await new Promise(resolve => setTimeout(resolve, 600));
+      if (window.vinesInstallTest.failIndex) return 1;
+      indexExists = true;
+      progress({ totalPercent: 100 });
+      return 0;
+    };
+    ipcGeneral.getVinesKeysForStrongs = async () => window.vinesInstallTest.noMatch ? null : ['LOVE'];
+    window.vinesInstallTest = {
+      original, getSetting, vinesIndexExists, buildVinesIndex, getVinesKeysForStrongs, downloads,
+      indexStarts: 0, failIndex: false, noMatch: false, dialogOpenWhenIndexStarted: null
+    };
+    await panel.wordStudyEventHandler.runAvailabilityCheck();
+    await document.getElementById('panel-buttons')._updatePanels('word-study-panel', false);
+    panel.currentStrongsEntry = { key: 'G26' };
+    if (await panel._vinesHelper.getVinesContent({ key: 'H26' }) !== '') {
+      throw new Error('Vine\'s should not appear for Hebrew entries');
+    }
+    panel.wordStudyPanelHelp.hide();
+    panel.wordStudyPanelContent.html(await panel._vinesHelper.getVinesContent(panel.currentStrongsEntry));
+    uiHelper.configureButtonStyles(panel.wordStudyPanelContent[0]);
+    panel._vinesHelper.attachVinesEventHandlers();
+  });
+  await client.$('#install-vines-button').waitForDisplayed();
+  const marginInEm = await client.execute(() => {
+    const style = window.getComputedStyle(document.querySelector('#install-vines-button'));
+    return parseFloat(style.marginBottom) / parseFloat(style.fontSize);
+  });
+  assert.closeTo(marginInEm, 0.5, 0.01, 'The Vine\'s install button should have a bottom margin');
+});
+
+When('I install the Vine\'s dictionary from Word Study', async function() {
+  const client = appHelper.getWebClient();
+  await client.$('#install-vines-button').click();
+  await client.$('.quick-install-warning').waitForDisplayed();
+  assert.equal(await client.$('.quick-install-modules').getText(), 'Modules to install: Vines (Xiphos)');
+  await client.$('.quick-install-cancel').click();
+  await client.$('.quick-module-install-dialog').waitForExist({ reverse: true });
+  await client.waitUntil(async () => await client.$('#install-vines-button').isEnabled());
+  assert.deepEqual(await client.execute(() => window.vinesInstallTest.downloads), []);
+  assert.equal(await client.execute(() => window.vinesInstallTest.indexStarts), 0);
+  await client.$('#install-vines-button').click();
+  await client.$('.quick-install-confirm').click();
+  await client.waitUntil(
+    async () => await client.$('.quick-module-install-dialog .ui-dialog-titlebar-close').isDisplayed(),
+    { timeout: 10000 }
+  );
+  assert.include(await client.$('.quick-install-auto-close').getText(), 'This dialog will close automatically');
+  await client.waitUntil(
+    async () => (await client.$('.quick-install-auto-close-dots').getText()).length >= 1,
+    { timeout: 2500 }
+  );
+  assert.match(await client.$('.quick-install-auto-close').getText(), /automatically \./);
+  assert.equal(await client.execute(() => window.vinesInstallTest.indexStarts), 0);
+  await client.$('.quick-module-install-dialog').waitForExist({ reverse: true, timeout: 7000 });
+});
+
+async function restoreVinesTest(client) {
+  await client.execute(async () => {
+    for (const [name, implementation] of Object.entries(window.vinesInstallTest.original)) {
+      ipcNsi[name] = implementation;
+    }
+    ipcSettings.get = window.vinesInstallTest.getSetting;
+    ipcGeneral.vinesIndexExists = window.vinesInstallTest.vinesIndexExists;
+    ipcGeneral.buildVinesIndex = window.vinesInstallTest.buildVinesIndex;
+    ipcGeneral.getVinesKeysForStrongs = window.vinesInstallTest.getVinesKeysForStrongs;
+    delete window.vinesInstallTest;
+    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
+    await panel.wordStudyEventHandler.runAvailabilityCheck();
+    panel.clear();
+  });
+}
+
+Then('the Vine\'s index is generated automatically without reopening Word Study', async function() {
+  const client = appHelper.getWebClient();
+  await client.$('#vines-index-progress-bar').waitForDisplayed();
+  assert.isFalse(await client.$('#install-vines-button').isExisting());
+  assert.deepEqual(await client.execute(() => window.vinesInstallTest.downloads), [['Xiphos', 'Vines']]);
+  await client.$('#vines-box a[href="sword://Vines/LOVE"]').waitForDisplayed();
+  assert.equal(await client.execute(() => window.vinesInstallTest.indexStarts), 1);
+  assert.isFalse(await client.execute(() => window.vinesInstallTest.dialogOpenWhenIndexStarted));
+  await restoreVinesTest(client);
+});
+
+Given('the Vine\'s index has no matching entry', async function() {
+  await appHelper.getWebClient().execute(() => { window.vinesInstallTest.noMatch = true; });
+});
+
+Then('the Vine\'s section explains that no entry matches', async function() {
+  const client = appHelper.getWebClient();
+  await client.waitUntil(async () => await client.execute(() => ipcGeneral.vinesIndexExists()));
+  await client.waitUntil(async () => (await client.$('#vines-box .dictionary-content').getText())
+    .includes('No corresponding entry was found'));
+  assert.include(await client.$('#vines-box .word-study-title').getText(), 'Vine\'s Expository Dictionary');
+  assert.equal((await client.$$('#vines-box a')).length, 0);
+  const existingIndexResult = await client.execute(async () => {
+    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
+    const noMatchHtml = await panel._vinesHelper.getVinesContent({ key: 'G123' });
+    const noMatchFromEmptyArray = ipcGeneral.getVinesKeysForStrongs;
+    ipcGeneral.getVinesKeysForStrongs = async () => [];
+    try {
+      return [noMatchHtml, await panel._vinesHelper.getVinesContent({ key: 'G123' })];
+    } finally {
+      ipcGeneral.getVinesKeysForStrongs = noMatchFromEmptyArray;
+    }
+  });
+  assert.isTrue(existingIndexResult.every(html => html.includes('No corresponding entry was found')));
+  await restoreVinesTest(client);
+});
+
+When('I install Vine\'s and leave the Word Study entry before the dialog closes', async function() {
+  const client = appHelper.getWebClient();
+  await client.$('#install-vines-button').click();
+  await client.$('.quick-install-confirm').click();
+  await client.waitUntil(
+    async () => await client.$('.quick-module-install-dialog .ui-dialog-titlebar-close').isDisplayed(),
+    { timeout: 10000 }
+  );
+  await client.execute(() => {
+    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
+    panel.clear();
+  });
+  await client.$('.quick-module-install-dialog .ui-dialog-titlebar-close').click();
+});
+
+Then('the Vine\'s index is generated in the background', async function() {
+  const client = appHelper.getWebClient();
+  await client.waitUntil(async () => await client.execute(() => window.vinesInstallTest.indexStarts) === 1);
+  await client.waitUntil(async () => await client.execute(() => ipcGeneral.vinesIndexExists()));
+  assert.isFalse(await client.execute(() => window.vinesInstallTest.dialogOpenWhenIndexStarted));
+  await restoreVinesTest(client);
+});
+
+Given('automatic Vine\'s index generation will fail', async function() {
+  await appHelper.getWebClient().execute(() => { window.vinesInstallTest.failIndex = true; });
+});
+
+Then('the Vine\'s index generation can be retried', async function() {
+  const client = appHelper.getWebClient();
+  await client.$('#generate-vines-index-button').waitForDisplayed();
+  assert.equal(await client.execute(() => window.vinesInstallTest.indexStarts), 1);
+  await client.execute(() => { window.vinesInstallTest.failIndex = false; });
+  await client.$('#generate-vines-index-button').click();
+  await client.$('#vines-box a[href="sword://Vines/LOVE"]').waitForDisplayed();
+  assert.equal(await client.execute(() => window.vinesInstallTest.indexStarts), 2);
+  await restoreVinesTest(client);
+});
