@@ -181,6 +181,22 @@ test('closing the confirmation with X cancels without starting installation', as
   assert.equal(operation, false);
 });
 
+test('uses the localized label for the dialog close control', async () => {
+  setup();
+  const translate = global.i18n.t;
+  global.i18n.t = (key, values) => key === 'quick-module-install.close' ? 'Localized close' : translate(key, values);
+  let promise;
+  try {
+    promise = installWithConfirmation([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  } finally {
+    global.i18n.t = translate;
+  }
+  const close = document.querySelector('.quick-module-install-dialog .ui-dialog-titlebar-close');
+  assert.equal(close.textContent, 'Localized close');
+  close.click();
+  await promise;
+});
+
 test('closes successful installations four seconds after finishing', async () => {
   setup();
   const promise = installModules([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
