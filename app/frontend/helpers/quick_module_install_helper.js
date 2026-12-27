@@ -34,7 +34,9 @@ let active = false;
  * @param {Array<{repository: string, moduleCode: string}>} modules Repository/module pairs.
  * @returns {Promise<Array<{repository: string, moduleCode: string, status: string, reason: string}>>}
  * Resolves after the result dialog is closed. Status is installed, skipped, failed or
- * cancelled. Invalid input or a concurrent operation rejects with an Error.
+ * cancelled. Declining the initial warning returns cancelled results without
+ * accessing repositories or installing modules. Invalid input or a concurrent
+ * operation rejects with an Error.
  */
 async function installModules(modules) {
   if (!Array.isArray(modules)) throw new TypeError('Expected an array of repository/module pairs');
@@ -57,7 +59,7 @@ async function installModules(modules) {
   assistantController.setInstallInProgress();
   let dialog;
   try {
-    dialog = createDialog();
+    dialog = createDialog(modules);
     const results = [];
     let processed = 0;
     let cancelled = false;
@@ -75,6 +77,12 @@ async function installModules(modules) {
         }
       }
     });
+
+    if (!await dialog.confirmed) {
+      return modules.map(item => ({
+        repository: item.repository, moduleCode: item.moduleCode, status: 'cancelled', reason: ''
+      }));
+    }
 
     const record = (item, status, reason='') => {
       results.push({ repository: item.repository, moduleCode: item.moduleCode, status, reason });
@@ -220,7 +228,7 @@ async function installModules(modules) {
       }
     }
 
-    dialog.finish(cancelled);
+    dialog.finish(cancelled, modules.length === 0);
     return await dialog.closed.then(() => results);
   } catch (error) {
     if (dialog) dialog.abort();
@@ -239,31 +247,51 @@ function getModuleAddedEvent(module) {
   return null;
 }
 
-function createDialog() {
+function createDialog(modules) {
   const element = document.createElement('div');
   element.innerHTML = '<style>' +
+    '.quick-module-install-dialog .quick-install-warning { color: #f00a; }' +
+    '.quick-module-install-dialog .quick-install-buttons { text-align: right; }' +
+    '.quick-module-install-dialog .quick-install-confirm { margin-inline-end: 0.5em; }' +
+    '.quick-module-install-dialog .quick-install-cancel { margin: 0.75em 0; }' +
     '.quick-module-install-dialog .quick-install-results { max-height: 30vh; overflow-y: auto; }' +
+    '.quick-module-install-dialog .quick-install-results:not(:empty) { padding-top: 0.75em; }' +
     '.quick-module-install-dialog .error, .quick-module-install-dialog .quick-install-error { color: var(--text-color-red); }' +
     '.darkmode--activated .quick-module-install-dialog .error, ' +
     '.darkmode--activated .quick-module-install-dialog .quick-install-error { color: var(--text-color-red-darkmode); }' +
     '</style>' +
+    '<p class="quick-install-modules"></p>' +
+    '<p class="quick-install-warning"></p>' +
     '<p class="quick-install-message" aria-live="polite"></p>' +
-    '<div class="quick-install-progress progress-bar"><div class="progress-label"></div></div>' +
-    '<ul class="quick-install-results" aria-live="polite"></ul>' +
+    '<div class="quick-install-progress progress-bar" style="display: none"><div class="progress-label"></div></div>' +
+    '<div class="quick-install-results" aria-live="polite" style="display: none"></div>' +
     '<p class="quick-install-error" role="alert"></p>' +
-    '<button type="button" class="quick-install-cancel fg-button ui-corner-all ui-state-default"></button>';
+    '<div class="quick-install-buttons">' +
+      '<button type="button" class="quick-install-confirm fg-button ui-corner-all ui-state-default"></button>' +
+      '<button type="button" class="quick-install-cancel fg-button ui-corner-all ui-state-default"></button>' +
+    '</div>';
   document.body.appendChild(element);
   const $element = $(element);
   const $progress = $element.find('.quick-install-progress');
   const button = element.querySelector('.quick-install-cancel');
+  const confirmButton = element.querySelector('.quick-install-confirm');
+  const moduleList = element.querySelector('.quick-install-modules');
+  const warning = element.querySelector('.quick-install-warning');
   const message = element.querySelector('.quick-install-message');
   const error = element.querySelector('.quick-install-error');
   const list = element.querySelector('.quick-install-results');
+  moduleList.textContent = `${i18n.t('quick-module-install.modules-to-install')}: ` +
+    modules.map(item => `${item.moduleCode} (${item.repository})`).join(', ');
+  warning.innerHTML = i18n.t('module-assistant.internet-usage-note');
+  confirmButton.textContent = i18n.t('general.install');
   button.textContent = i18n.t('general.cancel');
   uiHelper.configureButtonStyles(element);
   $progress.progressbar({ value: 0 });
 
-  let running = true;
+  let running = false;
+  let started = false;
+  let confirm;
+  const confirmed = new Promise(resolve => { confirm = resolve; });
   let closeDialog;
   const closed = new Promise(resolve => { closeDialog = resolve; });
   const options = uiHelper.getDialogOptions(Math.min(520, window.innerWidth - 20), null, true, null);
@@ -272,17 +300,32 @@ function createDialog() {
   options.dialogClass = 'ezra-dialog quick-module-install-dialog';
   options.beforeClose = () => !running;
   options.close = () => {
+    if (!started) confirm(false);
     $element.dialog('destroy');
     element.remove();
     closeDialog();
   };
   $element.dialog(options);
   uiHelper.fixDialogCloseIconOnCordova('quick-module-install-dialog');
-  $element.dialog('widget').find('.ui-dialog-titlebar-close').hide();
+  confirmButton.addEventListener('click', () => {
+    if (started) return;
+    started = true;
+    running = true;
+    warning.remove();
+    confirmButton.remove();
+    $progress.show();
+    list.style.display = '';
+    $element.dialog('widget').find('.ui-dialog-titlebar-close').hide();
+    confirm(true);
+  });
 
   return {
     closed,
-    onCancel: callback => button.addEventListener('click', callback),
+    confirmed,
+    onCancel: callback => button.addEventListener('click', () => {
+      if (started) callback();
+      else $element.dialog('close');
+    }),
     cancelling: () => {
       button.disabled = true;
       message.textContent = i18n.t('quick-module-install.cancelling');
@@ -299,22 +342,23 @@ function createDialog() {
       $progress.find('.progress-label').text(`${percent}%`);
     },
     addResult: (item, status, reason) => {
-      const row = document.createElement('li');
+      if (status === 'installed') return;
+      const row = document.createElement('div');
       row.textContent = `${item.moduleCode} (${item.repository}): ${i18n.t(`quick-module-install.${status}`)}${reason ? ` - ${reason}` : ''}`;
       if (status === 'failed') row.classList.add('error');
       list.appendChild(row);
     },
-    finish: cancelled => {
+    finish: (cancelled, empty) => {
       running = false;
-      if (!list.children.length) {
+      if (empty) {
         $progress.progressbar('value', 100);
         $progress.find('.progress-label').text('100%');
       }
-      message.textContent = i18n.t(cancelled ? 'quick-module-install.cancelled-summary' : 'quick-module-install.finished');
-      button.disabled = false;
-      button.textContent = i18n.t('quick-module-install.close');
-      button.replaceWith(button.cloneNode(true));
-      element.querySelector('.quick-install-cancel').addEventListener('click', () => $element.dialog('close'));
+      const summary = cancelled
+        ? (list.children.length ? 'cancelled-summary' : 'cancelled-no-results')
+        : (list.children.length ? 'finished' : 'finished-no-results');
+      message.textContent = i18n.t(`quick-module-install.${summary}`);
+      button.remove();
       $element.dialog('widget').find('.ui-dialog-titlebar-close').show();
     },
     abort: () => {

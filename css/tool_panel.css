@@ -28,8 +28,14 @@
   overscroll-behavior-y: none;
 }
 
+#word-study-panel-help .strongs-install-status {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 #word-study-panel-help .install-strongs-button {
-  margin-top: 0.5em;
+  margin-inline-start: 0.5em;
+  padding: 0.4em 1em;
 }
 
 /* LANDSCAPE */

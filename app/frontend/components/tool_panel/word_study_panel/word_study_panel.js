@@ -175,8 +175,16 @@ class WordStudyPanel {
       button.className = 'install-strongs-button fg-button ui-corner-all ui-state-default';
       button.textContent = i18n.t('quick-module-install.install-strongs');
       button.disabled = this._strongsInstallInProgress;
-      this.wordStudyPanelHelp[0].querySelector('li').appendChild(document.createElement('br'));
-      this.wordStudyPanelHelp[0].querySelector('li').appendChild(button);
+      const status = this.wordStudyPanelHelp[0].querySelector('.dict-not-installed');
+      const statusGroup = document.createElement('span');
+      statusGroup.className = 'strongs-install-status';
+      status.parentNode.insertBefore(statusGroup, status);
+      statusGroup.appendChild(status);
+      const punctuation = statusGroup.nextSibling;
+      if (punctuation && punctuation.nodeType === Node.TEXT_NODE && /^[\s.,;:!?]*$/.test(punctuation.textContent)) {
+        statusGroup.appendChild(punctuation);
+      }
+      statusGroup.appendChild(button);
       uiHelper.configureButtonStyles(this.wordStudyPanelHelp[0]);
     }
     this.wordStudyPanelHelp[0].style.display = 'block';

@@ -8,4 +8,6 @@ Thank you for your interest in contributing to Ezra Bible App. Contributions inc
 - **Translations:** Add the locale, preserve product and SWORD-related names, and submit a pull request for review.
 - **Development:** Recompile Pug templates after editing them, and run the relevant unit or acceptance tests. Android production builds use Browserify and have additional constraints.
 
+For local Strong's installation testing, close the app and run `npm run uninstall-strongs` to remove the Strong's Greek and Hebrew module files and configuration from `~/.sword`. This does not remove modules installed elsewhere.
+
 See the [Contributing to Ezra Bible App wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Contributing-to-Ezra-Bible-App) for the full contribution guidelines, translation workflow, development hints, and testing instructions.

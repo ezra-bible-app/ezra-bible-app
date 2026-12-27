@@ -79,8 +79,15 @@ Module._load = function(request, parent, ...args) {
   }
   return originalLoad.call(this, request, parent, ...args);
 };
-const { installModules } = require('../../app/frontend/helpers/quick_module_install_helper.js');
+const { installModules: installWithConfirmation } = require('../../app/frontend/helpers/quick_module_install_helper.js');
 Module._load = originalLoad;
+
+function installModules(modules) {
+  const result = installWithConfirmation(modules);
+  const confirm = document.querySelector('.quick-install-confirm');
+  if (confirm) confirm.click();
+  return result;
+}
 
 const dictionary = { type: 'Lexicons / Dictionaries', category: '', locked: false };
 function setup(overrides = {}) {
@@ -118,12 +125,77 @@ async function waitFor(predicate) {
 
 async function closeWhenFinished(promise) {
   await waitFor(() => {
-    const button = document.querySelector('.quick-install-cancel');
-    return button && button.textContent === 'Close';
+    const close = document.querySelector('.quick-module-install-dialog .ui-dialog-titlebar-close');
+    return close && close.style.display !== 'none';
   });
-  document.querySelector('.quick-install-cancel').click();
-  return promise;
+  assert.equal(document.querySelector('.quick-install-cancel'), null);
+  document.querySelector('.quick-module-install-dialog .ui-dialog-titlebar-close').click();
+  const result = await promise;
+  assert.equal(document.querySelector('.quick-module-install-dialog'), null);
+  return result;
 }
+
+test('requires confirmation before accessing repositories or installing modules', async () => {
+  let checks = 0;
+  setup({
+    getLocalModuleChecked: async () => { checks++; return null; }
+  });
+  const promise = installWithConfirmation([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  const warning = document.querySelector('.quick-install-warning');
+  assert.equal(warning.querySelectorAll('b').length, 2);
+  assert.match(warning.textContent, /internet provider/);
+  assert.equal(document.querySelector('.quick-install-progress').style.display, 'none');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(checks, 0);
+  document.querySelector('.quick-install-cancel').click();
+  const result = await promise;
+  assert.deepEqual(result.map(item => item.status), ['cancelled']);
+  assert.equal(checks, 0);
+  assert.equal(operation, false);
+  assert.equal(document.querySelector('.quick-module-install-dialog'), null);
+});
+
+test('lists requested modules and their repositories before and after confirmation', async () => {
+  setup();
+  const promise = installWithConfirmation([
+    { repository: 'CrossWire', moduleCode: 'StrongsGreek' },
+    { repository: 'Xiphos', moduleCode: '<Vines>' }
+  ]);
+  const list = document.querySelector('.quick-install-modules');
+  assert.equal(list.textContent, 'Modules to install: StrongsGreek (CrossWire), <Vines> (Xiphos)');
+  assert.equal(list.children.length, 0);
+  assert.equal(list.nextElementSibling.className, 'quick-install-warning');
+  document.querySelector('.quick-install-confirm').click();
+  assert.equal(list.textContent, 'Modules to install: StrongsGreek (CrossWire), <Vines> (Xiphos)');
+  await closeWhenFinished(promise);
+});
+
+test('closing the confirmation with X cancels without starting installation', async () => {
+  let checks = 0;
+  setup({ getLocalModuleChecked: async () => { checks++; return null; } });
+  const promise = installWithConfirmation([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  document.querySelector('.quick-module-install-dialog .ui-dialog-titlebar-close').click();
+  const result = await promise;
+  assert.equal(result[0].status, 'cancelled');
+  assert.equal(checks, 0);
+  assert.equal(operation, false);
+});
+
+test('confirming more than once starts only one installation', async () => {
+  let downloads = 0;
+  setup({
+    installModule: async () => {
+      downloads++;
+      return 1;
+    }
+  });
+  const promise = installWithConfirmation([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  const confirm = document.querySelector('.quick-install-confirm');
+  confirm.click();
+  confirm.click();
+  await closeWhenFinished(promise);
+  assert.equal(downloads, 1);
+});
 
 test('installs mixed modules, reports failures and reaches weighted total progress', async () => {
   const installed = setup();
@@ -140,11 +212,18 @@ test('installs mixed modules, reports failures and reaches weighted total progre
     return 0;
   };
   try {
-    const result = await closeWhenFinished(installModules([
+    const promise = installModules([
       { repository: 'CrossWire', moduleCode: 'First' },
       { repository: 'CrossWire', moduleCode: 'Broken' },
       { repository: 'Xiphos', moduleCode: 'Last' }
-    ]));
+    ]);
+    await waitFor(() => progressValues.includes(100));
+    const rows = [...document.querySelectorAll('.quick-install-results > div')];
+    assert.equal(rows.length, 1);
+    assert.match(rows[0].textContent, /Broken \(CrossWire\): Failed/);
+    assert.equal(document.querySelectorAll('.quick-install-results li').length, 0);
+    assert.equal(window.getComputedStyle(document.querySelector('.quick-install-results')).paddingTop, '0.75em');
+    const result = await closeWhenFinished(promise);
     assert.deepEqual(result.map(item => item.status), ['installed', 'failed', 'installed']);
     assert.deepEqual(events, [['on-dictionary-added', 'First'], ['on-dictionary-added', 'Last']]);
     assert(progressValues.includes(16));
@@ -189,6 +268,8 @@ test('shows repository checking, repository updating, and module installation se
   assert.equal(document.querySelector('.quick-install-message').textContent, 'Installing StrongsGreek...');
   installed.set('StrongsGreek', { ...dictionary, repository: 'CrossWire' });
   finishDownload(0);
+  await waitFor(() => document.querySelector('.quick-install-message').textContent === 'Module installation finished.');
+  assert.equal(document.querySelectorAll('.quick-install-results > div').length, 0);
   const result = await closeWhenFinished(promise);
   assert.equal(result[0].status, 'installed');
 });
@@ -211,6 +292,7 @@ test('cancellation stops the active download and leaves later modules unattempte
     { repository: 'CrossWire', moduleCode: 'StrongsHebrew' }
   ]);
   await waitFor(() => starts === 1);
+  assert.equal(document.querySelector('.quick-module-install-dialog .ui-dialog-titlebar-close').style.display, 'none');
   document.querySelector('.quick-install-cancel').click();
   const result = await closeWhenFinished(promise);
   assert.equal(cancellations, 1);
@@ -234,6 +316,22 @@ test('cancellation waits for repository preparation and starts no downloads', as
   const result = await closeWhenFinished(promise);
   assert.equal(starts, 0);
   assert.equal(result[0].status, 'cancelled');
+});
+
+test('reports cancellation without pointing to absent results when the download completes', async () => {
+  let finishDownload;
+  const installed = setup({
+    installModule: async () => new Promise(resolve => { finishDownload = resolve; })
+  });
+  const promise = installModules([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  await waitFor(() => !!finishDownload);
+  document.querySelector('.quick-install-cancel').click();
+  installed.set('StrongsGreek', { ...dictionary, repository: 'CrossWire' });
+  finishDownload(0);
+  await waitFor(() => document.querySelector('.quick-install-message').textContent === 'Module installation cancelled.');
+  assert.equal(document.querySelectorAll('.quick-install-results > div').length, 0);
+  const result = await closeWhenFinished(promise);
+  assert.equal(result[0].status, 'installed');
 });
 
 test('a lost installation response is reported and no further downloads start', async () => {

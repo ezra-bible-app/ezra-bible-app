@@ -463,6 +463,9 @@
     "empty-tab-title": "Leerer Tab"
   },
   "quick-module-install": {
+    "finished-no-results": "Module installation finished.",
+    "cancelled-no-results": "Module installation cancelled.",
+    "modules-to-install": "Modules to install",
     "title": "Install selected modules",
     "install-strongs": "Install Strong's dictionaries",
     "preparing": "Checking SWORD repository data...",
@@ -489,7 +492,6 @@
     "busy": "Another module operation is already in progress.",
     "finished": "Module installation finished. See the results below.",
     "cancelled-summary": "Module installation cancelled. See the results below.",
-    "close": "Close",
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {

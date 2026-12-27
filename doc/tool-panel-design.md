@@ -101,7 +101,9 @@ When either Strong's dictionary is missing, Word Study help offers to install
 the missing CrossWire dictionaries. The
 [quick installation helper](../app/frontend/helpers/quick_module_install_helper.js)
 also accepts other lists of repository/module pairs. Its dialog shows equally
-weighted total progress and per-module results, and allows cancellation.
+weighted total progress and non-successful per-module results, and allows cancellation. Before
+starting, it displays the module assistant's internet-usage warning and requires
+confirmation.
 Locked modules are not supported. An existing module from another or an unknown
 repository is preserved because safe replacement cannot currently be guaranteed.
 Successful installations publish the usual module-added events so panels can
