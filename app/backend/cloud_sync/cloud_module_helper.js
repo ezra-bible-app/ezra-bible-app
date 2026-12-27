@@ -245,6 +245,12 @@ class CloudModuleHelper {
     }
   }
 
+  /**
+   * Refreshes the local cache of modules in the configured cloud repository by downloading
+   * and parsing its SWORD module configuration archive. The cached metadata is used to
+   * list and classify repository modules without downloading their packages. Clears the
+   * cache when no custom repository is configured.
+   */
   async updateCloudModulesCache() {
     const config = this._getConfig();
 
@@ -302,7 +308,14 @@ class CloudModuleHelper {
     }
   }
 
-  async ensureDevotionalMetadata() {
+  /**
+   * Ensures the local module metadata cache matches the configured custom repository.
+   * The cache is considered current when its metadata version, provider, and normalized
+   * repository path match the current configuration; otherwise, it is rebuilt by
+   * downloading and parsing the repository's SWORD module configuration archive. Does
+   * nothing when the custom repository is disabled and throws if rebuilding the cache fails.
+   */
+  async ensureCustomRepositoryModuleMetadataIsCurrent() {
     if (!this.isCustomModuleRepoEnabled()) return;
     const config = this._getConfig();
     const cachePath = this.getCacheFilePath();
@@ -355,6 +368,11 @@ class CloudModuleHelper {
     }
   }
 
+  /**
+   * Parses a SWORD module .conf file into the metadata object used by cloud module
+   * listings, including its type, language, category, and supported features.
+   * Returns null if the file cannot be read or parsed.
+   */
   parseModuleConfig(configPath) {
     try {
       const content = fs.readFileSync(configPath, 'utf-8');

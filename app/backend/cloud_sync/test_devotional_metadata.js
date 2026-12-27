@@ -48,10 +48,10 @@ test('old cloud metadata is refreshed and refresh failures are surfaced', async 
     fs.writeFileSync(cachePath, JSON.stringify({ provider: 'dropbox', repoPath: '/modules', modules: [], metadataVersion: 2 }));
     return true;
   };
-  await helper.ensureDevotionalMetadata();
-  await helper.ensureDevotionalMetadata();
+  await helper.ensureCustomRepositoryModuleMetadataIsCurrent();
+  await helper.ensureCustomRepositoryModuleMetadataIsCurrent();
   assert.equal(refreshes, 1);
   fs.writeFileSync(cachePath, JSON.stringify({ provider: 'dropbox', repoPath: '/modules', modules: [] }));
   helper.updateCloudModulesCache = async () => false;
-  await assert.rejects(helper.ensureDevotionalMetadata(), /Unable to refresh/);
+  await assert.rejects(helper.ensureCustomRepositoryModuleMetadataIsCurrent(), /Unable to refresh/);
 });

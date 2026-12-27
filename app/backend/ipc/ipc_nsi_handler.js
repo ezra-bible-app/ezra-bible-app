@@ -260,9 +260,9 @@ class IpcNsiHandler {
       return this._nsi.getAllRepoModules(repositoryName, moduleType);
     });
 
-    this._ipcMain.add('nsi_ensureDevotionalMetadata', async (repositoryName) => {
+    this._ipcMain.add('nsi_ensureCustomRepositoryModuleMetadataIsCurrent', async (repositoryName) => {
       if (this._cloudModuleHelper.isCloudRepository(repositoryName)) {
-        await this._cloudModuleHelper.ensureDevotionalMetadata();
+        await this._cloudModuleHelper.ensureCustomRepositoryModuleMetadataIsCurrent();
       }
     });
 

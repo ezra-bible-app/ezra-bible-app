@@ -12,7 +12,7 @@ async function getRepositoryModules(repository, type) {
 
   if (!cache.has(key)) {
     const request = (async () => {
-      if (nativeType === 'DICT') await ipcNsi.ensureDevotionalMetadata(repository);
+      if (nativeType === 'DICT') await ipcNsi.ensureCustomRepositoryModuleMetadataIsCurrent(repository);
       return ipcNsi.getAllRepoModules(repository, nativeType);
     })().then(modules => {
       if (!Array.isArray(modules)) throw new Error(`Could not load modules from ${repository}`);
