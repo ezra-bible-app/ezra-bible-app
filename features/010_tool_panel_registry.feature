@@ -38,6 +38,9 @@ Feature: Tool panel registration
     Then changing the tagging feature class updates availability without changing panel settings
     And feature changes preserve a persistently disabled panel
 
+  Scenario: Commentary settings allow changing module order
+    Then commentary settings preserve and apply custom module order
+
   Scenario: Panel startup without a native backend
     Then panel configuration uses defaults when no settings backend is available
     And tag retrieval handles an unavailable database backend

@@ -556,7 +556,9 @@
     "help-instruction-no-commentaries": "Sie haben bisher keine Bibelkommentare installiert. Sie müssen mindestens einen Bibelkommentar installieren damit dieser Teil des Programms funktioniert.",
     "no-commentaries-available-for-this-verse": "Es sind keine Bibelkommentare für diesen Vers verfügbar.",
     "copy-button": "Bibelkommentar kopieren",
-    "footnotes": "Fußnoten"
+    "footnotes": "Fußnoten",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "emoji": {
     "search": "Durchsuche Emojis...",

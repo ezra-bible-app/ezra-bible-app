@@ -560,7 +560,9 @@
     "help-instruction-no-commentaries": "No commentaries have been installed, yet. You need to install at least one commentary for this functionality to work.",
     "no-commentaries-available-for-this-verse": "There are no commentaries available for this verse.",
     "copy-button": "Copy commentary",
-    "footnotes": "Footnotes"
+    "footnotes": "Footnotes",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "notes-panel": {
     "default-header": "<b>Note files</b>",

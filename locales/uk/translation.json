@@ -562,7 +562,9 @@
     "help-instruction-no-commentaries": "Наразі коментарі ще не встановленні. Необхідно встановити принаймні один коментар.",
     "no-commentaries-available-for-this-verse": "Коментарі до цього вірша відсутні.",
     "copy-button": "Сколити коментар",
-    "footnotes": "Примітки"
+    "footnotes": "Примітки",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "emoji": {
     "search": "Пошук образок...",

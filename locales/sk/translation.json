@@ -561,7 +561,9 @@
     "help-instruction-no-commentaries": "Zatiaľ neboli nainštalované žiadne komentáre. Aby táto funkcia fungovala, musíte nainštalovať aspoň jeden komentár.",
     "no-commentaries-available-for-this-verse": "K tomuto veršu nie sú dostupné žiadne komentáre.",
     "copy-button": "Kopírovať komentár",
-    "footnotes": "Poznámky pod čiarou"
+    "footnotes": "Poznámky pod čiarou",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "emoji": {
     "search": "Vyhľadajte emodži...",

@@ -562,7 +562,9 @@
     "help-instruction-no-commentaries": "Er zijn nog geen commentaren geïnstalleerd. U moet ten minste één commentaar installeren om deze functionaliteit te laten werken.",
     "no-commentaries-available-for-this-verse": "Er zijn geen commentaren beschikbaar voor dit vers.",
     "copy-button": "Kopieer commentaar",
-    "footnotes": "Voetnoten"
+    "footnotes": "Voetnoten",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "emoji": {
     "search": "Zoek emojis...",

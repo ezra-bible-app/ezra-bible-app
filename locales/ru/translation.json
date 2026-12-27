@@ -564,7 +564,9 @@
     "help-instruction-no-commentaries": "Комментарии не были установленны. Вам необходимо установить как минимум один комментарий.",
     "no-commentaries-available-for-this-verse": "Комментарии для этого стиха отсутствуют.",
     "copy-button": "Скопировать комментарий",
-    "footnotes": "Сноски"
+    "footnotes": "Сноски",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "emoji": {
     "search": "Поиск эмодзи...",

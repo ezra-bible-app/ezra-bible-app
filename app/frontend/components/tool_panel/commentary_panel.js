@@ -110,6 +110,13 @@ class CommentaryPanel {
         shownCommentaries.push(moduleCode);
         await ipcSettings.set('shownCommentaries', shownCommentaries);
       }
+
+      let commentaryOrder = await ipcSettings.get('commentaryOrder', null);
+      if (commentaryOrder != null && !commentaryOrder.includes(moduleCode)) {
+        commentaryOrder.push(moduleCode);
+        await ipcSettings.set('commentaryOrder', commentaryOrder);
+      }
+
       refreshWithSelection();
     });
 
@@ -119,6 +126,13 @@ class CommentaryPanel {
         shownCommentaries = shownCommentaries.filter(c => c !== moduleCode);
         await ipcSettings.set('shownCommentaries', shownCommentaries);
       }
+
+      let commentaryOrder = await ipcSettings.get('commentaryOrder', null);
+      if (commentaryOrder != null) {
+        commentaryOrder = commentaryOrder.filter(c => c !== moduleCode);
+        await ipcSettings.set('commentaryOrder', commentaryOrder);
+      }
+
       refreshWithSelection();
     });
 
@@ -178,15 +192,57 @@ class CommentaryPanel {
     });
   }
 
-  async showCommentarySettingsDialog() {
-    if (!document.documentElement.classList.contains('feature-ezraCommentaryPanel')) return;
-    let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
-    
-    allCommentaries.sort((a, b) => {
+  async getOrderedCommentaries(allCommentaries) {
+    let sortedCommentaries = allCommentaries.filter(commentary => {
+      return commentary.category != swordModuleHelper.SWORD_MODULE_TYPE.IMAGES;
+    });
+
+    sortedCommentaries.sort((a, b) => {
       if (a.description < b.description) return -1;
       if (a.description > b.description) return 1;
       return 0;
     });
+
+    let commentaryOrder = await ipcSettings.get('commentaryOrder', null);
+    if (commentaryOrder == null) {
+      return sortedCommentaries;
+    }
+
+    let commentariesByName = new Map(sortedCommentaries.map(commentary => [commentary.name, commentary]));
+    let orderedCommentaries = [];
+
+    for (let moduleName of commentaryOrder) {
+      if (commentariesByName.has(moduleName)) {
+        orderedCommentaries.push(commentariesByName.get(moduleName));
+        commentariesByName.delete(moduleName);
+      }
+    }
+
+    for (let commentary of sortedCommentaries) {
+      if (commentariesByName.has(commentary.name)) {
+        orderedCommentaries.push(commentary);
+      }
+    }
+
+    return orderedCommentaries;
+  }
+
+  updateCommentaryOrderButtons() {
+    let rows = document.querySelectorAll('#commentary-settings-list .commentary-settings-row');
+
+    for (let i = 0; i < rows.length; i++) {
+      let upButton = rows[i].querySelector('.commentary-order-up');
+      let downButton = rows[i].querySelector('.commentary-order-down');
+
+      upButton.disabled = i == 0;
+      downButton.disabled = i == rows.length - 1;
+    }
+  }
+
+  async showCommentarySettingsDialog() {
+    if (!document.documentElement.classList.contains('feature-ezraCommentaryPanel')) return;
+    let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
+    allCommentaries = await this.getOrderedCommentaries(allCommentaries);
 
     let shownCommentaries = await ipcSettings.get('shownCommentaries', null);
     if (!document.documentElement.classList.contains('feature-ezraCommentaryPanel')) return;
@@ -195,28 +251,64 @@ class CommentaryPanel {
     commentarySettingsList.innerHTML = '';
 
     for (let commentary of allCommentaries) {
-      if (commentary.category == swordModuleHelper.SWORD_MODULE_TYPE.IMAGES) {
-        continue;
-      }
-
-      // If shownCommentaries is null (not set yet), show all commentaries by default
       const isVisible = shownCommentaries === null || shownCommentaries.includes(commentary.name);
-      
       let checkboxId = `commentary-checkbox-${commentary.name}`;
+
+      let row = document.createElement('div');
+      row.className = 'commentary-settings-row';
+
       let label = document.createElement('label');
+      label.className = 'commentary-settings-label';
       label.setAttribute('for', checkboxId);
-      
+
       let checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.id = checkboxId;
       checkbox.checked = isVisible;
       checkbox.setAttribute('data-commentary-name', commentary.name);
-      
+
       label.appendChild(checkbox);
       label.appendChild(document.createTextNode(commentary.description));
-      
-      commentarySettingsList.appendChild(label);
+
+      let controls = document.createElement('div');
+      controls.className = 'commentary-order-controls';
+
+      let upButton = document.createElement('button');
+      upButton.type = 'button';
+      upButton.className = 'commentary-order-button commentary-order-up fg-button ui-state-default ui-corner-all';
+      upButton.title = i18n.t('commentary-panel.move-commentary-up');
+      upButton.setAttribute('aria-label', upButton.title);
+      upButton.innerHTML = '<i class="fas fa-chevron-up"></i>';
+      upButton.addEventListener('click', () => {
+        let previousRow = row.previousElementSibling;
+        if (previousRow != null) {
+          commentarySettingsList.insertBefore(row, previousRow);
+          this.updateCommentaryOrderButtons();
+        }
+      });
+
+      let downButton = document.createElement('button');
+      downButton.type = 'button';
+      downButton.className = 'commentary-order-button commentary-order-down fg-button ui-state-default ui-corner-all';
+      downButton.title = i18n.t('commentary-panel.move-commentary-down');
+      downButton.setAttribute('aria-label', downButton.title);
+      downButton.innerHTML = '<i class="fas fa-chevron-down"></i>';
+      downButton.addEventListener('click', () => {
+        let nextRow = row.nextElementSibling;
+        if (nextRow != null) {
+          commentarySettingsList.insertBefore(nextRow, row);
+          this.updateCommentaryOrderButtons();
+        }
+      });
+
+      controls.appendChild(upButton);
+      controls.appendChild(downButton);
+      row.appendChild(label);
+      row.appendChild(controls);
+      commentarySettingsList.appendChild(row);
     }
+
+    this.updateCommentaryOrderButtons();
 
     $('#commentary-settings-dialog').dialog('open');
 
@@ -225,16 +317,21 @@ class CommentaryPanel {
   }
 
   async saveCommentarySettings() {
-    let checkboxes = document.querySelectorAll('#commentary-settings-list input[type="checkbox"]');
+    let rows = document.querySelectorAll('#commentary-settings-list .commentary-settings-row');
     let shownCommentaries = [];
-    
-    for (let checkbox of checkboxes) {
+    let commentaryOrder = [];
+
+    for (let row of rows) {
+      let checkbox = row.querySelector('input[type="checkbox"]');
+      let commentaryName = checkbox.getAttribute('data-commentary-name');
+      commentaryOrder.push(commentaryName);
+
       if (checkbox.checked) {
-        let commentaryName = checkbox.getAttribute('data-commentary-name');
         shownCommentaries.push(commentaryName);
       }
     }
-    
+
+    await ipcSettings.set('commentaryOrder', commentaryOrder);
     await ipcSettings.set('shownCommentaries', shownCommentaries);
   }
 
@@ -521,13 +618,7 @@ class CommentaryPanel {
 
         if (commentaryPreconditionsFulfilled) {
           let allCommentaries = await ipcNsi.getAllLocalModules('COMMENTARY');
-
-          // Sort commentaries by description
-          allCommentaries.sort((a,b) => {
-            if (a.description < b.description) return -1;
-            if (a.description > b.description) return 1;
-            return 0;
-          });
+          allCommentaries = await this.getOrderedCommentaries(allCommentaries);
 
           const moduleInfoButtonTitle = i18n.t('menu.show-module-info');
           const copyCommentaryButtonTitle = i18n.t('commentary-panel.copy-commentary-to-clipboard');

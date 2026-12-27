@@ -570,7 +570,9 @@
     "help-instruction-no-commentaries": "Aucun commentaire n'a encore été installé. Vous devez installer au moins un commentaire pour que cette fonctionnalité fonctionne.",
     "no-commentaries-available-for-this-verse": "Il n'y a pas de commentaires disponibles pour ce verset.",
     "copy-button": "Copier le commentaire",
-    "footnotes": "Note de bas de page"
+    "footnotes": "Note de bas de page",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "notes-panel": {
     "default-header": "<b>Fichiers de notes</b>",

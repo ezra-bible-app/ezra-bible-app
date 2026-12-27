@@ -561,7 +561,9 @@
     "help-instruction-no-commentaries": "Zaenkrat še ni nameščen noben komentar. Za delovanje te funkcionalnosti morate namestiti vsaj en komentar.",
     "no-commentaries-available-for-this-verse": "Za to vrstico ni na voljo nobenih komentarjev.",
     "copy-button": "Kopiraj komentar",
-    "footnotes": "Opombe"
+    "footnotes": "Opombe",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "emoji": {
     "search": "Iskanje emojev …",

@@ -560,7 +560,9 @@
     "help-instruction-no-commentaries": "لم يُثبّت أي تفسير بعد. تحتاج إلى تثبيت تفسير واحد على الأقل ليعمل هذا.",
     "no-commentaries-available-for-this-verse": "لا توجد تفاسير متاحة لهذه الآية.",
     "copy-button": "نسخ التفسير",
-    "footnotes": "الحواشي"
+    "footnotes": "الحواشي",
+    "move-commentary-up": "Move commentary up",
+    "move-commentary-down": "Move commentary down"
   },
   "notes-panel": {
     "default-header": "<b>ملفات الملاحظات</b>",

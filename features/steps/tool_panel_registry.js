@@ -937,3 +937,64 @@ Then('contextual availability respects disabled panels', async function () {
   });
   expect(result).to.deep.equal({ closed: true, exitedFullscreen: true, hiddenUnchanged: true });
 });
+
+Then('commentary settings preserve and apply custom module order', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const registry = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = registry.getInstance('commentary-panel');
+    const originalGet = ipcSettings.get;
+    const originalSet = ipcSettings.set;
+    const saved = {};
+
+    try {
+      ipcSettings.get = async (key, fallback) => {
+        if (key === 'commentaryOrder') return ['Second', 'First'];
+        if (key === 'shownCommentaries') return ['Second'];
+        return fallback;
+      };
+
+      const modules = [
+        { name: 'First', description: 'First commentary', category: 'COMMENTARY' },
+        { name: 'Second', description: 'Second commentary', category: 'COMMENTARY' }
+      ];
+      const ordered = await panel.getOrderedCommentaries(modules);
+
+      const list = document.createElement('div');
+      list.id = 'commentary-settings-list';
+      for (const moduleName of ['Second', 'First']) {
+        const row = document.createElement('div');
+        row.className = 'commentary-settings-row';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.setAttribute('data-commentary-name', moduleName);
+        checkbox.checked = moduleName === 'Second';
+        row.appendChild(checkbox);
+        list.appendChild(row);
+      }
+      document.body.appendChild(list);
+
+      ipcSettings.set = async (key, value) => {
+        saved[key] = value.slice();
+      };
+
+      await panel.saveCommentarySettings();
+      list.remove();
+
+      return {
+        ordered: ordered.map(commentary => commentary.name),
+        saved
+      };
+    } finally {
+      ipcSettings.get = originalGet;
+      ipcSettings.set = originalSet;
+    }
+  });
+
+  expect(result).to.deep.equal({
+    ordered: ['Second', 'First'],
+    saved: {
+      commentaryOrder: ['Second', 'First'],
+      shownCommentaries: ['Second']
+    }
+  });
+});
