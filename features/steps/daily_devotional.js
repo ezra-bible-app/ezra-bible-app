@@ -871,9 +871,12 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
         const row = document.querySelector('.devotional-module-controls').getBoundingClientRect();
         const controls = document.getElementById('devotional-controls').getBoundingClientRect();
         const dateControls = document.querySelector('.devotional-date-controls').getBoundingClientRect();
-        const dateHeading = document.querySelector('.devotional-date-heading').getBoundingClientRect();
+        const header = panel.panel.querySelector('.ui-accordion-header').getBoundingClientRect();
         const dateLabel = document.getElementById('devotional-date-label').getBoundingClientRect();
         const copyButton = document.getElementById('devotional-copy').getBoundingClientRect();
+        const todayButton = document.getElementById('devotional-today').getBoundingClientRect();
+        const previousButton = document.getElementById('devotional-previous').getBoundingClientRect();
+        const dateInput = document.getElementById('devotional-date').getBoundingClientRect();
         const fontSize = parseFloat(getComputedStyle(document.getElementById('devotional-controls')).fontSize);
         const selector = document.getElementById('devotional-module-button').getBoundingClientRect();
         const info = document.getElementById('devotional-info').getBoundingClientRect();
@@ -886,10 +889,13 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
           infoInset: row.right - info.right, verticalOffset: Math.abs(selector.top - info.top),
           topGap: (row.top - controls.top) / fontSize,
           moduleGap: (dateControls.top - row.bottom) / fontSize,
-          dateGap: (dateHeading.top - dateControls.bottom) / fontSize,
-          copyGap: copyButton.left - dateLabel.right,
-          copyOverflow: copyButton.right - controls.right,
-          copyVerticalOffset: Math.abs(copyButton.top + copyButton.height / 2 - dateLabel.top - dateLabel.height / 2),
+          labelInHeader: dateLabel.top >= header.top && dateLabel.bottom <= header.bottom,
+          dateSeparator: getComputedStyle(document.getElementById('devotional-date-label'), '::before').content,
+          copyAfterToday: copyButton.top > todayButton.top || copyButton.left >= todayButton.right,
+          copyInControls: copyButton.right <= dateControls.right + 1 && copyButton.bottom <= dateControls.bottom + 1,
+          buttonWidth: previousButton.width, buttonHeight: previousButton.height,
+          dateHeight: dateInput.height,
+          copyWidth: copyButton.width, copyHeight: copyButton.height,
           leftPadding: parseFloat(mainStyle.paddingLeft) / parseFloat(mainStyle.fontSize),
           rightPadding: parseFloat(mainStyle.paddingRight) / parseFloat(mainStyle.fontSize),
           borderWidth: contentStyle.borderTopWidth, borderStyle: contentStyle.borderTopStyle,
@@ -931,10 +937,15 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
     expect(layout.verticalOffset).to.be.lessThan(5);
     expect(layout.topGap).to.be.closeTo(0.5, 0.02);
     expect(layout.moduleGap).to.be.closeTo(1, 0.02);
-    expect(layout.dateGap).to.be.closeTo(1, 0.02);
-    expect(layout.copyGap).to.be.greaterThan(0);
-    expect(layout.copyOverflow).to.be.at.most(1);
-    expect(layout.copyVerticalOffset).to.be.lessThan(5);
+    expect(layout.labelInHeader).to.equal(true);
+    expect(layout.dateSeparator).to.contain('—');
+    expect(layout.copyAfterToday).to.equal(true);
+    expect(layout.copyInControls).to.equal(true);
+    expect(layout.buttonWidth).to.be.at.least(44);
+    expect(layout.buttonHeight).to.equal(28);
+    expect(layout.dateHeight).to.equal(layout.buttonHeight);
+    expect(layout.copyWidth).to.be.at.least(44);
+    expect(layout.copyHeight).to.equal(28);
     expect(layout.leftPadding).to.be.closeTo(1, 0.02);
     expect(layout.rightPadding).to.be.closeTo(1, 0.02);
     expect(layout.borderWidth).to.equal('1px');

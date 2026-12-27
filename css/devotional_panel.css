@@ -51,6 +51,36 @@
   display: unset !important;
 }
 
+#devotional-panel .ui-accordion-header {
+  display: flex;
+  align-items: center;
+}
+
+#devotional-panel .ui-accordion-header a {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#devotional-date-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#devotional-date-label:not(:empty)::before {
+  content: "\2014\00a0";
+}
+
+#devotional-panel-fullscreen-button {
+  flex: none;
+  margin-top: 0;
+}
+
 #devotional-controls {
   padding-top: 0.5em;
 }
@@ -81,26 +111,27 @@
   flex-wrap: wrap;
   gap: 0.35em;
   align-items: center;
+  justify-content: center;
   margin: 1em 0;
 }
 
+.devotional-date-controls button {
+  min-width: 44px;
+  min-height: 28px;
+  padding: 0.25em 0.7em;
+}
+
 #devotional-date {
+  box-sizing: border-box;
+  min-height: 28px;
+  min-width: 0;
   max-width: 100%;
 }
 
-.devotional-date-heading {
-  display: flex;
-  align-items: baseline;
-  margin-bottom: 0.5em;
-}
-
-#devotional-date-label {
-  font-weight: bold;
-}
-
 #devotional-copy {
-  box-sizing: content-box;
+  box-sizing: border-box;
   flex: none;
+  margin-left: 0;
 }
 
 #devotional-content {

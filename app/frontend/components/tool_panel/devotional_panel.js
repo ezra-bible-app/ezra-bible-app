@@ -27,6 +27,7 @@ const template = html`
 <section id="devotional-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons" tabindex="0">
   <h3 class="ui-accordion-header ui-helper-reset ui-state-default ui-state-active ui-corner-top">
     <a href="#" i18n="devotional-panel.title"></a>
+    <span id="devotional-date-label" aria-live="polite"></span>
     <div id="devotional-panel-fullscreen-button" class="panel-header-icon panel-fullscreen-button fg-button ui-corner-all ui-state-default" i18n="[title]menu.fullscreen">
       <i class="fas fa-expand"></i>
     </div>
@@ -47,9 +48,6 @@ const template = html`
           <input id="devotional-date" type="date" i18n="[aria-label]devotional-panel.date">
           <button id="devotional-next" type="button" class="fg-button ui-corner-all ui-state-default" i18n="[title]devotional-panel.next;[aria-label]devotional-panel.next"><i class="fas fa-chevron-right"></i></button>
           <button id="devotional-today" type="button" class="fg-button ui-corner-all ui-state-default" i18n="devotional-panel.today"></button>
-        </div>
-        <div class="devotional-date-heading">
-          <div id="devotional-date-label" aria-live="polite"></div>
           <button id="devotional-copy" type="button" class="fg-button copy-devotional-button ui-corner-all ui-state-default" i18n="[title]devotional-panel.copy;[aria-label]devotional-panel.copy" disabled><i class="fas fa-copy copy-icon"></i></button>
         </div>
       </div>
@@ -250,6 +248,9 @@ class DevotionalPanel {
     if (!modules.length) {
       this.content.textContent = '';
       this.status.textContent = '';
+      const dateLabel = document.getElementById('devotional-date-label');
+      dateLabel.textContent = '';
+      dateLabel.title = '';
       this.referenceBox.hideReferenceBox();
       return;
     }
@@ -281,9 +282,11 @@ class DevotionalPanel {
     this.copyButton.disabled = true;
     this.dateInput.value = dateValue(this.date);
 
-    document.getElementById('devotional-date-label').textContent = this.date.toLocaleDateString(i18nController.getLocale(), {
+    const dateLabel = document.getElementById('devotional-date-label');
+    dateLabel.textContent = this.date.toLocaleDateString(i18nController.getLocale(), {
       weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
     });
+    dateLabel.title = dateLabel.textContent;
 
     if (!this.select.value) return;
 
