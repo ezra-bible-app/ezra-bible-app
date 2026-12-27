@@ -70,16 +70,16 @@ const helper = {
 };
 const originalLoad = Module._load;
 Module._load = function(request, parent, ...args) {
-  if (parent && parent.filename.endsWith('/quick_module_install_helper.js')) {
-    if (request === '../controllers/event_controller.js') return eventController;
+  if (parent && parent.filename.endsWith('/quick_module_install_controller.js')) {
+    if (request === './event_controller.js') return eventController;
     if (request === '../components/module_assistant/assistant_controller.js') return assistant;
     if (request === '../components/module_assistant/module_catalog.js') return { clear() {} };
-    if (request === '../controllers/module_update_controller.js') return { isUpdateInProgress: () => false };
-    if (request === './sword_module_helper.js') return helper;
+    if (request === './module_update_controller.js') return { isUpdateInProgress: () => false };
+    if (request === '../helpers/sword_module_helper.js') return helper;
   }
   return originalLoad.call(this, request, parent, ...args);
 };
-const { installModules: installWithConfirmation } = require('../../app/frontend/helpers/quick_module_install_helper.js');
+const { installModules: installWithConfirmation } = require('../../app/frontend/controllers/quick_module_install_controller.js');
 Module._load = originalLoad;
 
 function installModules(modules) {
