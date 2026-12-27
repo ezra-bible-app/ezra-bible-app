@@ -26,7 +26,7 @@ const OpenScripturesHebrewMorphologyParser = require('./oshm_morphology_parser.j
 const StrongsOccurrencesHelper = require('./strongs_occurrences_helper.js');
 const VinesHelper = require('./vines_helper.js');
 const { renderVerseContext, updateVerseContextReference } = require('../verse_context.js');
-const quickModuleInstallHelper = require('../../../helpers/quick_module_install_helper.js');
+const quickModuleInstallController = require('../../../controllers/quick_module_install_controller.js');
 
 let jsStrongs = null;
 
@@ -204,7 +204,7 @@ class WordStudyPanel {
       const modules = [];
       if (!greek) modules.push({ repository: 'CrossWire', moduleCode: 'StrongsGreek' });
       if (!hebrew) modules.push({ repository: 'CrossWire', moduleCode: 'StrongsHebrew' });
-      if (modules.length) await quickModuleInstallHelper.installModules(modules);
+      if (modules.length) await quickModuleInstallController.installModules(modules);
       await this.wordStudyEventHandler.runAvailabilityCheck();
     } catch (error) {
       console.error('Unable to start Strong\'s installation:', error);

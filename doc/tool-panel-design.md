@@ -104,7 +104,7 @@ after the installation dialog closes. Failed index generation can be retried.
 For Greek entries without a corresponding Vine's entry, its section remains
 visible with a no-match message.
 The
-[quick installation helper](../app/frontend/helpers/quick_module_install_helper.js)
+[quick installation controller](../app/frontend/controllers/quick_module_install_controller.js)
 also accepts other lists of repository/module pairs. Its dialog shows equally
 weighted total progress and non-successful per-module results, and allows cancellation. Before
 starting, it displays the module assistant's internet-usage warning and requires

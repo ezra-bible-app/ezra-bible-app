@@ -17,7 +17,7 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 /* global iziToast */
-const quickModuleInstallHelper = require('../../../helpers/quick_module_install_helper.js');
+const quickModuleInstallController = require('../../../controllers/quick_module_install_controller.js');
 const swordUrlHelper = require('../../../helpers/sword_url_helper.js');
 
 /**
@@ -158,7 +158,7 @@ class VinesHelper {
     const button = panelContent.querySelector('#install-vines-button');
     if (button) button.disabled = true;
     try {
-      const results = await quickModuleInstallHelper.installModules([
+      const results = await quickModuleInstallController.installModules([
         { repository: 'Xiphos', moduleCode: 'Vines' }
       ]);
       if (results.some(result => result.status === 'installed')) {
