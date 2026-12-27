@@ -137,6 +137,10 @@ class DictionaryPanel {
     const panel = this.getPanel();
     const changed = panel.classList.contains('dictionary-context-disabled') !== disabled;
     panel.classList.toggle('dictionary-context-disabled', disabled);
+    if (changed && disabled) {
+      this._contextRefreshSequence++;
+      this.clearContextEntries();
+    }
     return changed;
   }
 
@@ -850,6 +854,7 @@ class DictionaryPanel {
     reference.textContent = '';
     reference.removeAttribute('title');
     context.classList.add('hidden');
+    this.getPanel().classList.remove('dictionary-context-visible');
   }
 
   updateContextReference(selectedElements) {
@@ -879,6 +884,7 @@ class DictionaryPanel {
     this.updateContextReference(selectedElements);
     entries.innerHTML = `<div class='dictionary-panel-context-loading'><div class='loader'><div class='bounce1'></div><div class='bounce2'></div><div class='bounce3'></div></div></div>`;
     context.classList.remove('hidden');
+    this.getPanel().classList.add('dictionary-context-visible');
 
     let matchingKeys;
     try {

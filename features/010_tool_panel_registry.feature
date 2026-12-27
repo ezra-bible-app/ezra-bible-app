@@ -46,6 +46,7 @@ Feature: Tool panel registration
     And dictionary context search uses only matching-language Bible text
     And dictionary context search is disabled on mobile
     And the related entries heading follows the selected verses
+    And the related entries section releases space when no verse is selected
 
   Scenario: Panel startup without a native backend
     Then panel configuration uses defaults when no settings backend is available

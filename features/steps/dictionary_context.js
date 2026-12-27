@@ -293,3 +293,106 @@ Then('the related entries heading follows the selected verses', async function (
   expect(result.cleared).to.equal('');
   expect(result.hidden).to.equal(true);
 });
+
+Then('the related entries section releases space when no verse is selected', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const DictionaryPanel = require('./app/frontend/components/tool_panel/dictionary_panel.js');
+    const panel = Object.create(DictionaryPanel.prototype);
+    panel._contextRefreshSequence = 0;
+    panel._currentDict = 'test';
+    const originalMobile = platformHelper.isMobile;
+    const originalCordova = platformHelper.isCordova;
+    const panelElement = panel.getPanel();
+    const context = document.getElementById('dictionary-panel-context');
+    const wrapper = document.getElementById('dictionary-panel-wrapper');
+    const originalDisabled = panelElement.classList.contains('dictionary-context-disabled');
+    const selection = document.createElement('div');
+    selection.innerHTML = '<div class="verse-box" verse-bible-book-short="John">' +
+      '<span class="verse-reference-content">3:16</span></div>';
+    let finishSearch;
+    panel.getContextSearchText = () => new Promise(resolve => {
+      finishSearch = resolve;
+    });
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+
+    try {
+      const sheet = Array.from(document.styleSheets).find(item => item.href && item.href.endsWith('/css/dictionary_panel.css'));
+      const frameDocument = frame.contentDocument;
+      const style = frameDocument.createElement('style');
+      style.textContent = Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+      frameDocument.head.appendChild(style);
+      frameDocument.body.innerHTML = '<div id="dictionary-panel" style="height:600px;font-size:16px">' +
+        '<div id="dictionary-panel-wrapper"></div><div id="dictionary-panel-keys"></div>' +
+        '<div id="dictionary-panel-content"></div></div>';
+      const framePanel = frameDocument.getElementById('dictionary-panel');
+      const keys = frameDocument.getElementById('dictionary-panel-keys');
+      const content = frameDocument.getElementById('dictionary-panel-content');
+      const layouts = [];
+      for (const [width, height] of [[1200, 700], [700, 900]]) {
+        frame.style.width = `${width}px`;
+        frame.style.height = `${height}px`;
+        const layout = { width };
+        for (const visible of [false, true]) {
+          framePanel.classList.toggle('dictionary-context-visible', visible);
+          framePanel.classList.remove('dict-entry-shown', 'with-reference-box');
+          const suffix = visible ? 'Visible' : 'Hidden';
+          layout[`keys${suffix}`] = parseFloat(frame.contentWindow.getComputedStyle(keys).height);
+          framePanel.classList.add('dict-entry-shown');
+          layout[`entry${suffix}`] = parseFloat(frame.contentWindow.getComputedStyle(width === 700 ? content : keys).height);
+          framePanel.classList.add('with-reference-box');
+          layout[`reference${suffix}`] = parseFloat(frame.contentWindow.getComputedStyle(keys).height);
+        }
+        layouts.push(layout);
+      }
+
+      platformHelper.isMobile = () => false;
+      platformHelper.isCordova = () => false;
+      await panel.refreshContextEntries([]);
+      const hiddenHeight = parseFloat(getComputedStyle(wrapper).height);
+      const pending = panel.refreshContextEntries($(selection).find('.verse-box'));
+      const visibleHeight = parseFloat(getComputedStyle(wrapper).height);
+      const visible = panelElement.classList.contains('dictionary-context-visible') && !context.classList.contains('hidden');
+      await panel.refreshContextEntries([]);
+      finishSearch('');
+      await pending;
+      const restored = !panelElement.classList.contains('dictionary-context-visible');
+      const hidden = context.classList.contains('hidden');
+      const restoredHeight = parseFloat(getComputedStyle(wrapper).height);
+      const pendingResize = panel.refreshContextEntries($(selection).find('.verse-box'));
+      platformHelper.isMobile = () => true;
+      panel.updateContextAvailability();
+      finishSearch('');
+      await pendingResize;
+      return {
+        layouts, hiddenHeight, visibleHeight, visible, hidden, restoredHeight, restored,
+        hiddenAfterResize: context.classList.contains('hidden'),
+        compactAfterResize: !panelElement.classList.contains('dictionary-context-visible')
+      };
+    } finally {
+      platformHelper.isMobile = originalMobile;
+      platformHelper.isCordova = originalCordova;
+      panelElement.classList.toggle('dictionary-context-disabled', originalDisabled);
+      panel.clearContextEntries();
+      frame.remove();
+    }
+  });
+
+  expect(result.visible).to.equal(true);
+  expect(result.visibleHeight).to.be.greaterThan(result.hiddenHeight);
+  expect(result.hidden).to.equal(true);
+  expect(result.restored).to.equal(true);
+  expect(result.restoredHeight).to.equal(result.hiddenHeight);
+  expect(result.hiddenAfterResize).to.equal(true);
+  expect(result.compactAfterResize).to.equal(true);
+  expect(result.layouts[0].keysHidden).to.be.closeTo(600 - 6.8 * 16, 0.1);
+  expect(result.layouts[0].keysVisible).to.be.closeTo(600 - 13.3 * 16, 0.1);
+  expect(result.layouts[0].entryHidden).to.be.closeTo(300 - 2.8 * 16, 0.1);
+  expect(result.layouts[0].entryVisible).to.be.closeTo(300 - 6.8 * 16, 0.1);
+  expect(result.layouts[0].referenceHidden).to.be.closeTo(210 - 2.8 * 16, 0.1);
+  expect(result.layouts[0].referenceVisible).to.be.closeTo(210 - 6.8 * 16, 0.1);
+  expect(result.layouts[1].keysHidden).to.be.closeTo(600 - 4.6 * 16, 0.1);
+  expect(result.layouts[1].keysVisible).to.be.closeTo(600 - 11.1 * 16, 0.1);
+  expect(result.layouts[1].entryHidden).to.be.closeTo(600 - 5.5 * 16, 0.1);
+  expect(result.layouts[1].entryVisible).to.be.closeTo(600 - 9.5 * 16, 0.1);
+});

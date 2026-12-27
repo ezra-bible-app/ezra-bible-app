@@ -269,7 +269,7 @@
   }
 }
 
-#dictionary-panel.dictionary-context-disabled #dictionary-panel-wrapper {
+#dictionary-panel:not(.dictionary-context-visible) #dictionary-panel-wrapper {
   height: 2em;
 }
 
@@ -277,46 +277,46 @@
   display: none;
 }
 
-#dictionary-panel.dictionary-context-disabled #dictionary-panel-keys {
+#dictionary-panel:not(.dictionary-context-visible) #dictionary-panel-keys {
   height: calc(100% - 6.8em);
 }
 
-.Cordova #dictionary-panel.dictionary-context-disabled #dictionary-panel-keys {
+.Cordova #dictionary-panel:not(.dictionary-context-visible) #dictionary-panel-keys {
   height: calc(100% - 5.6em) !important;
 }
 
-#dictionary-panel.dictionary-context-disabled.dict-entry-shown #dictionary-panel-keys {
+#dictionary-panel:not(.dictionary-context-visible).dict-entry-shown #dictionary-panel-keys {
   height: calc(50% - 2.8em);
 }
 
-#dictionary-panel.dictionary-context-disabled.dict-entry-shown.with-reference-box #dictionary-panel-keys {
+#dictionary-panel:not(.dictionary-context-visible).dict-entry-shown.with-reference-box #dictionary-panel-keys {
   height: calc(35% - 2.8em);
 }
 
 @media screen and (max-aspect-ratio: 13/10) {
-  #dictionary-panel.dictionary-context-disabled #dictionary-panel-keys {
+  #dictionary-panel:not(.dictionary-context-visible) #dictionary-panel-keys {
     height: calc(100% - 4.6em) !important;
   }
 
-  .Cordova #dictionary-panel.dictionary-context-disabled #dictionary-panel-keys {
+  .Cordova #dictionary-panel:not(.dictionary-context-visible) #dictionary-panel-keys {
     height: calc(100% - 5.6em) !important;
   }
 
-  #dictionary-panel.dictionary-context-disabled.dict-entry-shown #dictionary-panel-content {
+  #dictionary-panel:not(.dictionary-context-visible).dict-entry-shown #dictionary-panel-content {
     height: calc(100% - 5.5em) !important;
   }
 
-  .Cordova #dictionary-panel.dictionary-context-disabled.dict-entry-shown #dictionary-panel-content {
+  .Cordova #dictionary-panel:not(.dictionary-context-visible).dict-entry-shown #dictionary-panel-content {
     height: calc(100% - 6.7em) !important;
   }
 }
 
 @media screen and (min-aspect-ratio: 13/10) {
-  .Cordova #dictionary-panel.dictionary-context-disabled #dictionary-panel-keys {
+  .Cordova #dictionary-panel:not(.dictionary-context-visible) #dictionary-panel-keys {
     height: calc(100% - 6.7em) !important;
   }
 
-  .Cordova #dictionary-panel.dictionary-context-disabled.dict-entry-shown #dictionary-panel-content {
+  .Cordova #dictionary-panel:not(.dictionary-context-visible).dict-entry-shown #dictionary-panel-content {
     height: calc(80% - 2.4em) !important;
   }
 }

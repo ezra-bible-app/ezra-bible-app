@@ -108,6 +108,8 @@ match, up to two installed matching-language Bibles are consulted for each
 selected verse, preferring the secondary translation when it matches. If no
 matching-language text is available, no search is performed. Language codes
 must match, ignoring case. Related-entry searches are disabled on mobile.
+When no verse is selected, the related-entries section is hidden and the
+dictionary panel reclaims its space.
 
 The backend recognizes OSIS references and SWORD `scripRef` references,
 including verse ranges. Reference matching uses the verse numbering displayed by
