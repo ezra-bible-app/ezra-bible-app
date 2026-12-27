@@ -283,9 +283,9 @@ Then('the related entries heading follows the selected verses', async function (
     }
   });
 
-  expect(result.single).to.equal(' (John 3:16)');
-  expect(result.multiple).to.equal(' (John 3:16, Ps 23:1)');
-  expect(result.heading).to.equal('Related entries (John 3:16, Ps 23:1)');
+  expect(result.single).to.equal(' — John 3:16');
+  expect(result.multiple).to.equal(' — John 3:16, Ps 23:1');
+  expect(result.heading).to.equal('Related entries — John 3:16, Ps 23:1');
   expect(result.tooltip).to.equal('John 3:16, Ps 23:1');
   expect(result.afterStale).to.equal(result.multiple);
   expect(result.afterCompletion).to.equal(result.multiple);

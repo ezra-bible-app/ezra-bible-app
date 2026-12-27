@@ -865,7 +865,7 @@ class DictionaryPanel {
     }).filter(label => label !== '');
     const reference = document.getElementById('dictionary-panel-context-reference');
     const text = [...new Set(labels)].join(', ');
-    reference.textContent = text ? ` (${text})` : '';
+    reference.textContent = text ? ` — ${text}` : '';
     reference.title = text;
   }
 
