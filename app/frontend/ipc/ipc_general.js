@@ -19,6 +19,8 @@
 const IpcRenderer = require('./ipc_renderer.js');
 const i18nController = require('../controllers/i18n_controller.js');
 
+const INDEX_GENERATION_TIMEOUT_MS = 30000;
+
 class IpcGeneral {
   constructor() {
     this._ipcRenderer = new IpcRenderer();
@@ -122,7 +124,7 @@ class IpcGeneral {
     return await this._ipcRenderer.callWithProgressCallback('general_generateStrongsIndex',
                                                             'general_strongsIndexProgress',
                                                             progressCallback,
-                                                            0,
+                                                            INDEX_GENERATION_TIMEOUT_MS,
                                                             moduleCode);
   }
 
@@ -146,7 +148,7 @@ class IpcGeneral {
     return await this._ipcRenderer.callWithProgressCallback('general_buildVinesIndex',
                                                             'general_vinesIndexProgress',
                                                             progressCallback,
-                                                            0);
+                                                            INDEX_GENERATION_TIMEOUT_MS);
   }
 
   async getVinesKeysForStrongs(strongsKey) {
