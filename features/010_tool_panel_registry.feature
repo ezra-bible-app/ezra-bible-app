@@ -41,6 +41,9 @@ Feature: Tool panel registration
   Scenario: Commentary settings allow changing module order
     Then commentary settings preserve and apply custom module order
 
+  Scenario: Dictionary context search uses verse references and whole words
+    Then dictionary context search ranks relevant references and words
+
   Scenario: Panel startup without a native backend
     Then panel configuration uses defaults when no settings backend is available
     And tag retrieval handles an unavailable database backend

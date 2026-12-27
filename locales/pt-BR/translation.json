@@ -533,6 +533,9 @@
     "help-no-dicts": "Não há dicionários disponíveis.",
     "open-in-word-study": "Abrir no estudo de palavras",
     "filter-placeholder": "Filtrar...",
+    "context-header": "Related entries:",
+    "context-no-entries": "No related entries found.",
+    "context-search-error": "Unable to find related entries.",
     "warning-cross-reference-not-found": "Referência cruzada não encontrada na tradução bíblica atual! Tente mudar para outra tradução bíblica."
   },
   "tag-statistics-panel": {

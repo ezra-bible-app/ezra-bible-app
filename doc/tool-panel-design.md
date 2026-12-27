@@ -95,6 +95,21 @@ verse in a new tab using the current Bible translation, so the verse context
 and commentary refresh together without changing the original tab. Other
 scripture references retain their inline reference-box behavior.
 
+## Dictionary verse context
+
+When the Dictionary panel is open, it suggests up to 20 entries for the selected
+verses in the current dictionary. Entries that cite the selected verses are
+ranked first, followed by matching entry titles. If neither is available, the
+panel falls back to entries containing several words from the verse. These are
+heuristic suggestions rather than a complete semantic search.
+
+The backend recognizes OSIS references and SWORD `scripRef` references,
+including verse ranges. Reference matching uses the verse numbering displayed by
+the current translation; it does not convert between versifications. The search
+ignores headings, footnotes, cross-reference markers, and common English words.
+Modules indexed by morphology codes may not have entries relevant to the
+displayed words.
+
 ## Word Study dictionaries
 
 When either Strong's dictionary is missing, Word Study help offers to install

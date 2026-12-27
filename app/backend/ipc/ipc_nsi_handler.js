@@ -21,6 +21,7 @@ const CustomRepositoryHelper = require('./custom_repository_helper.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
 const NodeSwordInterface = require('node-sword-interface');
 const CloudModuleHelper = require('../cloud_sync/cloud_module_helper.js');
+const { findMatchingEntries } = require('./dictionary_context_search.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -485,6 +486,10 @@ class IpcNsiHandler {
 
     this._ipcMain.add('nsi_getDictModuleKeys', (moduleCode) => {
       return this._nsi.getDictModuleKeys(moduleCode);
+    });
+
+    this._ipcMain.add('nsi_getMatchingDictEntries', (moduleCode, searchText, limit=20, verseReferences=[]) => {
+      return findMatchingEntries(this._nsi, moduleCode, searchText, limit, verseReferences);
     });
 
     this._ipcMain.add('nsi_moduleHasApocryphalBooks', (moduleCode) => {

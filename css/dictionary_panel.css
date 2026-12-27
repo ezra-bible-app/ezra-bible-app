@@ -22,8 +22,44 @@
 
 #dictionary-panel-wrapper {
   padding: 1em !important;
-  height: 2em;
+  height: 8.5em;
   overflow: hidden;
+}
+
+.dictionary-panel-context {
+  margin-top: 0.6em;
+}
+
+.dictionary-panel-context-header {
+  display: inline-block;
+  margin-right: 0.5em;
+  font-weight: bold;
+}
+
+.dictionary-panel-context-entries {
+  display: block;
+  max-height: 5em;
+  overflow-y: auto;
+}
+
+.dict-context-key {
+  display: inline-block;
+  margin-right: 0.5em;
+  color: var(--accent-color);
+  cursor: pointer;
+}
+
+.darkmode--activated .dict-context-key {
+  color: var(--accent-color-darkmode);
+}
+
+.dict-context-key:hover {
+  text-decoration: underline;
+}
+
+.dictionary-panel-context-empty,
+.dictionary-panel-context-loading {
+  display: inline-block;
 }
 
 #dictionary-panel-keys {
@@ -31,11 +67,11 @@
   border-bottom-left-radius: 5px;
   border-bottom-right-radius: 5px;
   overflow-y: scroll;
-  height: calc(100% - 6.8em);
+  height: calc(100% - 13.3em);
 }
 
 .Cordova #dictionary-panel-keys {
-  height: calc(100% - 5.6em) !important;
+  height: calc(100% - 12.1em) !important;
 }
 
 #dict-entry-header {
@@ -55,7 +91,7 @@
   }
 
   #dictionary-panel-keys {
-    height: calc(100% - 4.6em) !important;
+    height: calc(100% - 11.1em) !important;
   }
 
   #dictionary-panel.dict-entry-shown #dictionary-panel-keys {
@@ -64,11 +100,11 @@
 
   #dictionary-panel.dict-entry-shown #dictionary-panel-content {
     border-top: 0;
-    height: calc(100% - 5.5em) !important;
+    height: calc(100% - 9.5em) !important;
   }
 
   .Cordova #dictionary-panel.dict-entry-shown #dictionary-panel-content {
-    height: calc(100% - 6.7em) !important;
+    height: calc(100% - 10.7em) !important;
   }
 
   #dictionary-panel-wrapper .ui-selectmenu-status,
@@ -88,13 +124,13 @@
 }
 
 #dictionary-panel.dict-entry-shown #dictionary-panel-keys {
-  height: calc(50% - 2.8em);
+  height: calc(50% - 6.8em);
   border-bottom-left-radius: 0px;
   border-bottom-right-radius: 0px;
 }
 
 #dictionary-panel.dict-entry-shown.with-reference-box #dictionary-panel-keys {
-  height: calc(35% - 2.8em);
+  height: calc(35% - 6.8em);
   border-bottom: 3px solid #dddddd;
 }
 
@@ -217,7 +253,7 @@
   }
 
   .Cordova #dictionary-panel-keys {
-    height: calc(100% - 6.7em) !important;
+    height: calc(100% - 10.7em) !important;
   }
 
   .Cordova #dictionary-panel.dict-entry-shown #dictionary-panel-keys {
@@ -225,7 +261,7 @@
   }
 
   .Cordova #dictionary-panel.dict-entry-shown #dictionary-panel-content {
-    height: calc(80% - 2.4em) !important;
+    height: calc(80% - 6.4em) !important;
     border-top: 0 !important;
   }
 }

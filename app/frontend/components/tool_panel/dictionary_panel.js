@@ -40,6 +40,10 @@ const template = html`
       </div>
       <text-field id="dictionary-panel-filter" i18n="[placeholder]dictionary-panel.filter-placeholder" style="--input-height: 1.5em;" />
     </div>
+    <div id="dictionary-panel-context" class="dictionary-panel-context hidden">
+      <div class="dictionary-panel-context-header" i18n="dictionary-panel.context-header"></div>
+      <div id="dictionary-panel-context-entries" class="dictionary-panel-context-entries"></div>
+    </div>
   </div>
 
   <div id="dictionary-panel-keys" class="scrollable ui-widget-content dictionary-content"></div>
@@ -59,6 +63,7 @@ class DictionaryPanel {
     this._initDone = false;
     this._currentKey = null;
     this._filterTimeout = null;
+    this._contextRefreshSequence = 0;
 
     eventController.subscribe('on-dictionary-panel-switched', (isOpen) => {
       if (isOpen && !this._initDone) {
@@ -69,14 +74,26 @@ class DictionaryPanel {
         setTimeout(() => {
           this.getKeyContainer().style.display = 'block';
         }, 50);
+
+        if (this._initDone) {
+          const selectedElements = app_controller.verse_selection.getSelectedElements();
+          this.refreshContextEntries(selectedElements);
+        }
       } else {
+        this._contextRefreshSequence++;
         this.getKeyContainer().style.display = 'none';
       }
     });
 
     
-    eventController.subscribeMultiple(['on-dictionary-added', 'on-dictionary-removed'], (moduleCode) => {
+    eventController.subscribeMultiple(['on-dictionary-added', 'on-dictionary-removed'], () => {
       this.refreshDictionaries();
+    });
+
+    eventController.subscribe('on-verses-selected', (selectionDetails) => {
+      if (this.isPanelActive()) {
+        this.refreshContextEntries(selectionDetails.selectedElements);
+      }
     });
 
     this._referenceBoxHelper = new ReferenceBoxHelper(this.getPanel(), this.getReferenceBox());
@@ -135,6 +152,9 @@ class DictionaryPanel {
     let selectMenu = document.getElementById('dictionary-panel-select-button');
 
     if (modules.length == 0) {
+      this._currentDict = null;
+      this._contextRefreshSequence++;
+      this.clearContextEntries();
       navigation.classList.add('hidden');
       helpContainer.classList.remove('hidden');
       selectEl.classList.add('hidden');
@@ -206,6 +226,8 @@ class DictionaryPanel {
   }
 
   async handleDictionaryChange(selectedModule) {
+    this._contextRefreshSequence++;
+    this.clearContextEntries();
     this._currentDict = selectedModule;
     this._currentKeyList = null; // Clear old keys to prevent stale data in _waitForKeyListLoaded
     await ipcSettings.set('selectedDictionary', selectedModule); // Save the selected dictionary
@@ -246,8 +268,8 @@ class DictionaryPanel {
           htmlList += `<div class='dictionary-section-marker'>`;
           htmlList += '<i class="fa-solid fa-circle-chevron-right dictionary-accordion-button"></i>';
           htmlList += firstCharacter;
-          htmlList += '</div>'
-          htmlList += `<ul class='alphabetical-section hidden'>`
+          htmlList += '</div>';
+          htmlList += `<ul class='alphabetical-section hidden'>`;
         }
 
         let currentItem = `<li class='dict-key'>${key}</li>`;
@@ -264,6 +286,11 @@ class DictionaryPanel {
 
     this.getKeyContainer().innerHTML = htmlList;
     this.getKeyContainer().scrollTop = 0;
+
+    if (this.isPanelActive()) {
+      const selectedElements = app_controller.verse_selection.getSelectedElements();
+      this.refreshContextEntries(selectedElements);
+    }
 
     let allMarkers = this.getKeyContainer().querySelectorAll('.dictionary-section-marker');
     let allSections = this.getKeyContainer().querySelectorAll('.alphabetical-section');
@@ -674,6 +701,119 @@ class DictionaryPanel {
     }
 
     this._currentKey = null;
+  }
+
+  getSelectedVerseText(selectedElements) {
+    if (selectedElements == null) {
+      return '';
+    }
+
+    const verseTexts = [];
+
+    Array.from(selectedElements).forEach(selectedElement => {
+      const verseTextElements = selectedElement.querySelectorAll('.verse-text');
+
+      verseTextElements.forEach(verseText => {
+        const clone = verseText.cloneNode(true);
+        clone.querySelectorAll('sup.strongs, .sword-note, .sword-xref-marker, .sword-note-marker, .sword-title, .sword-section-title')
+          .forEach(element => element.remove());
+
+        const text = clone.textContent.replace(/\s+/g, ' ').trim();
+        if (text != '') {
+          verseTexts.push(text);
+        }
+      });
+    });
+
+    return verseTexts.filter((text, index) => verseTexts.indexOf(text) == index).join(' ');
+  }
+
+  getSelectedVerseReferences(selectedElements) {
+    return Array.from(selectedElements).map(element => {
+      const book = element.getAttribute('verse-bible-book-short');
+      const reference = element.querySelector('.verse-reference-content');
+      const numbers = reference && reference.textContent.match(/\d+/g);
+
+      if (!book || !numbers || numbers.length < 2) {
+        return null;
+      }
+
+      return `${book}.${numbers[0]}.${numbers[1]}`;
+    }).filter(reference => reference !== null);
+  }
+
+  clearContextEntries() {
+    const context = document.getElementById('dictionary-panel-context');
+    const entries = document.getElementById('dictionary-panel-context-entries');
+
+    entries.innerHTML = '';
+    context.classList.add('hidden');
+  }
+
+  async refreshContextEntries(selectedElements) {
+    const refreshSequence = ++this._contextRefreshSequence;
+
+    if (!this._currentDict || selectedElements == null || selectedElements.length == 0) {
+      this.clearContextEntries();
+      return;
+    }
+
+    const searchText = this.getSelectedVerseText(selectedElements);
+
+    if (searchText == '') {
+      this.clearContextEntries();
+      return;
+    }
+
+    const context = document.getElementById('dictionary-panel-context');
+    const entries = document.getElementById('dictionary-panel-context-entries');
+
+    entries.innerHTML = `<div class='dictionary-panel-context-loading'><div class='loader'><div class='bounce1'></div><div class='bounce2'></div><div class='bounce3'></div></div></div>`;
+    context.classList.remove('hidden');
+
+    let matchingKeys;
+    try {
+      const references = this.getSelectedVerseReferences(selectedElements);
+      matchingKeys = await ipcNsi.getMatchingDictEntries(this._currentDict, searchText, 20, references);
+      if (!Array.isArray(matchingKeys)) {
+        throw new Error('Invalid dictionary context search response');
+      }
+    } catch (error) {
+      console.error('Unable to search dictionary entries for the selected verses:', error);
+      if (refreshSequence === this._contextRefreshSequence) {
+        entries.textContent = i18n.t('dictionary-panel.context-search-error');
+      }
+      return;
+    }
+
+    if (refreshSequence != this._contextRefreshSequence || this._currentDict != this.getSelectElement().value) {
+      return;
+    }
+
+    if (matchingKeys.length == 0) {
+      entries.innerHTML = `<div class='dictionary-panel-context-empty'>${i18n.t('dictionary-panel.context-no-entries')}</div>`;
+      return;
+    }
+
+    entries.innerHTML = '';
+
+    matchingKeys.forEach(key => {
+      const keyElement = document.createElement('span');
+      keyElement.className = 'dict-context-key';
+      keyElement.textContent = key;
+      keyElement.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.openKeyFromTextReference(this._currentDict, key);
+
+        const exactElement = this.getDictKeyElementFromKeyString(key);
+        if (exactElement != null) {
+          exactElement.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      });
+
+      entries.appendChild(keyElement);
+    });
   }
 
   async getDictModules() {

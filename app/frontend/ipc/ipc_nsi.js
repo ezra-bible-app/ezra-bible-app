@@ -313,6 +313,12 @@ class IpcNsi {
     return returnValue;
   }
 
+  async getMatchingDictEntries(moduleCode, searchText, limit=20, verseReferences=[]) {
+    var returnValue = this._ipcRenderer.callWithTimeout('nsi_getMatchingDictEntries', 120000, moduleCode,
+                                                        searchText, limit, verseReferences);
+    return returnValue;
+  }
+
   async moduleHasApocryphalBooks(moduleCode) {
     var returnValue = this._ipcRenderer.call('nsi_moduleHasApocryphalBooks', moduleCode);
     return returnValue;
