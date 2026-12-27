@@ -468,6 +468,8 @@
     "empty-tab-title": "Filă goală"
   },
   "quick-module-install": {
+    "auto-close": "This dialog will close automatically",
+    "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
     "cancelled-no-results": "Module installation cancelled.",
     "modules-to-install": "Modules to install",
@@ -500,6 +502,8 @@
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {
+    "vines-no-entry": "No corresponding entry was found in Vine's Expository Dictionary.",
+    "vines-index-failed": "Unable to generate the Vine's dictionary index. Please try again.",
     "greek-dict": "Studiu cuvânt în Greacă",
     "hebrew-dict": "Studiu cuvânt în Ebraică",
     "default-header": "<b>Studiu Cuvânt</b>",
@@ -522,7 +526,7 @@
     "show-occurrence-statistics": "Arată statisticile aparițiilor",
     "show-all-occurrences": "Arată toate aparițiile",
     "vines-index-not-available": "Indexul dicționarului Vine's nu a fost încă generat. După ce va fi generat, intrările corespunzătoare din Vine's Expository Dictionary vor fi listate aici.",
-    "vines-not-installed": "Modulul Vine's Expository Dictionary nu este instalat. Îl poți instala din depozitul Xiphos prin asistentul de module."
+    "vines-not-installed": "Modulul Vine's Expository Dictionary nu este instalat."
   },
   "dictionary-panel": {
     "default-header": "<b>Dicționar</b>",

@@ -467,6 +467,8 @@
     "empty-tab-title": "Aba vazia"
   },
   "quick-module-install": {
+    "auto-close": "This dialog will close automatically",
+    "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
     "cancelled-no-results": "Module installation cancelled.",
     "modules-to-install": "Modules to install",
@@ -499,6 +501,8 @@
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {
+    "vines-no-entry": "No corresponding entry was found in Vine's Expository Dictionary.",
+    "vines-index-failed": "Unable to generate the Vine's dictionary index. Please try again.",
     "greek-dict": "Estudo de Palavras Gregas",
     "hebrew-dict": "Estudo de Palavras Hebraicas",
     "default-header": "<b>Estudo de Palavras</b>",
@@ -521,7 +525,7 @@
     "show-occurrence-statistics": "Mostrar estatísticas de ocorrências",
     "show-all-occurrences": "Mostrar todas as ocorrências",
     "vines-index-not-available": "O índice do dicionário Vine ainda não foi gerado. Quando gerado, as entradas correspondentes do Vine's Expository Dictionary serão listadas aqui.",
-    "vines-not-installed": "O módulo Vine's Expository Dictionary não está instalado. Você pode instalá-lo do repositório Xiphos via assistente de módulos."
+    "vines-not-installed": "O módulo Vine's Expository Dictionary não está instalado."
   },
   "dictionary-panel": {
     "default-header": "<b>Dicionário</b>",

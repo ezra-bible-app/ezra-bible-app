@@ -468,6 +468,8 @@
     "empty-tab-title": "Prázdna karta"
   },
   "quick-module-install": {
+    "auto-close": "This dialog will close automatically",
+    "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
     "cancelled-no-results": "Module installation cancelled.",
     "modules-to-install": "Modules to install",
@@ -500,6 +502,8 @@
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {
+    "vines-no-entry": "No corresponding entry was found in Vine's Expository Dictionary.",
+    "vines-index-failed": "Unable to generate the Vine's dictionary index. Please try again.",
     "greek-dict": "Štúdium gréckeho Slova",
     "hebrew-dict": "Štúdium hebrejského Slova",
     "default-header": "<b>Štúdium Slova</b>",
@@ -522,7 +526,7 @@
     "show-occurrence-statistics": "Zobraziť štatistiky výskytov",
     "show-all-occurrences": "Zobraziť všetky výskyty",
     "vines-index-not-available": "Index slovníka Vine ešte nebol vygenerovaný. Po vygenerovaní sa tu zobrazia zodpovedajúce položky z výkladového slovníka Vine.",
-    "vines-not-installed": "Modul Expository Dictionary od Vine nie je nainštalovaný. Môžete ho nainštalovať z repozitára Xiphos pomocou asistenta modulov."
+    "vines-not-installed": "Modul Expository Dictionary od Vine nie je nainštalovaný."
   },
   "dictionary-panel": {
     "default-header": "<b>Slovník</b>",

@@ -20,6 +20,32 @@ Feature: Word study panel
     When I install the missing Word Study dictionaries
     Then only the Hebrew dictionary is downloaded and Word Study help is updated
 
+  @quick-install
+  Scenario: Install the missing Vine's dictionary from Word Study
+    Given the Vine's dictionary is missing and its download is simulated
+    When I install the Vine's dictionary from Word Study
+    Then the Vine's index is generated automatically without reopening Word Study
+
+  @quick-install
+  Scenario: Show the Vine's section when no entry matches
+    Given the Vine's dictionary is missing and its download is simulated
+    And the Vine's index has no matching entry
+    When I install the Vine's dictionary from Word Study
+    Then the Vine's section explains that no entry matches
+
+  @quick-install
+  Scenario: Generate the Vine's index after leaving the Word Study entry
+    Given the Vine's dictionary is missing and its download is simulated
+    When I install Vine's and leave the Word Study entry before the dialog closes
+    Then the Vine's index is generated in the background
+
+  @quick-install
+  Scenario: Retry a failed automatic Vine's index generation
+    Given the Vine's dictionary is missing and its download is simulated
+    And automatic Vine's index generation will fail
+    When I install the Vine's dictionary from Word Study
+    Then the Vine's index generation can be retried
+
   @cached-strongs
   Scenario: Strong's mouseover works after restoring a cached tab and word study panel
     Given I open the book selection menu

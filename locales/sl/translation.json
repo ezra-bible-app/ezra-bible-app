@@ -468,6 +468,8 @@
     "empty-tab-title": "Prazen zavihek"
   },
   "quick-module-install": {
+    "auto-close": "This dialog will close automatically",
+    "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
     "cancelled-no-results": "Module installation cancelled.",
     "modules-to-install": "Modules to install",
@@ -500,6 +502,8 @@
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {
+    "vines-no-entry": "No corresponding entry was found in Vine's Expository Dictionary.",
+    "vines-index-failed": "Unable to generate the Vine's dictionary index. Please try again.",
     "greek-dict": "Grško preučevanje besed",
     "hebrew-dict": "Hebrejsko preučevanje besed",
     "default-header": "<b>Preučevanje besed</b>",
@@ -522,7 +526,7 @@
     "show-occurrence-statistics": "Prikaži statistiko pojavitev",
     "show-all-occurrences": "Pokaži vse pojavitve",
     "vines-index-not-available": "Indeks slovarja Vine še ni bil ustvarjen. Ko bo ustvarjen, bodo tukaj navedeni ustrezni vnosi iz slovarja Vine's Expository Dictionary.",
-    "vines-not-installed": "Modul »Vine's Expository Dictionary« ni nameščen. Namestite ga lahko iz repozitorija Xiphos prek pomočnika za module."
+    "vines-not-installed": "Modul »Vine's Expository Dictionary« ni nameščen."
   },
   "dictionary-panel": {
     "default-header": "<b>Slovar</b>",

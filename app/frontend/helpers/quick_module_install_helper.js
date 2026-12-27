@@ -33,7 +33,8 @@ let active = false;
  *
  * @param {Array<{repository: string, moduleCode: string}>} modules Repository/module pairs.
  * @returns {Promise<Array<{repository: string, moduleCode: string, status: string, reason: string}>>}
- * Resolves after the result dialog is closed. Status is installed, skipped, failed or
+ * Resolves after the result dialog is closed (automatically after four seconds
+ * when all requested modules are installed). Status is installed, skipped, failed or
  * cancelled. Declining the initial warning returns cancelled results without
  * accessing repositories or installing modules. Invalid input or a concurrent
  * operation rejects with an Error.
@@ -228,7 +229,8 @@ async function installModules(modules) {
       }
     }
 
-    dialog.finish(cancelled, modules.length === 0);
+    const allInstalled = results.length > 0 && results.every(result => result.status === 'installed');
+    dialog.finish(cancelled, modules.length === 0, allInstalled);
     return await dialog.closed.then(() => results);
   } catch (error) {
     if (dialog) dialog.abort();
@@ -263,6 +265,7 @@ function createDialog(modules) {
     '<p class="quick-install-modules"></p>' +
     '<p class="quick-install-warning"></p>' +
     '<p class="quick-install-message" aria-live="polite"></p>' +
+    '<p class="quick-install-auto-close" aria-live="polite" hidden><span class="quick-install-auto-close-message"></span> <span class="quick-install-auto-close-dots" aria-hidden="true"></span></p>' +
     '<div class="quick-install-progress progress-bar" style="display: none"><div class="progress-label"></div></div>' +
     '<div class="quick-install-results" aria-live="polite" style="display: none"></div>' +
     '<p class="quick-install-error" role="alert"></p>' +
@@ -278,6 +281,8 @@ function createDialog(modules) {
   const moduleList = element.querySelector('.quick-install-modules');
   const warning = element.querySelector('.quick-install-warning');
   const message = element.querySelector('.quick-install-message');
+  const autoCloseMessage = element.querySelector('.quick-install-auto-close');
+  const autoCloseDots = element.querySelector('.quick-install-auto-close-dots');
   const error = element.querySelector('.quick-install-error');
   const list = element.querySelector('.quick-install-results');
   moduleList.textContent = `${i18n.t('quick-module-install.modules-to-install')}: ` +
@@ -290,6 +295,8 @@ function createDialog(modules) {
 
   let running = false;
   let started = false;
+  let autoCloseTimer;
+  let autoCloseDotsTimer;
   let confirm;
   const confirmed = new Promise(resolve => { confirm = resolve; });
   let closeDialog;
@@ -300,6 +307,8 @@ function createDialog(modules) {
   options.dialogClass = 'ezra-dialog quick-module-install-dialog';
   options.beforeClose = () => !running;
   options.close = () => {
+    clearTimeout(autoCloseTimer);
+    clearInterval(autoCloseDotsTimer);
     if (!started) confirm(false);
     $element.dialog('destroy');
     element.remove();
@@ -348,7 +357,7 @@ function createDialog(modules) {
       if (status === 'failed') row.classList.add('error');
       list.appendChild(row);
     },
-    finish: (cancelled, empty) => {
+    finish: (cancelled, empty, allInstalled) => {
       running = false;
       if (empty) {
         $progress.progressbar('value', 100);
@@ -360,6 +369,12 @@ function createDialog(modules) {
       message.textContent = i18n.t(`quick-module-install.${summary}`);
       button.remove();
       $element.dialog('widget').find('.ui-dialog-titlebar-close').show();
+      if (!cancelled && allInstalled && !error.textContent) {
+        element.querySelector('.quick-install-auto-close-message').textContent = i18n.t('quick-module-install.auto-close');
+        autoCloseMessage.hidden = false;
+        autoCloseDotsTimer = setInterval(() => { autoCloseDots.textContent += '.'; }, 1000);
+        autoCloseTimer = setTimeout(() => $element.dialog('close'), 4000);
+      }
     },
     abort: () => {
       running = false;

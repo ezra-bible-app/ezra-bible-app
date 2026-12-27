@@ -469,6 +469,8 @@
     "empty-tab-title": "Порожня"
   },
   "quick-module-install": {
+    "auto-close": "This dialog will close automatically",
+    "install-vines": "Install Vine's dictionary",
     "finished-no-results": "Module installation finished.",
     "cancelled-no-results": "Module installation cancelled.",
     "modules-to-install": "Modules to install",
@@ -501,6 +503,8 @@
     "start-failed": "Unable to start module installation. Check the log for details."
   },
   "word-study-panel": {
+    "vines-no-entry": "No corresponding entry was found in Vine's Expository Dictionary.",
+    "vines-index-failed": "Unable to generate the Vine's dictionary index. Please try again.",
     "greek-dict": "Тлумач Слів Грецької",
     "hebrew-dict": "Тлумач Слів Івріту",
     "default-header": "<b>Тлумач Слів</b>",
@@ -523,7 +527,7 @@
     "show-occurrence-statistics": "Показати статистику вживань",
     "show-all-occurrences": "Показати всі вживання",
     "vines-index-not-available": "Індекс словника Вайна ще не створено. Після його створення тут буде показано відповідні записи з Тлумачного словника Вайна.",
-    "vines-not-installed": "Модуль Тлумачного словника Вайна не встановлено. Його можна встановити зі сховища Xiphos за допомогою помічника модулів."
+    "vines-not-installed": "Модуль Тлумачного словника Вайна не встановлено."
   },
   "dictionary-panel": {
     "default-header": "<b>Словник</b>",

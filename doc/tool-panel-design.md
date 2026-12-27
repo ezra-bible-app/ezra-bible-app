@@ -98,12 +98,18 @@ scripture references retain their inline reference-box behavior.
 ## Word Study dictionaries
 
 When either Strong's dictionary is missing, Word Study help offers to install
-the missing CrossWire dictionaries. The
+the missing CrossWire dictionaries. When Vine's is missing, its Word Study
+section offers to install it from Xiphos and automatically generates its index
+after the installation dialog closes. Failed index generation can be retried.
+For Greek entries without a corresponding Vine's entry, its section remains
+visible with a no-match message.
+The
 [quick installation helper](../app/frontend/helpers/quick_module_install_helper.js)
 also accepts other lists of repository/module pairs. Its dialog shows equally
 weighted total progress and non-successful per-module results, and allows cancellation. Before
 starting, it displays the module assistant's internet-usage warning and requires
-confirmation.
+confirmation. After all requested modules install successfully, the dialog
+closes automatically after four seconds; other outcomes remain visible.
 Locked modules are not supported. An existing module from another or an unknown
 repository is preserved because safe replacement cannot currently be guaranteed.
 Successful installations publish the usual module-added events so panels can

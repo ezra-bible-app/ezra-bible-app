@@ -181,6 +181,83 @@ test('closing the confirmation with X cancels without starting installation', as
   assert.equal(operation, false);
 });
 
+test('closes successful installations four seconds after finishing', async () => {
+  setup();
+  const promise = installModules([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  await waitFor(() => document.querySelector('.quick-install-message').textContent === 'Module installation finished.');
+  const started = Date.now();
+  const notice = document.querySelector('.quick-install-auto-close');
+  const dots = document.querySelector('.quick-install-auto-close-dots');
+  assert.equal(notice.hidden, false);
+  assert.equal(notice.textContent, 'This dialog will close automatically ');
+  await new Promise(resolve => setTimeout(resolve, 1200));
+  assert.equal(dots.textContent, '.');
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  assert.equal(dots.textContent, '..');
+  assert.equal(notice.textContent, 'This dialog will close automatically ..');
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  assert.equal(dots.textContent, '...');
+  assert.ok(document.querySelector('.quick-module-install-dialog'));
+  const result = await promise;
+  assert(Date.now() - started >= 3800);
+  assert.equal(result[0].status, 'installed');
+  assert.equal(operation, false);
+  assert.equal(document.querySelector('.quick-module-install-dialog'), null);
+});
+
+test('manual close clears the automatic close timer', async () => {
+  setup();
+  const originalSetTimeout = global.setTimeout;
+  const originalClearTimeout = global.clearTimeout;
+  const originalSetInterval = global.setInterval;
+  const originalClearInterval = global.clearInterval;
+  let timer;
+  let cleared = false;
+  let dotsTimer;
+  let dotsCleared = false;
+  global.setTimeout = (callback, delay, ...args) => {
+    const handle = originalSetTimeout(callback, delay, ...args);
+    if (delay === 4000) timer = handle;
+    return handle;
+  };
+  global.clearTimeout = handle => {
+    if (handle === timer && timer) cleared = true;
+    return originalClearTimeout(handle);
+  };
+  global.setInterval = (callback, delay, ...args) => {
+    const handle = originalSetInterval(callback, delay, ...args);
+    if (delay === 1000) dotsTimer = handle;
+    return handle;
+  };
+  global.clearInterval = handle => {
+    if (handle === dotsTimer && dotsTimer) dotsCleared = true;
+    return originalClearInterval(handle);
+  };
+  try {
+    await closeWhenFinished(installModules([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]));
+    assert.ok(timer);
+    assert.equal(cleared, true);
+    assert.ok(dotsTimer);
+    assert.equal(dotsCleared, true);
+  } finally {
+    global.setTimeout = originalSetTimeout;
+    global.clearTimeout = originalClearTimeout;
+    global.setInterval = originalSetInterval;
+    global.clearInterval = originalClearInterval;
+  }
+});
+
+test('failed installations remain open', async () => {
+  setup({ installModule: async () => -1 });
+  const promise = installModules([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  await waitFor(() => document.querySelector('.quick-install-results > div'));
+  assert.equal(document.querySelector('.quick-install-auto-close').hidden, true);
+  await new Promise(resolve => setTimeout(resolve, 4100));
+  assert.ok(document.querySelector('.quick-module-install-dialog'));
+  const result = await closeWhenFinished(promise);
+  assert.equal(result[0].status, 'failed');
+});
+
 test('confirming more than once starts only one installation', async () => {
   let downloads = 0;
   setup({
