@@ -396,3 +396,43 @@ Then('the related entries section releases space when no verse is selected', asy
   expect(result.layouts[1].entryHidden).to.be.closeTo(600 - 5.5 * 16, 0.1);
   expect(result.layouts[1].entryVisible).to.be.closeTo(600 - 9.5 * 16, 0.1);
 });
+
+Then('the related entries scrollbar aligns with the dictionary list', async function () {
+  const result = await appHelper.getWebClient().execute(() => {
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    try {
+      const sheet = Array.from(document.styleSheets).find(item => item.href && item.href.endsWith('/css/dictionary_panel.css'));
+      const frameDocument = frame.contentDocument;
+      const style = frameDocument.createElement('style');
+      style.textContent = Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+      frameDocument.head.appendChild(style);
+      frameDocument.body.innerHTML = '<div id="dictionary-panel" class="dictionary-context-visible" ' +
+        'style="height:600px;width:320px;font-size:16px">' +
+        '<div id="dictionary-panel-wrapper" style="border:1px solid">' +
+        '<div id="dictionary-panel-context"><div id="dictionary-panel-context-entries" ' +
+        'class="dictionary-panel-context-entries"><div style="height:200px"></div></div></div></div>' +
+        '<div id="dictionary-panel-keys" style="border:1px solid"></div></div>';
+      const entries = frameDocument.getElementById('dictionary-panel-context-entries');
+      const keys = frameDocument.getElementById('dictionary-panel-keys');
+      return [[1200, 700], [700, 900]].map(([width, height]) => {
+        frame.style.width = `${width}px`;
+        frame.style.height = `${height}px`;
+        const keyStyle = frame.contentWindow.getComputedStyle(keys);
+        return {
+          width,
+          entriesRight: entries.getBoundingClientRect().right,
+          keysRight: keys.getBoundingClientRect().right - parseFloat(keyStyle.borderRightWidth),
+          overflows: entries.scrollHeight > entries.clientHeight
+        };
+      });
+    } finally {
+      frame.remove();
+    }
+  });
+
+  for (const layout of result) {
+    expect(layout.overflows, `viewport ${layout.width}`).to.equal(true);
+    expect(layout.entriesRight, `viewport ${layout.width}`).to.be.closeTo(layout.keysRight, 0.1);
+  }
+});

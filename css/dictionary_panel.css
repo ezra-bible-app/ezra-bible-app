@@ -43,6 +43,7 @@
   display: block;
   max-height: 5em;
   overflow-y: auto;
+  margin-right: -1em;
 }
 
 .dict-context-key {
@@ -91,6 +92,10 @@
     padding-top: 0.5em !important;
     padding-right: 0.2em !important;
     padding-bottom: 0.3em !important;
+  }
+
+  .dictionary-panel-context-entries {
+    margin-right: -0.2em;
   }
 
   #dictionary-panel-keys {
