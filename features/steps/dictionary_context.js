@@ -297,6 +297,7 @@ Then('dictionary context search is disabled on mobile', async function () {
 Then('the related entries heading follows the selected verses', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const DictionaryPanel = require('./app/frontend/components/tool_panel/dictionary_panel.js');
+    const sectionLabelHelper = require('./app/frontend/helpers/section_label_helper.js');
     const panel = Object.create(DictionaryPanel.prototype);
     panel._contextRefreshSequence = 0;
     panel._currentDict = panel.getSelectElement().value || 'test';
@@ -306,13 +307,46 @@ Then('the related entries heading follows the selected verses', async function (
     const container = document.getElementById('dictionary-panel-context');
     const originalMobile = platformHelper.isMobile;
     const originalCordova = platformHelper.isCordova;
+    const originalAbsoluteNumbers = sectionLabelHelper.verseReferenceListToAbsoluteVerseNrList;
+    const originalDisplayText = sectionLabelHelper.getVerseDisplayText;
+    const originalChapterCount = ipcNsi.getChapterVerseCount;
+    const originalSeparator = window.reference_separator;
     const selection = document.createElement('div');
     selection.innerHTML = '<div class="verse-box" verse-bible-book-short="John">' +
       '<span class="verse-reference-content">3:16</span></div>' +
       '<div class="verse-box" verse-bible-book-short="Ps">' +
       '<span class="verse-reference-content">23:1</span></div>' +
       '<div class="verse-box" verse-bible-book-short="John">' +
-      '<span class="verse-reference-content">3:16</span></div>';
+      '<span class="verse-reference-content">3:16</span></div>' +
+      '<div class="verse-box" verse-bible-book-short="John"><span class="verse-reference-content">3:18</span></div>' +
+      '<div class="verse-box" verse-bible-book-short="John"><span class="verse-reference-content">3:17</span></div>' +
+      '<div class="verse-box" verse-bible-book-short="John"><span class="verse-reference-content">3:20</span></div>' +
+      '<div class="verse-box" verse-bible-book-short="John"><span class="verse-reference-content">3:36</span></div>' +
+      '<div class="verse-box" verse-bible-book-short="John"><span class="verse-reference-content">4:1</span></div>' +
+      '<div class="verse-box" verse-bible-book-short="Ps"><span class="verse-reference-content">23:2</span></div>';
+    sectionLabelHelper.verseReferenceListToAbsoluteVerseNrList = async list => list.map(reference => {
+      const [chapter, verse] = reference.split(':').map(Number);
+      let absolute = verse;
+      for (let current = 1; current < chapter; current++) {
+        absolute += current === 3 ? 36 : 100;
+      }
+
+      return absolute;
+    });
+    ipcNsi.getChapterVerseCount = async (translation, book, chapter) => {
+      if (book === 'Ps' && chapter === 23) {
+        return 2;
+      }
+
+      return chapter === 3 ? 36 : 100;
+    };
+    window.reference_separator = ':';
+    const originalUpdateReference = panel.updateContextReference;
+    let formatting;
+    panel.updateContextReference = function (...args) {
+      formatting = originalUpdateReference.apply(this, args);
+      return formatting;
+    };
     let finishFirst;
     let finishSecond;
     let count = 0;
@@ -328,8 +362,10 @@ Then('the related entries heading follows the selected verses', async function (
       platformHelper.isMobile = () => false;
       platformHelper.isCordova = () => false;
       const first = panel.refreshContextEntries($(selection).find('.verse-box').slice(0, 1));
+      await formatting;
       const single = reference.textContent;
-      const second = panel.refreshContextEntries($(selection).find('.verse-box'));
+      const second = panel.refreshContextEntries($(selection).find('.verse-box').slice(0, 3));
+      await formatting;
       const multiple = reference.textContent;
       const tooltip = reference.title;
       $(label).localize();
@@ -341,24 +377,62 @@ Then('the related entries heading follows the selected verses', async function (
       await second;
       const afterCompletion = reference.textContent;
       const localizedLabel = label.getAttribute('i18n');
+
+      const verses = $(selection).find('.verse-box');
+      const format = async indices => {
+        await panel.updateContextReference(indices.map(index => verses[index]), panel._contextRefreshSequence);
+        return reference.textContent;
+      };
+      const ranges = await format([3, 0, 4, 2, 5, 1]);
+      const crossChapter = await format([7, 6]);
+      const wholeChapter = await format([8, 1]);
+      window.reference_separator = ',';
+      const localized = await format([0, 4]);
+      window.reference_separator = ':';
+
+      let finishFormatting;
+      sectionLabelHelper.getVerseDisplayText = () => new Promise(resolve => { finishFormatting = resolve; });
+      const delayed = panel.updateContextReference([verses[0]], panel._contextRefreshSequence);
+      sectionLabelHelper.getVerseDisplayText = originalDisplayText;
+      panel._contextRefreshSequence++;
+      await format([3, 4]);
+      finishFormatting('John 3:16');
+      await delayed;
+      const afterStaleFormatting = reference.textContent;
+
+      sectionLabelHelper.getVerseDisplayText = () => new Promise(resolve => { finishFormatting = resolve; });
+      const delayedBeforeClear = panel.updateContextReference([verses[0]], panel._contextRefreshSequence);
       await panel.refreshContextEntries([]);
+      finishFormatting('John 3:16');
+      await delayedBeforeClear;
+      sectionLabelHelper.getVerseDisplayText = originalDisplayText;
       return {
         single, multiple, tooltip, heading, afterStale, afterCompletion, localizedLabel,
+        ranges, crossChapter, wholeChapter, localized, afterStaleFormatting,
         cleared: reference.textContent, hidden: container.classList.contains('hidden')
       };
     } finally {
       platformHelper.isMobile = originalMobile;
       platformHelper.isCordova = originalCordova;
+      sectionLabelHelper.verseReferenceListToAbsoluteVerseNrList = originalAbsoluteNumbers;
+      sectionLabelHelper.getVerseDisplayText = originalDisplayText;
+      ipcNsi.getChapterVerseCount = originalChapterCount;
+      window.reference_separator = originalSeparator;
       panel.clearContextEntries();
     }
   });
 
   expect(result.single).to.equal(' - John 3:16');
-  expect(result.multiple).to.equal(' - John 3:16, Ps 23:1');
-  expect(result.heading).to.equal('Related entries - John 3:16, Ps 23:1');
-  expect(result.tooltip).to.equal('John 3:16, Ps 23:1');
+  expect(result.multiple).to.equal(' - John 3:16; Ps 23:1');
+  expect(result.heading).to.equal('Related entries - John 3:16; Ps 23:1');
+  expect(result.tooltip).to.equal('John 3:16; Ps 23:1');
   expect(result.afterStale).to.equal(result.multiple);
   expect(result.afterCompletion).to.equal(result.multiple);
+  expect(result.ranges).to.equal(' - John 3:16-18; 3:20; Ps 23:1');
+  expect(result.crossChapter).to.equal(' - John 3:36 - 4:1');
+  expect(result.wholeChapter).to.equal(' - Ps Chap. 23');
+  expect(result.localized).to.equal(' - John 3,16-17');
+  expect(result.afterStaleFormatting).to.equal(' - John 3:17-18');
   expect(result.localizedLabel).to.equal('dictionary-panel.context-header');
   expect(result.cleared).to.equal('');
   expect(result.hidden).to.equal(true);

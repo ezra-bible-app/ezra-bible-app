@@ -21,6 +21,7 @@ const eventController = require('../../controllers/event_controller.js');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const ReferenceBoxHelper = require('./reference_box_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
+const sectionLabelHelper = require('../../helpers/section_label_helper.js');
 
 const template = html`
 <section id="dictionary-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
@@ -862,14 +863,40 @@ class DictionaryPanel {
     this.getPanel().classList.remove('dictionary-context-visible');
   }
 
-  updateContextReference(selectedElements) {
-    const labels = Array.from(selectedElements).map(element => {
-      const book = element.getAttribute('verse-bible-book-short');
-      const reference = element.querySelector('.verse-reference-content');
-      return book && reference ? `${book} ${reference.textContent.trim()}` : '';
-    }).filter(label => label !== '');
+  async updateContextReference(selectedElements, refreshSequence) {
+    const verses = this.getSelectedVerseReferences(selectedElements).map(reference => {
+      const [book, chapter, verse] = reference.split('.');
+      return { book, chapter: Number(chapter), verse: Number(verse) };
+    });
+    const books = [...new Set(verses.map(verse => verse.book))];
+    const uniqueVerses = [];
+    const seen = new Set();
+
+    for (const book of books) {
+      const bookVerses = verses.filter(verse => verse.book === book)
+        .sort((first, second) => first.chapter - second.chapter || first.verse - second.verse);
+      for (const verse of bookVerses) {
+        const key = `${verse.book}.${verse.chapter}.${verse.verse}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          uniqueVerses.push(verse);
+        }
+      }
+    }
+
+    let text = '';
+    if (books.length > 0) {
+      text = await sectionLabelHelper.getVerseDisplayText(
+        books, uniqueVerses, false, true, ':',
+        verse => verse.book, verse => `${verse.chapter}:${verse.verse}`
+      );
+    }
+
+    if (refreshSequence !== this._contextRefreshSequence) {
+      return;
+    }
+
     const reference = document.getElementById('dictionary-panel-context-reference');
-    const text = [...new Set(labels)].join(', ');
     reference.textContent = text ? ` - ${text}` : '';
     reference.title = text;
   }
@@ -893,10 +920,16 @@ class DictionaryPanel {
     const context = document.getElementById('dictionary-panel-context');
     const entries = document.getElementById('dictionary-panel-context-entries');
 
-    this.updateContextReference(selectedElements);
+    const reference = document.getElementById('dictionary-panel-context-reference');
+    reference.textContent = '';
+    reference.removeAttribute('title');
     entries.innerHTML = `<div class='dictionary-panel-context-loading'><div class='loader'><div class='bounce1'></div><div class='bounce2'></div><div class='bounce3'></div></div></div>`;
     context.classList.remove('hidden');
     this.getPanel().classList.add('dictionary-context-visible');
+
+    this.updateContextReference(selectedElements, refreshSequence).catch(error => {
+      console.error('Unable to format the selected verse reference:', error);
+    });
 
     let matchingKeys;
     try {

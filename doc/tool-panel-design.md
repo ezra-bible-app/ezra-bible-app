@@ -99,7 +99,8 @@ scripture references retain their inline reference-box behavior.
 
 On desktop, when an English dictionary is selected, the Dictionary panel shows the selected verse
 references in its related-entries heading and suggests up to 20 entries in the
-current dictionary. Entries that cite the selected verses are
+current dictionary. Consecutive selected verses are displayed as ranges using
+the current translation's verse numbering. Entries that cite the selected verses are
 ranked first, followed by matching entry titles. If neither is available, the
 panel falls back to entries containing several words from the verse. These are
 heuristic suggestions rather than a complete semantic search. Only Bible text
