@@ -62,6 +62,22 @@ module.exports.sortByText = function (strA, strB) {
   return strA.localeCompare(strB);
 };
 
+module.exports.filterModuleList = function (list, filter) {
+  const search = filter.trim().toLocaleLowerCase();
+
+  list.querySelectorAll('.language-list').forEach(section => {
+    let hasMatches = false;
+    section.querySelectorAll('assistant-checkbox').forEach(checkbox => {
+      const matches = checkbox.textContent.toLocaleLowerCase().includes(search);
+      const row = checkbox.parentElement === section ? checkbox : checkbox.parentElement;
+      row.style.display = matches ? (row === checkbox ? '' : 'flex') : 'none';
+      hasMatches = hasMatches || matches;
+    });
+    section.style.display = hasMatches ? 'grid' : 'none';
+    section.previousElementSibling.style.display = hasMatches ? '' : 'none';
+  });
+};
+
 /**
  * Generates an HTML fragment with title and checkboxes from array of items
  * @param {[]} arr array of items
