@@ -103,6 +103,23 @@ function dateValue(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+function getNavigableChapterReference(references) {
+  if (!Array.isArray(references) || references.length === 0) return null;
+
+  const parsedReferences = references.map(reference => /^([^.]+)\.(\d+)(?:\.(\d+))?$/.exec(reference));
+  if (parsedReferences.some(reference => reference == null)) return null;
+
+  const book = parsedReferences[0][1];
+  if (parsedReferences.some(reference => reference[1] !== book)) return null;
+
+  const chapters = [...new Set(parsedReferences.map(reference => Number(reference[2])))].sort((a, b) => a - b);
+  const isSingleChapterLink = references.length === 1 && parsedReferences[0][3] == null;
+  const isConsecutiveChapterRange = chapters.length > 1 &&
+    chapters.every((chapter, index) => index === 0 || chapter === chapters[index - 1] + 1);
+
+  return isSingleChapterLink || isConsecutiveChapterRange ? { book, chapter: chapters[0] } : null;
+}
+
 /**
  * The DevotionalPanel component displays daily devotional entries with module and date navigation.
  * It supports devotional reference links and copying the current reading to the clipboard.
@@ -308,16 +325,71 @@ class DevotionalPanel {
         event.preventDefault();
         event.stopPropagation();
 
-        this.run(() => this.referenceBox.handleReferenceClick({
-          target: reference,
-          preventDefault() {},
-          stopPropagation() {}
-        }, false, true));
+        this.openReference(reference).catch(error => {
+          console.error('Could not open devotional Bible reference:', error);
+        });
       });
     });
 
     swordUrlHelper.initSwordUrlLinks(this.content, this.referenceBox);
     this.copyButton.disabled = !this.content.innerText.trim();
+  }
+
+  async openReference(reference) {
+    const newTabOption = app_controller.optionsMenu._verseListNewTabOption;
+
+    if (newTabOption.isChecked && !getPlatform().isFullScreen()) {
+      const popup = app_controller.verse_list_popup;
+      await popup.initCurrentCommentaryDictXrefs(reference, false);
+
+      const chapterReference = getNavigableChapterReference(popup.currentXrefs);
+
+      if (chapterReference) {
+        await this.openChapterInNewTab(chapterReference.book, chapterReference.chapter);
+        return;
+      }
+    }
+
+    await this.referenceBox.handleReferenceClick({
+      target: reference,
+      preventDefault() {},
+      stopPropagation() {}
+    }, false, true);
+  }
+
+  async openChapterInNewTab(bookCode, chapter) {
+    const tabController = app_controller.tab_controller;
+    const bibleTranslationId = tabController.getTab().getBibleTranslationId();
+    const bibleBook = await ipcDb.getBibleBookBySwordReference(bookCode);
+
+    if (bibleBook == null) {
+      throw new Error(`Could not find a Bible book for devotional reference ${bookCode}.`);
+    }
+
+    bookCode = bibleBook.shortTitle;
+    tabController.saveTabScrollPosition();
+
+    const newTab = await tabController.addTab(undefined, true, bibleTranslationId);
+
+    if (!newTab) {
+      throw new Error('Could not open a new tab for the devotional chapter reference.');
+    }
+
+    await tabController.waitForTabShow(newTab);
+
+    const bookTitle = await ipcDb.getBookTitleTranslation(bookCode);
+    const referenceBookTitle = await ipcDb.getBookLongTitle(bookCode);
+    await app_controller.book_selection_menu.selectBibleBook(
+      bookCode,
+      bookTitle,
+      referenceBookTitle,
+      chapter,
+      false
+    );
+
+    if (newTab.getTextType() !== 'book' || newTab.getBook() !== bookCode || newTab.getChapter() !== chapter) {
+      throw new Error(`Could not navigate to ${bookCode} ${chapter} in the new tab.`);
+    }
   }
 
   async copyReading() {

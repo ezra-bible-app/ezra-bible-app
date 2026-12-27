@@ -697,6 +697,116 @@ Then('devotional chapter references expand using the active translation', async 
   expect(result.opened).to.deep.equal(['Gen.1.1', 'Gen.1.2', 'Gen.1.3', 'John.3.16']);
 });
 
+Then('a full-chapter devotional link opens the chapter in a new tab', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const toolPanels = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = toolPanels.getInstance('devotional-panel');
+    const tabController = app_controller.tab_controller;
+    const originalOption = app_controller.optionsMenu._verseListNewTabOption;
+    const originalTab = tabController.getTab();
+    const originalTabIndex = tabController.getSelectedTabIndex();
+    const originalTabCount = tabController.getAllTabs().length;
+    const moduleContainer = document.createElement('div');
+    const references = [
+      { osisRef: 'Zechariah.12', book: 'Zec', chapter: 12 },
+      { osisRef: 'Revelation.14', book: 'Rev', chapter: 14 }
+    ];
+
+    try {
+      app_controller.optionsMenu._verseListNewTabOption = { isChecked: true };
+      moduleContainer.classList.add('sword-module');
+      moduleContainer.setAttribute('module', 'BibleCompanion');
+      moduleContainer.setAttribute('module-context', 'BibleCompanion – today');
+      document.body.append(moduleContainer);
+
+      const openedBooks = [];
+      for (const referenceData of references) {
+        const reference = document.createElement('reference');
+        reference.setAttribute('osisref', referenceData.osisRef);
+        reference.textContent = referenceData.osisRef;
+        moduleContainer.append(reference);
+        await panel.openReference(reference);
+
+        const openedTab = tabController.getTab();
+        openedBooks.push({
+          translation: openedTab.getBibleTranslationId(),
+          textType: openedTab.getTextType(),
+          book: openedTab.getBook(),
+          chapter: openedTab.getChapter(),
+          hasVerses: document.querySelectorAll(`#${openedTab.elementId} .verse-box`).length > 0
+        });
+      }
+
+      return {
+        originalTabCount,
+        tabCount: tabController.getAllTabs().length,
+        openedBooks
+      };
+    } finally {
+      app_controller.optionsMenu._verseListNewTabOption = originalOption;
+      moduleContainer.remove();
+
+      while (tabController.getAllTabs().length > originalTabCount) {
+        tabController.selectTab(originalTabIndex, false);
+        await tabController.waitForTabShow(originalTab);
+        tabController.removeTabByIndex(tabController.getAllTabs().length - 1);
+      }
+
+      if (tabController.getTab() !== originalTab) {
+        tabController.selectTab(originalTabIndex, false);
+        await tabController.waitForTabShow(originalTab);
+      }
+    }
+  });
+
+  expect(result.tabCount).to.equal(result.originalTabCount + 2);
+  expect(result.openedBooks.map(({ textType, book, chapter, hasVerses }) => [textType, book, chapter, hasVerses])).to.deep.equal([
+    ['book', 'Zech', 12, true],
+    ['book', 'Rev', 14, true]
+  ]);
+  expect(result.openedBooks[0].translation).not.to.be.empty;
+  expect(result.openedBooks[1].translation).to.equal(result.openedBooks[0].translation);
+});
+
+Then('a multi-chapter devotional link opens its first chapter in a new tab', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const toolPanels = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = toolPanels.getInstance('devotional-panel');
+    const popup = app_controller.verse_list_popup;
+    const original = {
+      option: app_controller.optionsMenu._verseListNewTabOption,
+      init: popup.initCurrentCommentaryDictXrefs,
+      referenceClick: panel.referenceBox.handleReferenceClick,
+      openChapter: panel.openChapterInNewTab,
+      xrefs: popup.currentXrefs
+    };
+    let openedChapter;
+    let referenceClickCount = 0;
+
+    try {
+      app_controller.optionsMenu._verseListNewTabOption = { isChecked: true };
+      popup.initCurrentCommentaryDictXrefs = async () => {
+        popup.currentXrefs = ['Gen.1.31', 'Gen.2.1', 'Gen.2.2', 'Gen.3.1'];
+      };
+      panel.referenceBox.handleReferenceClick = async () => { referenceClickCount++; };
+      panel.openChapterInNewTab = async (bookCode, chapter) => { openedChapter = [bookCode, chapter]; };
+
+      await panel.openReference(document.createElement('reference'));
+
+      return { openedChapter, referenceClickCount };
+    } finally {
+      app_controller.optionsMenu._verseListNewTabOption = original.option;
+      popup.initCurrentCommentaryDictXrefs = original.init;
+      panel.referenceBox.handleReferenceClick = original.referenceClick;
+      panel.openChapterInNewTab = original.openChapter;
+      popup.currentXrefs = original.xrefs;
+    }
+  });
+
+  expect(result.openedChapter).to.deep.equal(['Gen', 1]);
+  expect(result.referenceClickCount).to.equal(0);
+});
+
 Then('a failed devotional removal is not reported as successful', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
     const eventController = require('./app/frontend/controllers/event_controller.js');

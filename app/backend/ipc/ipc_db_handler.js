@@ -790,6 +790,11 @@ class IpcDbHandler {
       return bibleBook;
     });
 
+    this._ipcMain.add('db_getBibleBookBySwordReference', async (bookReference) => {
+      const sequelizeBibleBook = await global.models.BibleBook.findBySwordBookReference(bookReference);
+      return sequelizeBibleBook == null ? null : sequelizeBibleBook.dataValues;
+    });
+
     this._ipcMain.add('db_getBibleBooksFromSearchResults', async (searchResults) => {
       var sequelizeBibleBooks = await global.models.BibleBook.findBySearchResults(searchResults);
       var bibleBooks = this.makeSequelizeResultsSerializable(sequelizeBibleBooks);

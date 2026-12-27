@@ -35,6 +35,12 @@ Feature: Daily devotional panel
   Scenario: Whole-chapter scripture links
     Then devotional chapter references expand using the active translation
 
+  Scenario: Full-chapter links open the Bible chapter in a new tab
+    Then a full-chapter devotional link opens the chapter in a new tab
+
+  Scenario: Multi-chapter links open the first chapter in a new tab
+    Then a multi-chapter devotional link opens its first chapter in a new tab
+
   Scenario: Removal errors are visible
     Then a failed devotional removal is not reported as successful
 
