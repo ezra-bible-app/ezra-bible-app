@@ -47,6 +47,8 @@ Then('dictionary context search ranks relevant references and words', async func
     const panel = Object.create(DictionaryPanel.prototype);
     const selected = $(selection).find('.verse-box');
     return {
+      scrollbar: getComputedStyle(document.getElementById('dictionary-panel-context-entries'), '::-webkit-scrollbar').width,
+      standardScrollbar: getComputedStyle(document.getElementById('dictionary-panel-keys'), '::-webkit-scrollbar').width,
       references: panel.getSelectedVerseReferences(selected),
       text: panel.getSelectedVerseText(selected),
       cited: await findMatchingEntries(nsi, 'test', 'love shines', 20, ['John.3.16']),
@@ -57,6 +59,8 @@ Then('dictionary context search ranks relevant references and words', async func
     };
   });
 
+  expect(result.scrollbar).to.equal(result.standardScrollbar);
+  expect(result.scrollbar).to.not.equal('auto');
   expect(result.references).to.deep.equal(['John.3.16']);
   expect(result.text).to.equal('Love shines');
   expect(result.cited.slice(0, 4)).to.include.members(['LOVE', 'LIFE', 'SHINES', 'UNRELATED']);

@@ -42,7 +42,7 @@ const template = html`
     </div>
     <div id="dictionary-panel-context" class="dictionary-panel-context hidden">
       <div class="dictionary-panel-context-header" i18n="dictionary-panel.context-header"></div>
-      <div id="dictionary-panel-context-entries" class="dictionary-panel-context-entries"></div>
+      <div id="dictionary-panel-context-entries" class="dictionary-panel-context-entries scrollable"></div>
     </div>
   </div>
 
