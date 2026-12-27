@@ -79,7 +79,7 @@ Then('dictionary context search uses only matching-language Bible text', async f
     const selection = document.createElement('div');
     selection.innerHTML = '<div class="verse-box" verse-bible-book-short="John">' +
       '<span class="verse-reference-content">3:16</span>' +
-      '<div class="verse-text first-bible-text">German text</div>' +
+      '<div class="verse-text first-bible-text">Primary verse text</div>' +
       '<div class="verse-text second-bible-text">English displayed</div></div>';
     const selected = $(selection).find('.verse-box');
     const references = panel.getSelectedVerseReferences(selected);
@@ -109,19 +109,87 @@ Then('dictionary context search uses only matching-language Bible text', async f
       getBibleTranslationId: () => 'German',
       getSecondBibleTranslationId: () => 'English3'
     };
-    const sameLanguage = await panel.getContextSearchText(selected, references, 'GermanDict', tab, nsi);
+    const unsupported = await panel.getContextSearchText(selected, references, 'GermanDict', tab, nsi);
+    const englishTab = {
+      getBibleTranslationId: () => 'English1',
+      getSecondBibleTranslationId: () => 'German'
+    };
+    const sameLanguage = await panel.getContextSearchText(selected, references, 'EnglishDict', englishTab, nsi);
     const alternate = await panel.getContextSearchText(selected, references, 'EnglishDict', tab, nsi);
     const alternateCalls = [...calls];
     calls.length = 0;
     const absent = await panel.getContextSearchText(selected, references, 'FrenchDict', tab, nsi);
-    return { sameLanguage, alternate, alternateCalls, absent, absentCalls: calls };
+    const noEnglishBibles = {
+      ...nsi,
+      getAllLocalModules: type => type === 'BIBLE' ? [bibles[0]] : nsi.getAllLocalModules(type)
+    };
+    const unavailable = await panel.getContextSearchText(selected, references, 'EnglishDict', tab, noEnglishBibles);
+    return { unsupported, sameLanguage, alternate, alternateCalls, absent, unavailable, absentCalls: calls };
   });
 
-  expect(result.sameLanguage).to.equal('German text');
+  expect(result.unsupported).to.equal('');
+  expect(result.sameLanguage).to.equal('Primary verse text');
   expect(result.alternate).to.equal('English3 love English1 love');
   expect(result.alternateCalls).to.deep.equal(['English3', 'Missing', 'English1']);
   expect(result.absent).to.equal('');
+  expect(result.unavailable).to.equal('');
   expect(result.absentCalls).to.deep.equal([]);
+});
+
+Then('related entries are available only for English dictionaries', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const DictionaryPanel = require('./app/frontend/components/tool_panel/dictionary_panel.js');
+    const panel = Object.create(DictionaryPanel.prototype);
+    panel._contextRefreshSequence = 0;
+    panel._dictionaryModules = [
+      { name: 'english', language: ' EN ' },
+      { name: 'german', language: 'de' },
+      { name: 'unknown', language: '' }
+    ];
+    const originalMobile = platformHelper.isMobile;
+    const originalCordova = platformHelper.isCordova;
+    const context = document.getElementById('dictionary-panel-context');
+    const panelElement = panel.getPanel();
+    const selection = document.createElement('div');
+    selection.innerHTML = '<div class="verse-box" verse-bible-book-short="John">' +
+      '<span class="verse-reference-content">3:16</span></div>';
+    let searches = 0;
+    let resolveSearch;
+    panel.getContextSearchText = () => {
+      searches++;
+      return new Promise(resolve => { resolveSearch = resolve; });
+    };
+    try {
+      platformHelper.isMobile = () => false;
+      platformHelper.isCordova = () => false;
+      panel._currentDict = 'english';
+      const pending = panel.refreshContextEntries($(selection).find('.verse-box'));
+      const englishVisible = panelElement.classList.contains('dictionary-context-visible');
+      panel._currentDict = 'german';
+      await panel.refreshContextEntries($(selection).find('.verse-box'));
+      resolveSearch('');
+      await pending;
+      const germanHidden = context.classList.contains('hidden') &&
+        !panelElement.classList.contains('dictionary-context-visible');
+      panel._currentDict = 'unknown';
+      await panel.refreshContextEntries($(selection).find('.verse-box'));
+      const unknownHidden = context.classList.contains('hidden');
+      panel._currentDict = 'english';
+      const again = panel.refreshContextEntries($(selection).find('.verse-box'));
+      const englishVisibleAgain = panelElement.classList.contains('dictionary-context-visible');
+      resolveSearch('');
+      await again;
+      return { searches, englishVisible, germanHidden, unknownHidden, englishVisibleAgain };
+    } finally {
+      platformHelper.isMobile = originalMobile;
+      platformHelper.isCordova = originalCordova;
+      panel.clearContextEntries();
+    }
+  });
+
+  expect(result).to.deep.equal({
+    searches: 2, englishVisible: true, germanHidden: true, unknownHidden: true, englishVisibleAgain: true
+  });
 });
 
 Then('dictionary context search is disabled on mobile', async function () {
@@ -129,6 +197,7 @@ Then('dictionary context search is disabled on mobile', async function () {
     const DictionaryPanel = require('./app/frontend/components/tool_panel/dictionary_panel.js');
     const panel = Object.create(DictionaryPanel.prototype);
     panel._currentDict = 'test';
+    panel._dictionaryModules = [{ name: 'test', language: 'en' }];
     panel._contextRefreshSequence = 0;
     let searches = 0;
     panel.getContextSearchText = async () => {
@@ -231,6 +300,7 @@ Then('the related entries heading follows the selected verses', async function (
     const panel = Object.create(DictionaryPanel.prototype);
     panel._contextRefreshSequence = 0;
     panel._currentDict = panel.getSelectElement().value || 'test';
+    panel._dictionaryModules = [{ name: panel._currentDict, language: 'en' }];
     const label = document.querySelector('.dictionary-panel-context-header [i18n]');
     const reference = document.getElementById('dictionary-panel-context-reference');
     const container = document.getElementById('dictionary-panel-context');
@@ -300,6 +370,7 @@ Then('the related entries section releases space when no verse is selected', asy
     const panel = Object.create(DictionaryPanel.prototype);
     panel._contextRefreshSequence = 0;
     panel._currentDict = 'test';
+    panel._dictionaryModules = [{ name: 'test', language: 'en' }];
     const originalMobile = platformHelper.isMobile;
     const originalCordova = platformHelper.isCordova;
     const panelElement = panel.getPanel();

@@ -97,7 +97,7 @@ scripture references retain their inline reference-box behavior.
 
 ## Dictionary verse context
 
-On desktop, when the Dictionary panel is open, it shows the selected verse
+On desktop, when an English dictionary is selected, the Dictionary panel shows the selected verse
 references in its related-entries heading and suggests up to 20 entries in the
 current dictionary. Entries that cite the selected verses are
 ranked first, followed by matching entry titles. If neither is available, the
@@ -107,7 +107,8 @@ in the dictionary's language is used. If the primary translation does not
 match, up to two installed matching-language Bibles are consulted for each
 selected verse, preferring the secondary translation when it matches. If no
 matching-language text is available, no search is performed. Language codes
-must match, ignoring case. Related-entry searches are disabled on mobile.
+must match, ignoring case. Related-entry searches are disabled for non-English
+dictionaries and on mobile.
 When no verse is selected, the related-entries section is hidden and the
 dictionary panel reclaims its space.
 

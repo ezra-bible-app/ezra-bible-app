@@ -64,6 +64,7 @@ class DictionaryPanel {
     this._currentKey = null;
     this._filterTimeout = null;
     this._contextRefreshSequence = 0;
+    this._dictionaryModules = [];
     this.updateContextAvailability();
 
     window.addEventListener('resize', () => {
@@ -171,6 +172,7 @@ class DictionaryPanel {
 
   async refreshDictionaries() {
     let modules = await this.getDictModules();
+    this._dictionaryModules = modules;
     let helpContainer = document.getElementById('dictionary-panel-help-no-dicts');
     let navigation = document.getElementById('dictionary-panel-navigation');
     let selectEl = this.getSelectElement();
@@ -768,6 +770,9 @@ class DictionaryPanel {
       console.warn(`No language available for dictionary ${dictionary}`);
       return '';
     }
+    if (language !== 'en') {
+      return '';
+    }
 
     const sameLanguage = module => typeof module.language === 'string' &&
       module.language.trim().toLowerCase() === language;
@@ -871,9 +876,16 @@ class DictionaryPanel {
 
   async refreshContextEntries(selectedElements) {
     const refreshSequence = ++this._contextRefreshSequence;
+    const dictionary = this._dictionaryModules.find(module => module.name === this._currentDict);
+    const language = dictionary && typeof dictionary.language === 'string'
+      ? dictionary.language.trim().toLowerCase() : '';
+
+    if (this._currentDict && !language) {
+      console.warn(`No language available for dictionary ${this._currentDict}`);
+    }
 
     if (platformHelper.isMobile() || platformHelper.isCordova() ||
-        !this._currentDict || selectedElements == null || selectedElements.length == 0) {
+        language !== 'en' || selectedElements == null || selectedElements.length == 0) {
       this.clearContextEntries();
       return;
     }
@@ -889,14 +901,14 @@ class DictionaryPanel {
     let matchingKeys;
     try {
       const references = this.getSelectedVerseReferences(selectedElements);
-      const dictionary = this._currentDict;
+      const dictionaryCode = this._currentDict;
       const tab = app_controller.tab_controller.getTab();
-      const searchText = await this.getContextSearchText(selectedElements, references, dictionary, tab);
+      const searchText = await this.getContextSearchText(selectedElements, references, dictionaryCode, tab);
       if (refreshSequence !== this._contextRefreshSequence) {
         return;
       }
       matchingKeys = searchText
-        ? await ipcNsi.getMatchingDictEntries(dictionary, searchText, 20, references) : [];
+        ? await ipcNsi.getMatchingDictEntries(dictionaryCode, searchText, 20, references) : [];
       if (!Array.isArray(matchingKeys)) {
         throw new Error('Invalid dictionary context search response');
       }
