@@ -169,6 +169,30 @@ test('initializes repositories and reports a failed repository without stopping 
   assert(installed.has('StrongsGreek'));
 });
 
+test('shows repository checking, repository updating, and module installation separately', async () => {
+  let finishCheck;
+  let finishUpdate;
+  let finishDownload;
+  const installed = setup({
+    repositoryConfigExisting: async () => new Promise(resolve => { finishCheck = resolve; }),
+    updateRepositoryConfig: async () => new Promise(resolve => { finishUpdate = resolve; }),
+    installModule: async () => new Promise(resolve => { finishDownload = resolve; })
+  });
+  const promise = installModules([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  await waitFor(() => !!finishCheck);
+  assert.equal(document.querySelector('.quick-install-message').textContent, 'Checking SWORD repository data...');
+  finishCheck(false);
+  await waitFor(() => !!finishUpdate);
+  assert.equal(document.querySelector('.quick-install-message').textContent, 'Updating SWORD repository data...');
+  finishUpdate({ CrossWire: true });
+  await waitFor(() => !!finishDownload);
+  assert.equal(document.querySelector('.quick-install-message').textContent, 'Installing StrongsGreek...');
+  installed.set('StrongsGreek', { ...dictionary, repository: 'CrossWire' });
+  finishDownload(0);
+  const result = await closeWhenFinished(promise);
+  assert.equal(result[0].status, 'installed');
+});
+
 test('cancellation stops the active download and leaves later modules unattempted', async () => {
   setup();
   let finishDownload;
