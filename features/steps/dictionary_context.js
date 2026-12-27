@@ -67,3 +67,55 @@ Then('dictionary context search ranks relevant references and words', async func
   expect(result.stopWords).to.deep.equal([]);
   expect(result.bodyFallback).to.deep.equal(['UNRELATED']);
 });
+
+Then('dictionary context search uses only matching-language Bible text', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const DictionaryPanel = require('./app/frontend/components/tool_panel/dictionary_panel.js');
+    const panel = Object.create(DictionaryPanel.prototype);
+    const selection = document.createElement('div');
+    selection.innerHTML = '<div class="verse-box" verse-bible-book-short="John">' +
+      '<span class="verse-reference-content">3:16</span>' +
+      '<div class="verse-text first-bible-text">German text</div>' +
+      '<div class="verse-text second-bible-text">English displayed</div></div>';
+    const selected = $(selection).find('.verse-box');
+    const references = panel.getSelectedVerseReferences(selected);
+    const bibles = [
+      { name: 'German', language: 'de' },
+      { name: 'Missing', language: 'en' },
+      { name: 'English1', language: 'EN' },
+      { name: 'English2', language: 'en' },
+      { name: 'English3', language: 'en' }
+    ];
+    const calls = [];
+    const nsi = {
+      getAllLocalModules: type => type === 'DICT'
+        ? [{ name: 'EnglishDict', language: 'en' }, { name: 'GermanDict', language: 'de' },
+           { name: 'FrenchDict', language: 'fr' }]
+        : bibles,
+      mapVerseReference: (reference, source, target) => {
+        calls.push(target);
+        return reference;
+      },
+      getReferenceText: module => module === 'Missing'
+        ? { bibleBookShortTitle: 'Rev', chapter: 22, verseNr: 21, content: 'Wrong verse' }
+        : { bibleBookShortTitle: 'John', chapter: 3, verseNr: 16,
+            content: `<span>${module} love</span><span class="sword-note">ignore note</span>` }
+    };
+    const tab = {
+      getBibleTranslationId: () => 'German',
+      getSecondBibleTranslationId: () => 'English3'
+    };
+    const sameLanguage = await panel.getContextSearchText(selected, references, 'GermanDict', tab, nsi);
+    const alternate = await panel.getContextSearchText(selected, references, 'EnglishDict', tab, nsi);
+    const alternateCalls = [...calls];
+    calls.length = 0;
+    const absent = await panel.getContextSearchText(selected, references, 'FrenchDict', tab, nsi);
+    return { sameLanguage, alternate, alternateCalls, absent, absentCalls: calls };
+  });
+
+  expect(result.sameLanguage).to.equal('German text');
+  expect(result.alternate).to.equal('English3 love English1 love');
+  expect(result.alternateCalls).to.deep.equal(['English3', 'Missing', 'English1']);
+  expect(result.absent).to.equal('');
+  expect(result.absentCalls).to.deep.equal([]);
+});

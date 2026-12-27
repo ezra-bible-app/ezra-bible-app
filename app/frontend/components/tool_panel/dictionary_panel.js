@@ -96,6 +96,12 @@ class DictionaryPanel {
       }
     });
 
+    eventController.subscribeMultiple(['on-translation-added', 'on-translation-removed', 'on-all-translations-removed'], () => {
+      if (this.isPanelActive()) {
+        this.refreshContextEntries(app_controller.verse_selection.getSelectedElements());
+      }
+    });
+
     this._referenceBoxHelper = new ReferenceBoxHelper(this.getPanel(), this.getReferenceBox());
 
     document.getElementById('dictionary-panel-info-button').addEventListener('click', () => {
@@ -703,7 +709,7 @@ class DictionaryPanel {
     this._currentKey = null;
   }
 
-  getSelectedVerseText(selectedElements) {
+  getSelectedVerseText(selectedElements, selector='.verse-text') {
     if (selectedElements == null) {
       return '';
     }
@@ -711,7 +717,7 @@ class DictionaryPanel {
     const verseTexts = [];
 
     Array.from(selectedElements).forEach(selectedElement => {
-      const verseTextElements = selectedElement.querySelectorAll('.verse-text');
+      const verseTextElements = selectedElement.querySelectorAll(selector);
 
       verseTextElements.forEach(verseText => {
         const clone = verseText.cloneNode(true);
@@ -726,6 +732,84 @@ class DictionaryPanel {
     });
 
     return verseTexts.filter((text, index) => verseTexts.indexOf(text) == index).join(' ');
+  }
+
+  async getContextSearchText(selectedElements, references, dictionary, tab, nsi=ipcNsi) {
+    const [dictionaries, bibles] = await Promise.all([
+      nsi.getAllLocalModules('DICT'),
+      nsi.getAllLocalModules('BIBLE')
+    ]);
+    if (!Array.isArray(dictionaries) || !Array.isArray(bibles)) {
+      throw new Error('Unable to retrieve local module languages');
+    }
+
+    const dict = dictionaries.find(module => module.name === dictionary);
+    const language = dict && typeof dict.language === 'string' && dict.language.trim().toLowerCase();
+    if (!language) {
+      console.warn(`No language available for dictionary ${dictionary}`);
+      return '';
+    }
+
+    const sameLanguage = module => typeof module.language === 'string' &&
+      module.language.trim().toLowerCase() === language;
+    const source = tab.getBibleTranslationId();
+    const second = tab.getSecondBibleTranslationId();
+    const firstModule = bibles.find(module => module.name === source);
+    const secondModule = bibles.find(module => module.name === second);
+    if (firstModule && sameLanguage(firstModule)) {
+      const selectors = ['.first-bible-text'];
+      if (secondModule && sameLanguage(secondModule)) {
+        selectors.push('.second-bible-text');
+      }
+      return this.getSelectedVerseText(selectedElements, selectors.join(', '));
+    }
+
+    const matchingModules = bibles.filter(sameLanguage);
+    if (secondModule && sameLanguage(secondModule)) {
+      matchingModules.sort((first, secondBible) => Number(secondBible.name === second) - Number(first.name === second));
+    }
+    if (matchingModules.length === 0 || !source || references.length === 0) {
+      return '';
+    }
+
+    const texts = [];
+    for (const reference of references) {
+      let found = 0;
+      for (const module of matchingModules) {
+        const mapped = await nsi.mapVerseReference(reference, source, module.name);
+        const parts = typeof mapped === 'string' && /^([a-z0-9]+)\.(\d+)\.(\d+)$/i.exec(mapped);
+        if (!parts) {
+          continue;
+        }
+
+        if (reference.split('.')[0].toLowerCase() !== parts[1].toLowerCase()) {
+          const reverse = await nsi.mapVerseReference(mapped, module.name, source, true);
+          if (!reverse || reverse.split('.')[0].toLowerCase() !== reference.split('.')[0].toLowerCase()) {
+            continue;
+          }
+        }
+
+        const entry = await nsi.getReferenceText(module.name, `${parts[1]} ${parts[2]}:${parts[3]}`);
+        if (!entry || typeof entry.content !== 'string' || !entry.bibleBookShortTitle ||
+            entry.bibleBookShortTitle.toLowerCase() !== parts[1].toLowerCase() ||
+            Number(entry.chapter) !== Number(parts[2]) || Number(entry.verseNr) !== Number(parts[3])) {
+          continue;
+        }
+
+        const container = document.createElement('div');
+        container.innerHTML = `<div class="verse-text">${entry.content}</div>`;
+        const text = this.getSelectedVerseText([container]);
+        if (text) {
+          texts.push(text);
+          found++;
+        }
+        if (found === 2) {
+          break;
+        }
+      }
+    }
+
+    return [...new Set(texts)].join(' ');
   }
 
   getSelectedVerseReferences(selectedElements) {
@@ -758,13 +842,6 @@ class DictionaryPanel {
       return;
     }
 
-    const searchText = this.getSelectedVerseText(selectedElements);
-
-    if (searchText == '') {
-      this.clearContextEntries();
-      return;
-    }
-
     const context = document.getElementById('dictionary-panel-context');
     const entries = document.getElementById('dictionary-panel-context-entries');
 
@@ -774,7 +851,14 @@ class DictionaryPanel {
     let matchingKeys;
     try {
       const references = this.getSelectedVerseReferences(selectedElements);
-      matchingKeys = await ipcNsi.getMatchingDictEntries(this._currentDict, searchText, 20, references);
+      const dictionary = this._currentDict;
+      const tab = app_controller.tab_controller.getTab();
+      const searchText = await this.getContextSearchText(selectedElements, references, dictionary, tab);
+      if (refreshSequence !== this._contextRefreshSequence) {
+        return;
+      }
+      matchingKeys = searchText
+        ? await ipcNsi.getMatchingDictEntries(dictionary, searchText, 20, references) : [];
       if (!Array.isArray(matchingKeys)) {
         throw new Error('Invalid dictionary context search response');
       }

@@ -43,6 +43,7 @@ Feature: Tool panel registration
 
   Scenario: Dictionary context search uses verse references and whole words
     Then dictionary context search ranks relevant references and words
+    And dictionary context search uses only matching-language Bible text
 
   Scenario: Panel startup without a native backend
     Then panel configuration uses defaults when no settings backend is available

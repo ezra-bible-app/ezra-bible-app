@@ -101,12 +101,18 @@ When the Dictionary panel is open, it suggests up to 20 entries for the selected
 verses in the current dictionary. Entries that cite the selected verses are
 ranked first, followed by matching entry titles. If neither is available, the
 panel falls back to entries containing several words from the verse. These are
-heuristic suggestions rather than a complete semantic search.
+heuristic suggestions rather than a complete semantic search. Only Bible text
+in the dictionary's language is used. If the primary translation does not
+match, up to two installed matching-language Bibles are consulted for each
+selected verse, preferring the secondary translation when it matches. If no
+matching-language text is available, no search is performed. Language codes
+must match, ignoring case.
 
 The backend recognizes OSIS references and SWORD `scripRef` references,
 including verse ranges. Reference matching uses the verse numbering displayed by
-the current translation; it does not convert between versifications. The search
-ignores headings, footnotes, cross-reference markers, and common English words.
+the current translation; dictionary citations are not converted between
+versifications. Alternate Bible text is looked up using mapped verse references.
+The search ignores headings, footnotes, cross-reference markers, and common English words.
 Modules indexed by morphology codes may not have entries relevant to the
 displayed words.
 
