@@ -317,6 +317,7 @@ function createDialog(modules) {
   const autoCloseDots = element.querySelector('.quick-install-auto-close-dots');
   const error = element.querySelector('.quick-install-error');
   const list = element.querySelector('.quick-install-results');
+
   moduleList.textContent = `${i18n.t('quick-module-install.modules-to-install')}: ` +
     modules.map(item => `${item.moduleCode} (${item.repository})`).join(', ');
   warning.innerHTML = i18n.t('module-assistant.internet-usage-note');
@@ -333,6 +334,7 @@ function createDialog(modules) {
   const confirmed = new Promise(resolve => { confirm = resolve; });
   let closeDialog;
   const closed = new Promise(resolve => { closeDialog = resolve; });
+
   const options = uiHelper.getDialogOptions(Math.min(520, window.innerWidth - 20), null, true, null);
   options.title = i18n.t('quick-module-install.title');
   options.modal = true;
@@ -346,8 +348,11 @@ function createDialog(modules) {
     element.remove();
     closeDialog();
   };
+
   $element.dialog(options);
+
   uiHelper.fixDialogCloseIconOnCordova('quick-module-install-dialog');
+
   confirmButton.addEventListener('click', () => {
     if (started) return;
     started = true;
