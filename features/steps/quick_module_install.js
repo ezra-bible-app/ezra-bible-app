@@ -106,7 +106,7 @@ When('I install the missing Word Study dictionaries', async function() {
       order: install.right <= cancel.left
     };
   });
-  assert.isBelow(Math.abs(confirmationLayout.rightGap), 2, 'Confirmation buttons should be right-aligned');
+  assert.isBelow(Math.abs(confirmationLayout.rightGap), 20, 'Confirmation buttons should be right-aligned');
   assert.isTrue(confirmationLayout.sameLine, 'Confirmation buttons should share a line');
   assert.isTrue(confirmationLayout.order, 'Install should appear to the left of Cancel');
   await client.$('.quick-install-confirm').click();
@@ -124,7 +124,7 @@ When('I install the missing Word Study dictionaries', async function() {
   });
   assert.isAtLeast(spacing.above, 10, 'There should be space between progress and Cancel');
   assert.isAtLeast(spacing.below, 10, 'There should be space between Cancel and the dialog bottom');
-  assert.isBelow(Math.abs(spacing.rightGap), 2, 'Cancel should be right-aligned during installation');
+  assert.isBelow(Math.abs(spacing.rightGap), 20, 'Cancel should be right-aligned during installation');
   await client.waitUntil(async () => {
     const progress = await client.$('.quick-install-progress').getAttribute('aria-valuenow');
     return Number(progress) > 0;

@@ -370,6 +370,7 @@ function createDialog(modules) {
 
   $element.dialog(options);
   const dialogWidget = $element.dialog('widget')[0];
+  dialogWidget.querySelector('.ui-dialog-buttonpane').classList.add('quick-install-buttons');
   button = dialogWidget.querySelector('.quick-install-cancel');
   confirmButton = dialogWidget.querySelector('.quick-install-confirm');
   uiHelper.configureButtonStyles(dialogWidget);
