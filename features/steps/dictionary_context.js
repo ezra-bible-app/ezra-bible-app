@@ -224,3 +224,72 @@ Then('dictionary context search is disabled on mobile', async function () {
   expect(result.layouts[3].keysHeight).to.be.closeTo(600 - 6.7 * 16, 0.1);
   expect(result.layouts[3].contentHeight).to.be.closeTo(600 * 0.8 - 2.4 * 16, 0.1);
 });
+
+Then('the related entries heading follows the selected verses', async function () {
+  const result = await appHelper.getWebClient().execute(async () => {
+    const DictionaryPanel = require('./app/frontend/components/tool_panel/dictionary_panel.js');
+    const panel = Object.create(DictionaryPanel.prototype);
+    panel._contextRefreshSequence = 0;
+    panel._currentDict = panel.getSelectElement().value || 'test';
+    const label = document.querySelector('.dictionary-panel-context-header [i18n]');
+    const reference = document.getElementById('dictionary-panel-context-reference');
+    const container = document.getElementById('dictionary-panel-context');
+    const originalMobile = platformHelper.isMobile;
+    const originalCordova = platformHelper.isCordova;
+    const selection = document.createElement('div');
+    selection.innerHTML = '<div class="verse-box" verse-bible-book-short="John">' +
+      '<span class="verse-reference-content">3:16</span></div>' +
+      '<div class="verse-box" verse-bible-book-short="Ps">' +
+      '<span class="verse-reference-content">23:1</span></div>' +
+      '<div class="verse-box" verse-bible-book-short="John">' +
+      '<span class="verse-reference-content">3:16</span></div>';
+    let finishFirst;
+    let finishSecond;
+    let count = 0;
+    panel.getContextSearchText = () => new Promise(resolve => {
+      if (count++ === 0) {
+        finishFirst = resolve;
+      } else {
+        finishSecond = resolve;
+      }
+    });
+
+    try {
+      platformHelper.isMobile = () => false;
+      platformHelper.isCordova = () => false;
+      const first = panel.refreshContextEntries($(selection).find('.verse-box').slice(0, 1));
+      const single = reference.textContent;
+      const second = panel.refreshContextEntries($(selection).find('.verse-box'));
+      const multiple = reference.textContent;
+      const tooltip = reference.title;
+      $(label).localize();
+      const heading = label.parentElement.textContent;
+      finishFirst('');
+      await first;
+      const afterStale = reference.textContent;
+      finishSecond('');
+      await second;
+      const afterCompletion = reference.textContent;
+      const localizedLabel = label.getAttribute('i18n');
+      await panel.refreshContextEntries([]);
+      return {
+        single, multiple, tooltip, heading, afterStale, afterCompletion, localizedLabel,
+        cleared: reference.textContent, hidden: container.classList.contains('hidden')
+      };
+    } finally {
+      platformHelper.isMobile = originalMobile;
+      platformHelper.isCordova = originalCordova;
+      panel.clearContextEntries();
+    }
+  });
+
+  expect(result.single).to.equal(' (John 3:16)');
+  expect(result.multiple).to.equal(' (John 3:16, Ps 23:1)');
+  expect(result.heading).to.equal('Related entries (John 3:16, Ps 23:1)');
+  expect(result.tooltip).to.equal('John 3:16, Ps 23:1');
+  expect(result.afterStale).to.equal(result.multiple);
+  expect(result.afterCompletion).to.equal(result.multiple);
+  expect(result.localizedLabel).to.equal('dictionary-panel.context-header');
+  expect(result.cleared).to.equal('');
+  expect(result.hidden).to.equal(true);
+});

@@ -45,6 +45,7 @@ Feature: Tool panel registration
     Then dictionary context search ranks relevant references and words
     And dictionary context search uses only matching-language Bible text
     And dictionary context search is disabled on mobile
+    And the related entries heading follows the selected verses
 
   Scenario: Panel startup without a native backend
     Then panel configuration uses defaults when no settings backend is available

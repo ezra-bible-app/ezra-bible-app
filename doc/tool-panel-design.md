@@ -97,8 +97,9 @@ scripture references retain their inline reference-box behavior.
 
 ## Dictionary verse context
 
-On desktop, when the Dictionary panel is open, it suggests up to 20 entries for the selected
-verses in the current dictionary. Entries that cite the selected verses are
+On desktop, when the Dictionary panel is open, it shows the selected verse
+references in its related-entries heading and suggests up to 20 entries in the
+current dictionary. Entries that cite the selected verses are
 ranked first, followed by matching entry titles. If neither is available, the
 panel falls back to entries containing several words from the verse. These are
 heuristic suggestions rather than a complete semantic search. Only Bible text

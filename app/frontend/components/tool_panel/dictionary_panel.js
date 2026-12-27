@@ -41,7 +41,7 @@ const template = html`
       <text-field id="dictionary-panel-filter" i18n="[placeholder]dictionary-panel.filter-placeholder" style="--input-height: 1.5em;" />
     </div>
     <div id="dictionary-panel-context" class="dictionary-panel-context hidden">
-      <div class="dictionary-panel-context-header" i18n="dictionary-panel.context-header"></div>
+      <div class="dictionary-panel-context-header"><span i18n="dictionary-panel.context-header"></span><span id="dictionary-panel-context-reference"></span></div>
       <div id="dictionary-panel-context-entries" class="dictionary-panel-context-entries scrollable"></div>
     </div>
   </div>
@@ -844,9 +844,24 @@ class DictionaryPanel {
   clearContextEntries() {
     const context = document.getElementById('dictionary-panel-context');
     const entries = document.getElementById('dictionary-panel-context-entries');
+    const reference = document.getElementById('dictionary-panel-context-reference');
 
     entries.innerHTML = '';
+    reference.textContent = '';
+    reference.removeAttribute('title');
     context.classList.add('hidden');
+  }
+
+  updateContextReference(selectedElements) {
+    const labels = Array.from(selectedElements).map(element => {
+      const book = element.getAttribute('verse-bible-book-short');
+      const reference = element.querySelector('.verse-reference-content');
+      return book && reference ? `${book} ${reference.textContent.trim()}` : '';
+    }).filter(label => label !== '');
+    const reference = document.getElementById('dictionary-panel-context-reference');
+    const text = [...new Set(labels)].join(', ');
+    reference.textContent = text ? ` (${text})` : '';
+    reference.title = text;
   }
 
   async refreshContextEntries(selectedElements) {
@@ -861,6 +876,7 @@ class DictionaryPanel {
     const context = document.getElementById('dictionary-panel-context');
     const entries = document.getElementById('dictionary-panel-context-entries');
 
+    this.updateContextReference(selectedElements);
     entries.innerHTML = `<div class='dictionary-panel-context-loading'><div class='loader'><div class='bounce1'></div><div class='bounce2'></div><div class='bounce3'></div></div></div>`;
     context.classList.remove('hidden');
 
