@@ -101,6 +101,12 @@ function dateValue(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/**
+ * The DevotionalPanel component displays daily devotional entries with module and date navigation.
+ * It supports devotional reference links and copying the current reading to the clipboard.
+ *
+ * @category Component
+ */
 class DevotionalPanel {
   constructor() {
     this.panel = document.getElementById('devotional-panel');
