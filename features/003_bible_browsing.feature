@@ -27,6 +27,9 @@ Feature: Bible browsing
     When I select the book Ephesians
     Then the tab title is "Ephesians [KJV]"
     And the book of Ephesians is opened in the current tab
+
+  Scenario: Resolve several explicit references in one scripture reference
+    Then a multi-passage scripref resolves every passage in the current translation
   
   @reset-book-loading-mode-after-scenario
   Scenario: Chapter-based browing

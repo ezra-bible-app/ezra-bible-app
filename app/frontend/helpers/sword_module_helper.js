@@ -699,6 +699,49 @@ module.exports.getReferencesFromScripRef = async function(referenceString, book,
   const bibleTranslationId = app_controller.tab_controller.getTab().getBibleTranslationId();
   const xrefs = [];
 
+  const passagePattern = /^\d+(?::[\d,-]+)?$/;
+  const bookPattern = /^(?:[1-3])?[A-Za-z][A-Za-z.]*$/;
+  const tokens = referenceString.trim().split(/\s+/);
+  const explicitReferences = [];
+  let currentBook = null;
+  let tokenIndex = 0;
+  let canParseExplicitReferences = tokens.length > 1;
+
+  while (canParseExplicitReferences && tokenIndex < tokens.length) {
+    const token = tokens[tokenIndex];
+
+    if (passagePattern.test(token)) {
+      if (currentBook == null) {
+        canParseExplicitReferences = false;
+        break;
+      }
+
+      explicitReferences.push(`${currentBook} ${token}`);
+      tokenIndex++;
+      continue;
+    }
+
+    const passage = tokens[tokenIndex + 1];
+    if (!bookPattern.test(token) || passage == null || !passagePattern.test(passage)) {
+      canParseExplicitReferences = false;
+      break;
+    }
+
+    currentBook = token;
+    explicitReferences.push(`${currentBook} ${passage}`);
+    tokenIndex += 2;
+  }
+
+  if (canParseExplicitReferences && explicitReferences.length > 1) {
+    for (const reference of explicitReferences) {
+      const currentReference = transformReferenceToOsis(reference);
+      const splitOsisRefs = await this.getReferencesFromOsisRef(bibleTranslationId, currentReference);
+      xrefs.push(...splitOsisRefs);
+    }
+
+    return xrefs;
+  }
+
   // We fix weird references that look like this: 1Thes 2:9,10,
   referenceString = referenceString.replace(', ', ';');
 
