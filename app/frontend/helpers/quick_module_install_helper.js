@@ -1,0 +1,325 @@
+/* This file is part of Ezra Bible App.
+
+   Copyright (C) 2026 Ezra Bible App Development Team <contact@ezrabibleapp.net>
+
+   Ezra Bible App is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 2 of the License, or
+   (at your option) any later version.
+
+   Ezra Bible App is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with Ezra Bible App. See the file LICENSE.
+   If not, see <http://www.gnu.org/licenses/>. */
+
+const eventController = require('../controllers/event_controller.js');
+const assistantController = require('../components/module_assistant/assistant_controller.js');
+const moduleCatalog = require('../components/module_assistant/module_catalog.js');
+const moduleUpdateController = require('../controllers/module_update_controller.js');
+const swordModuleHelper = require('./sword_module_helper.js');
+
+let active = false;
+
+/**
+ * Installs preselected, unlocked SWORD modules and displays a modal progress dialog.
+ * Modules count equally toward total progress, including skipped and failed items.
+ * Existing modules from a different or unknown source are never overwritten: SWORD
+ * does not provide a safe rollback for replacement. Cancellation stops new downloads
+ * and requests cancellation of the current download.
+ *
+ * @param {Array<{repository: string, moduleCode: string}>} modules Repository/module pairs.
+ * @returns {Promise<Array<{repository: string, moduleCode: string, status: string, reason: string}>>}
+ * Resolves after the result dialog is closed. Status is installed, skipped, failed or
+ * cancelled. Invalid input or a concurrent operation rejects with an Error.
+ */
+async function installModules(modules) {
+  if (!Array.isArray(modules)) throw new TypeError('Expected an array of repository/module pairs');
+  const names = new Set();
+  for (const item of modules) {
+    if (!item || typeof item.repository !== 'string' || !item.repository.trim() ||
+        typeof item.moduleCode !== 'string' || !item.moduleCode.trim()) {
+      throw new TypeError('Each module needs a repository and moduleCode');
+    }
+    if (names.has(item.moduleCode)) throw new Error(`Duplicate module: ${item.moduleCode}`);
+    names.add(item.moduleCode);
+  }
+  if (active || !assistantController.isInstallCompleted() ||
+      assistantController.isRepositoryUpdateInProgress() ||
+      moduleUpdateController.isUpdateInProgress() || ipcNsi.isModuleOperationInProgress()) {
+    throw new Error(i18n.t('quick-module-install.busy'));
+  }
+
+  active = true;
+  assistantController.setInstallInProgress();
+  let dialog;
+  try {
+    dialog = createDialog();
+    const results = [];
+    let processed = 0;
+    let cancelled = false;
+    let downloading = false;
+
+    dialog.onCancel(async () => {
+      cancelled = true;
+      dialog.cancelling();
+      if (downloading) {
+        try {
+          await ipcNsi.cancelInstallation();
+        } catch (error) {
+          console.error('Unable to cancel module installation:', error);
+          dialog.showError(i18n.t('quick-module-install.cancel-failed'));
+        }
+      }
+    });
+
+    const record = (item, status, reason='') => {
+      results.push({ repository: item.repository, moduleCode: item.moduleCode, status, reason });
+      dialog.addResult(item, status, reason);
+      if (status !== 'cancelled') processed++;
+      dialog.setProgress(processed, modules.length, 0);
+    };
+
+    let repositories = [];
+    let failedRepositories = new Set();
+    let preparationError = '';
+    let prepared = false;
+    const prepareRepositories = async () => {
+      if (prepared) return;
+      prepared = true;
+      try {
+        dialog.setMessage(i18n.t('quick-module-install.preparing'));
+        dialog.setPreparing();
+        const configExists = await ipcNsi.repositoryConfigExisting();
+        const lastUpdate = await ipcSettings.get('lastSwordRepoUpdate', null);
+        repositories = configExists ? await ipcNsi.getRepoNames() : [];
+        if (!Array.isArray(repositories)) throw new Error('Unable to read SWORD repositories');
+
+        if (!cancelled && (!configExists || !lastUpdate ||
+            modules.some(item => !repositories.includes(item.repository)))) {
+          const update = await ipcNsi.updateRepositoryConfig();
+          if (update == null) {
+            preparationError = i18n.t('quick-module-install.response-lost');
+            throw new Error('Repository update response was lost');
+          }
+          if (typeof update !== 'object') throw new Error('Repository update failed');
+          const entries = Object.entries(update).filter(([name]) => name !== 'result');
+          if (!entries.some(([, success]) => success === true)) throw new Error('Repository update failed');
+          failedRepositories = new Set(entries.filter(([, success]) => success !== true).map(([name]) => name));
+          moduleCatalog.clear();
+          await ipcSettings.set('lastSwordRepoUpdate', new Date());
+          repositories = await ipcNsi.getRepoNames();
+          if (!Array.isArray(repositories)) throw new Error('Unable to read SWORD repositories');
+        }
+      } catch (error) {
+        console.error('Unable to prepare SWORD repositories:', error);
+        if (!preparationError) preparationError = i18n.t('quick-module-install.repository-error');
+      }
+      dialog.setProgress(processed, modules.length, 0);
+    };
+
+    for (const item of modules) {
+      if (cancelled) {
+        record(item, 'cancelled');
+        continue;
+      }
+      try {
+        dialog.setMessage(i18n.t('quick-module-install.installing', { module: item.moduleCode }));
+        const local = await ipcNsi.getLocalModuleChecked(item.moduleCode);
+        if (cancelled) {
+          record(item, 'cancelled');
+          continue;
+        }
+        if (local) {
+          if (local.repository === item.repository) {
+            record(item, 'skipped', i18n.t('quick-module-install.already-installed'));
+          } else {
+            const confirmed = window.confirm(i18n.t('quick-module-install.replace-confirm', {
+              module: item.moduleCode,
+              repository: local.repository || i18n.t('quick-module-install.unknown-source')
+            }));
+            const reason = confirmed ? 'replacement-unsupported' : 'replacement-declined';
+            record(item, confirmed ? 'failed' : 'skipped', i18n.t(`quick-module-install.${reason}`));
+          }
+          continue;
+        }
+        await prepareRepositories();
+        if (cancelled) {
+          record(item, 'cancelled');
+          continue;
+        }
+        if (preparationError) {
+          record(item, 'failed', preparationError);
+          continue;
+        }
+        if (!repositories.includes(item.repository) || failedRepositories.has(item.repository)) {
+          record(item, 'failed', i18n.t('quick-module-install.repository-unavailable'));
+          continue;
+        }
+        await ipcNsi.ensureCustomRepositoryModuleMetadataIsCurrent(item.repository);
+        const remote = await ipcNsi.getRepoModule(item.repository, item.moduleCode);
+        if (cancelled) {
+          record(item, 'cancelled');
+          continue;
+        }
+        if (!remote) {
+          record(item, 'failed', i18n.t('quick-module-install.module-unavailable'));
+          continue;
+        }
+        if (remote.locked) {
+          record(item, 'failed', i18n.t('quick-module-install.locked'));
+          continue;
+        }
+        if (!getModuleAddedEvent(remote)) {
+          record(item, 'failed', i18n.t('quick-module-install.unsupported-type'));
+          continue;
+        }
+
+        downloading = true;
+        let result;
+        try {
+          result = await ipcNsi.installModule(item.repository, item.moduleCode, progress => {
+            if (progress && Number.isFinite(progress.totalPercent)) {
+              dialog.setProgress(processed, modules.length, progress.totalPercent);
+            }
+          });
+        } finally {
+          downloading = false;
+        }
+        if (result == null) {
+          const wasCancelled = cancelled;
+          cancelled = true;
+          try {
+            await ipcNsi.cancelInstallation();
+          } catch (error) {
+            console.error('Unable to cancel installation after losing its response:', error);
+          }
+          record(item, wasCancelled ? 'cancelled' : 'failed', i18n.t('quick-module-install.response-lost'));
+          continue;
+        }
+        if (result !== 0) {
+          record(item, cancelled ? 'cancelled' : 'failed', i18n.t('quick-module-install.download-failed'));
+          continue;
+        }
+
+        const installed = await ipcNsi.getLocalModuleChecked(item.moduleCode);
+        if (!installed) throw new Error('Module was not found after installation');
+        const event = getModuleAddedEvent(installed);
+        if (!event) throw new Error('Installed module has an unsupported type');
+        swordModuleHelper.resetModuleCache();
+        await eventController.publishAsync(event, item.moduleCode);
+        record(item, 'installed');
+      } catch (error) {
+        console.error(`Unable to install ${item.moduleCode} from ${item.repository}:`, error);
+        record(item, cancelled ? 'cancelled' : 'failed', i18n.t('quick-module-install.download-failed'));
+      }
+    }
+
+    dialog.finish(cancelled);
+    return await dialog.closed.then(() => results);
+  } catch (error) {
+    if (dialog) dialog.abort();
+    throw error;
+  } finally {
+    active = false;
+    assistantController.setInstallDone();
+  }
+}
+
+function getModuleAddedEvent(module) {
+  if (swordModuleHelper.isDevotional(module)) return 'on-devotional-added';
+  if (swordModuleHelper.isBibleModule(module)) return 'on-translation-added';
+  if (swordModuleHelper.isDictionaryModule(module)) return 'on-dictionary-added';
+  if (swordModuleHelper.isCommentaryModule(module)) return 'on-commentary-added';
+  return null;
+}
+
+function createDialog() {
+  const element = document.createElement('div');
+  element.innerHTML = '<style>' +
+    '.quick-module-install-dialog .quick-install-results { max-height: 30vh; overflow-y: auto; }' +
+    '.quick-module-install-dialog .error, .quick-module-install-dialog .quick-install-error { color: var(--text-color-red); }' +
+    '.darkmode--activated .quick-module-install-dialog .error, ' +
+    '.darkmode--activated .quick-module-install-dialog .quick-install-error { color: var(--text-color-red-darkmode); }' +
+    '</style>' +
+    '<p class="quick-install-message" aria-live="polite"></p>' +
+    '<div class="quick-install-progress progress-bar"><div class="progress-label"></div></div>' +
+    '<ul class="quick-install-results" aria-live="polite"></ul>' +
+    '<p class="quick-install-error" role="alert"></p>' +
+    '<button type="button" class="quick-install-cancel fg-button ui-corner-all ui-state-default"></button>';
+  document.body.appendChild(element);
+  const $element = $(element);
+  const $progress = $element.find('.quick-install-progress');
+  const button = element.querySelector('.quick-install-cancel');
+  const message = element.querySelector('.quick-install-message');
+  const error = element.querySelector('.quick-install-error');
+  const list = element.querySelector('.quick-install-results');
+  button.textContent = i18n.t('general.cancel');
+  uiHelper.configureButtonStyles(element);
+  $progress.progressbar({ value: 0 });
+
+  let running = true;
+  let closeDialog;
+  const closed = new Promise(resolve => { closeDialog = resolve; });
+  const options = uiHelper.getDialogOptions(Math.min(520, window.innerWidth - 20), null, true, null);
+  options.title = i18n.t('quick-module-install.title');
+  options.modal = true;
+  options.dialogClass = 'ezra-dialog quick-module-install-dialog';
+  options.beforeClose = () => !running;
+  options.close = () => {
+    $element.dialog('destroy');
+    element.remove();
+    closeDialog();
+  };
+  $element.dialog(options);
+  uiHelper.fixDialogCloseIconOnCordova('quick-module-install-dialog');
+  $element.dialog('widget').find('.ui-dialog-titlebar-close').hide();
+
+  return {
+    closed,
+    onCancel: callback => button.addEventListener('click', callback),
+    cancelling: () => {
+      button.disabled = true;
+      message.textContent = i18n.t('quick-module-install.cancelling');
+    },
+    showError: text => { error.textContent = text; },
+    setMessage: text => { message.textContent = text; },
+    setPreparing: () => {
+      $progress.progressbar('value', false);
+      $progress.find('.progress-label').text('');
+    },
+    setProgress: (completed, total, current) => {
+      const percent = total ? Math.floor((completed + Math.max(0, Math.min(100, current)) / 100) * 100 / total) : 100;
+      $progress.progressbar('value', percent);
+      $progress.find('.progress-label').text(`${percent}%`);
+    },
+    addResult: (item, status, reason) => {
+      const row = document.createElement('li');
+      row.textContent = `${item.moduleCode} (${item.repository}): ${i18n.t(`quick-module-install.${status}`)}${reason ? ` - ${reason}` : ''}`;
+      if (status === 'failed') row.classList.add('error');
+      list.appendChild(row);
+    },
+    finish: cancelled => {
+      running = false;
+      if (!list.children.length) {
+        $progress.progressbar('value', 100);
+        $progress.find('.progress-label').text('100%');
+      }
+      message.textContent = i18n.t(cancelled ? 'quick-module-install.cancelled-summary' : 'quick-module-install.finished');
+      button.disabled = false;
+      button.textContent = i18n.t('quick-module-install.close');
+      button.replaceWith(button.cloneNode(true));
+      element.querySelector('.quick-install-cancel').addEventListener('click', () => $element.dialog('close'));
+      $element.dialog('widget').find('.ui-dialog-titlebar-close').show();
+    },
+    abort: () => {
+      running = false;
+      $element.dialog('close');
+    }
+  };
+}
+
+module.exports = { installModules };

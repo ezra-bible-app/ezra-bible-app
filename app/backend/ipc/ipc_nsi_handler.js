@@ -46,6 +46,7 @@ class IpcNsiHandler {
     this._platformHelper = new PlatformHelper();
     this._nsi = null;
     this._customSwordDir = customSwordDir;
+    this._moduleOperationInProgress = false;
 
     this.initNSI(this._customSwordDir);
     this._cloudModuleHelper = new CloudModuleHelper(this._platformHelper, this._nsi);
@@ -210,12 +211,18 @@ class IpcNsiHandler {
     });
 
     this._ipcMain.addWithProgressCallback('nsi_updateRepositoryConfig', async (progressCB) => {
-      var repoUpdateStatus = await this._nsi.updateRepositoryConfig(progressCB);
-      
-      // Update the modules cache of the custom module repository in the cloud storage
-      await this._cloudModuleHelper.updateCloudModulesCache();
-      
-      return repoUpdateStatus;
+      if (this._moduleOperationInProgress) throw new Error('A module operation is already in progress');
+      this._moduleOperationInProgress = true;
+      try {
+        var repoUpdateStatus = await this._nsi.updateRepositoryConfig(progressCB);
+
+        // Update the modules cache of the custom module repository in the cloud storage
+        await this._cloudModuleHelper.updateCloudModulesCache();
+
+        return repoUpdateStatus;
+      } finally {
+        this._moduleOperationInProgress = false;
+      }
     }, 'nsi_updateRepoConfigProgress');
     
     this._ipcMain.add('nsi_getRepoNames', async () => {
@@ -356,6 +363,11 @@ class IpcNsiHandler {
     });
 
     this._ipcMain.addWithProgressCallback('nsi_installModule', async (progressCB, repositoryName, moduleCode) => { 
+      if (this._moduleOperationInProgress) {
+        console.error('Cannot install a module while another module operation is in progress.');
+        return -1;
+      }
+      this._moduleOperationInProgress = true;
       try {
         if (this._cloudModuleHelper.isCloudRepository(repositoryName)) {
           let result = await this._cloudModuleHelper.installCloudModule(moduleCode, progressCB);
@@ -365,7 +377,10 @@ class IpcNsiHandler {
         await this._nsi.installModule(repositoryName, moduleCode, progressCB); 
         return 0;
       } catch (e) {
+        console.error(`Unable to install ${moduleCode} from ${repositoryName}:`, e);
         return -1;
+      } finally {
+        this._moduleOperationInProgress = false;
       }
     }, 'nsi_updateInstallProgress');
     
@@ -551,6 +566,10 @@ class IpcNsiHandler {
       } else {
         return this._nsi.getLocalModule(moduleCode);
       }
+    });
+
+    this._ipcMain.add('nsi_getLocalModuleChecked', (moduleCode) => {
+      return { module: this._nsi.getLocalModule(moduleCode) || null };
     });
 
     this._ipcMain.add('nsi_isModuleInUserDir', (moduleCode) => {

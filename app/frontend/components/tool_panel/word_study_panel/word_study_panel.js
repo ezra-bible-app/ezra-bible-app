@@ -16,6 +16,7 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/* global iziToast */
 const eventController = require('../../../controllers/event_controller.js');
 const { html, getPlatform } = require('../../../helpers/ezra_helper.js');
 const WordStudyEventHandler = require('./word_study_event_handler.js');
@@ -25,6 +26,7 @@ const OpenScripturesHebrewMorphologyParser = require('./oshm_morphology_parser.j
 const StrongsOccurrencesHelper = require('./strongs_occurrences_helper.js');
 const VinesHelper = require('./vines_helper.js');
 const { renderVerseContext, updateVerseContextReference } = require('../verse_context.js');
+const quickModuleInstallHelper = require('../../../helpers/quick_module_install_helper.js');
 
 let jsStrongs = null;
 
@@ -69,6 +71,7 @@ class WordStudyPanel {
     this.currentAdditionalStrongsEntries = [];
     this.currentLemma = null;
     this.currentMorphMap = {};
+    this._strongsInstallInProgress = false;
     this._robinsonMorphologyParser = new RobinsonGreekMorphologyParser();
     this._packardMorphologyParser = new PackardGreekMorphologyParser();
     this._oshmMorphologyParser = new OpenScripturesHebrewMorphologyParser();
@@ -79,6 +82,10 @@ class WordStudyPanel {
       event.preventDefault();
       event.stopPropagation();
       this.handleCopyButtonClick();
+    });
+
+    this.wordStudyPanelHelp.on('click', '.install-strongs-button', async () => {
+      await this.installMissingStrongsModules();
     });
 
     this.wordStudyPanel.on('click', 'a[data-word-study-action]', (event) => {
@@ -162,7 +169,46 @@ class WordStudyPanel {
     `;
 
     this.wordStudyPanelHelp[0].innerHTML = helpInstruction.innerHTML;
+    if (this.wordStudyEventHandler.strongsAvailabilityChecked && !strongsAvailable) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'install-strongs-button fg-button ui-corner-all ui-state-default';
+      button.textContent = i18n.t('quick-module-install.install-strongs');
+      button.disabled = this._strongsInstallInProgress;
+      this.wordStudyPanelHelp[0].querySelector('li').appendChild(document.createElement('br'));
+      this.wordStudyPanelHelp[0].querySelector('li').appendChild(button);
+      uiHelper.configureButtonStyles(this.wordStudyPanelHelp[0]);
+    }
     this.wordStudyPanelHelp[0].style.display = 'block';
+  }
+
+  async installMissingStrongsModules() {
+    if (this._strongsInstallInProgress) return;
+    this._strongsInstallInProgress = true;
+    this.wordStudyPanelHelp.find('.install-strongs-button').prop('disabled', true);
+    try {
+      const [greek, hebrew] = await Promise.all([
+        ipcNsi.greekStrongsAvailable(), ipcNsi.hebrewStrongsAvailable()
+      ]);
+      if (typeof greek !== 'boolean' || typeof hebrew !== 'boolean') {
+        throw new Error('Unable to check Strong\'s dictionary availability');
+      }
+      const modules = [];
+      if (!greek) modules.push({ repository: 'CrossWire', moduleCode: 'StrongsGreek' });
+      if (!hebrew) modules.push({ repository: 'CrossWire', moduleCode: 'StrongsHebrew' });
+      if (modules.length) await quickModuleInstallHelper.installModules(modules);
+      await this.wordStudyEventHandler.runAvailabilityCheck();
+    } catch (error) {
+      console.error('Unable to start Strong\'s installation:', error);
+      iziToast.error({
+        message: error.message === i18n.t('quick-module-install.busy')
+          ? i18n.t('quick-module-install.busy') : i18n.t('quick-module-install.start-failed'),
+        position: platformHelper.getIziPosition()
+      });
+    } finally {
+      this._strongsInstallInProgress = false;
+      this.wordStudyPanelHelp.find('.install-strongs-button').prop('disabled', false);
+    }
   }
 
   async update(strongsEntry, additionalStrongsEntries=[], firstUpdate=false, morphMap={}, wordElement=null) {

@@ -27,6 +27,7 @@ class IpcNsi {
     this._isCordova = platformHelper.isCordova();
     this._hasNativeBackend = platformHelper.isSupportedPlatform();
     this._warnedNoModuleBackend = false;
+    this._moduleOperationInProgress = false;
     this._bookChapterCountCache = new HierarchicalObjectCache();
     this._chapterVerseCountCache = new HierarchicalObjectCache();
     this._bookVerseCountCache = new HierarchicalObjectCache();
@@ -42,11 +43,22 @@ class IpcNsi {
   }
 
   async updateRepositoryConfig(progressCallback=undefined) {
-    var repoUpdateStatus = await this._ipcRenderer.callWithProgressCallback('nsi_updateRepositoryConfig',
-                                                                            'nsi_updateRepoConfigProgress',
-                                                                            progressCallback,
-                                                                            120000);
-    return repoUpdateStatus;
+    if (this._moduleOperationInProgress) throw new Error('A module operation is already in progress');
+    this._moduleOperationInProgress = true;
+    let responseReceived = true;
+    try {
+      const result = await this._ipcRenderer.callWithProgressCallback(
+        'nsi_updateRepositoryConfig', 'nsi_updateRepoConfigProgress', progressCallback, 120000);
+      responseReceived = result != null;
+      return result;
+    } finally {
+      if (responseReceived) this._moduleOperationInProgress = false;
+      else console.error('Repository update response was lost; restart before starting another module operation.');
+    }
+  }
+
+  isModuleOperationInProgress() {
+    return this._moduleOperationInProgress;
   }
 
   async getRepoNames() {
@@ -161,13 +173,18 @@ class IpcNsi {
   }
 
   async installModule(repositoryName, moduleCode, progressCallback=undefined) {
-    var returnValue = this._ipcRenderer.callWithProgressCallback('nsi_installModule',
-                                                                 'nsi_updateInstallProgress',
-                                                                 progressCallback,
-                                                                 300000,
-                                                                 repositoryName,
-                                                                 moduleCode);
-    return returnValue;
+    if (this._moduleOperationInProgress) throw new Error('A module operation is already in progress');
+    this._moduleOperationInProgress = true;
+    let responseReceived = true;
+    try {
+      const result = await this._ipcRenderer.callWithProgressCallback(
+        'nsi_installModule', 'nsi_updateInstallProgress', progressCallback, 300000, repositoryName, moduleCode);
+      responseReceived = result != null;
+      return result;
+    } finally {
+      if (responseReceived) this._moduleOperationInProgress = false;
+      else console.error('Installation response was lost; restart before starting another module operation.');
+    }
   }
 
   installModuleSync(repositoryName, moduleCode) {
@@ -358,6 +375,14 @@ class IpcNsi {
   async getLocalModule(moduleCode) {
     var module = this._ipcRenderer.call('nsi_getLocalModule', moduleCode);
     return module;
+  }
+
+  async getLocalModuleChecked(moduleCode) {
+    const result = await this._ipcRenderer.call('nsi_getLocalModuleChecked', moduleCode);
+    if (!result || !Object.prototype.hasOwnProperty.call(result, 'module')) {
+      throw new Error(`Unable to check local module ${moduleCode}`);
+    }
+    return result.module;
   }
 
   async isModuleInUserDir(moduleCode) {
