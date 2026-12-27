@@ -97,7 +97,7 @@ scripture references retain their inline reference-box behavior.
 
 ## Dictionary verse context
 
-When the Dictionary panel is open, it suggests up to 20 entries for the selected
+On desktop, when the Dictionary panel is open, it suggests up to 20 entries for the selected
 verses in the current dictionary. Entries that cite the selected verses are
 ranked first, followed by matching entry titles. If neither is available, the
 panel falls back to entries containing several words from the verse. These are
@@ -106,7 +106,7 @@ in the dictionary's language is used. If the primary translation does not
 match, up to two installed matching-language Bibles are consulted for each
 selected verse, preferring the secondary translation when it matches. If no
 matching-language text is available, no search is performed. Language codes
-must match, ignoring case.
+must match, ignoring case. Related-entry searches are disabled on mobile.
 
 The backend recognizes OSIS references and SWORD `scripRef` references,
 including verse ranges. Reference matching uses the verse numbering displayed by

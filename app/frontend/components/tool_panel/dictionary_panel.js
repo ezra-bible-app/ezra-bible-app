@@ -64,6 +64,13 @@ class DictionaryPanel {
     this._currentKey = null;
     this._filterTimeout = null;
     this._contextRefreshSequence = 0;
+    this.updateContextAvailability();
+
+    window.addEventListener('resize', () => {
+      if (this.updateContextAvailability() && this.isPanelActive()) {
+        this.refreshContextEntries(app_controller.verse_selection.getSelectedElements());
+      }
+    });
 
     eventController.subscribe('on-dictionary-panel-switched', (isOpen) => {
       if (isOpen && !this._initDone) {
@@ -123,6 +130,14 @@ class DictionaryPanel {
   isPanelActive() {
     let panelButtons = document.getElementById('panel-buttons');
     return panelButtons.activePanel == 'dictionary-panel';
+  }
+
+  updateContextAvailability() {
+    const disabled = platformHelper.isMobile() || platformHelper.isCordova();
+    const panel = this.getPanel();
+    const changed = panel.classList.contains('dictionary-context-disabled') !== disabled;
+    panel.classList.toggle('dictionary-context-disabled', disabled);
+    return changed;
   }
 
   getSelectElement() {
@@ -837,7 +852,8 @@ class DictionaryPanel {
   async refreshContextEntries(selectedElements) {
     const refreshSequence = ++this._contextRefreshSequence;
 
-    if (!this._currentDict || selectedElements == null || selectedElements.length == 0) {
+    if (platformHelper.isMobile() || platformHelper.isCordova() ||
+        !this._currentDict || selectedElements == null || selectedElements.length == 0) {
       this.clearContextEntries();
       return;
     }
