@@ -13,9 +13,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const CloudModuleHelper = require('./cloud_module_helper.js');
-const { isDevotional } = require('../../lib/devotional_modules.js');
 
-test('cloud configurations retain category and exact repeated devotional features', t => {
+function isDevotional(module) {
+  return module.category === CloudModuleHelper.SWORD_MODULE_TYPE.DEVOTIONAL;
+}
+
+test('cloud configurations classify devotionals by category only', t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ezra-devotional-test-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const helper = new CloudModuleHelper({}, {});
@@ -28,7 +31,9 @@ test('cloud configurations retain category and exact repeated devotional feature
   const category = parse('category', 'Category=Daily Devotional\n');
   const similar = parse('similar', 'Feature=DailyDevotionExtra\n');
   assert.equal(feature.type, 'Lexicons / Dictionaries');
-  assert.equal(isDevotional(feature), true);
+  assert.equal(feature.category, undefined);
+  assert.equal(feature.hasDailyDevotion, undefined);
+  assert.equal(isDevotional(feature), false);
   assert.equal(isDevotional(category), true);
   assert.equal(isDevotional(similar), false);
 });

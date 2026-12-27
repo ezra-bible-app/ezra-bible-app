@@ -19,6 +19,7 @@
 /* global iziToast */
 const eventController = require('../../controllers/event_controller.js');
 const moduleCatalog = require('./module_catalog.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 
 var state = {
   allRepositories: [],
@@ -53,7 +54,7 @@ module.exports.initState = async function(moduleType) {
   }));
   state.otherDictionaryModules = moduleType === 'DICT' || moduleType === 'DEVOTIONAL'
     ? (await ipcNsi.getAllLocalModules('DICT'))
-      .filter(module => !require('../../../lib/devotional_modules.js').matchesAssistantType(module, moduleType))
+      .filter(module => !swordModuleHelper.matchesAssistantType(module, moduleType))
       .map(module => ({ name: module.name, repository: '' }))
     : [];
 

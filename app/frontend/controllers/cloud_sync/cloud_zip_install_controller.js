@@ -307,7 +307,7 @@ module.exports.showCloudZipInstallDialog = async function() {
 
   async function publishModuleAdded(result) {
     const module = await ipcNsi.getLocalModule(result.moduleId);
-    if (module && require('../../../lib/devotional_modules.js').isDevotional(module)) {
+    if (module && swordModuleHelper.isDevotional(module)) {
       await eventController.publishAsync('on-devotional-added', result.moduleId);
     } else if (swordModuleHelper.isBibleModule(result.moduleType)) {
       await eventController.publishAsync('on-translation-added', result.moduleId);

@@ -101,7 +101,8 @@ message rather than substituting another day's reading. Scripture references
 use the current Bible translation; chapter references open the whole chapter.
 
 The separate module assistant installs and removes SWORD dictionary modules
-marked `Feature=DailyDevotion` or `Category=Daily Devotional`; these modules
+marked with `Category=Daily Devotional`; a `Feature=DailyDevotion` marker alone
+is not used for classification. These modules
 are excluded from the ordinary dictionary assistant and panel. The panel reads
 entries using `MM.DD` keys.
 

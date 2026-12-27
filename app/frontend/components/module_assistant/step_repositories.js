@@ -22,6 +22,7 @@ const assistantController = require('./assistant_controller.js');
 const eventController = require('../../controllers/event_controller.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
 require('./update_repositories.js');
 require('../generic/loading_indicator.js');
 
@@ -165,7 +166,7 @@ async function getRepoModuleDetails(repos) {
   var repoData = new Map();
 
   for(const repo of repos) {
-    const allRepoModules = await require('./module_catalog.js').getRepositoryModules(repo, moduleType);
+    const allRepoModules = await moduleCatalog.getRepositoryModules(repo, moduleType);
 
     // Ensure allRepoModules is iterable
     if (!allRepoModules || !Array.isArray(allRepoModules)) {

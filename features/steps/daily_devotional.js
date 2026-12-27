@@ -29,7 +29,7 @@ Then('devotional modules and calendar navigation work independently of dictionar
       following: panel.followToday
     };
     const modules = [
-      { name: 'FeatureDev', description: 'Feature devotional', hasDailyDevotion: true },
+      { name: 'FeatureOnly', description: 'Feature-only devotional marker', hasDailyDevotion: true },
       { name: 'CategoryDev', description: 'Category devotional', category: 'Daily Devotional' },
       { name: 'Dictionary', description: 'Dictionary' }
     ];
@@ -40,7 +40,7 @@ Then('devotional modules and calendar navigation work independently of dictionar
       ipcNsi.getAllLocalModules = async () => modules;
       ipcNsi.getRawModuleEntry = async (module, key) =>
         key === '02.29' ? '<reference osisRef="John.3.16"><span>John 3:16</span></reference>' : undefined;
-      ipcSettings.get = async () => 'FeatureDev';
+      ipcSettings.get = async () => 'CategoryDev';
       panel.referenceBox.handleReferenceClick = async event => { clickedReference = event.target.tagName; };
       const devotionals = await catalog.getInstalledModules('DEVOTIONAL');
       const dictionaries = await catalog.getInstalledModules('DICT');
@@ -93,8 +93,8 @@ Then('devotional modules and calendar navigation work independently of dictionar
     }
   });
 
-  expect(result.devotionals).to.deep.equal(['CategoryDev', 'FeatureDev']);
-  expect(result.dictionaries).to.deep.equal(['Dictionary']);
+  expect(result.devotionals).to.deep.equal(['CategoryDev']);
+  expect(result.dictionaries).to.deep.equal(['FeatureOnly', 'Dictionary']);
   expect(result.leapEntry).to.equal('John 3:16');
   expect(result.clickedReference).to.equal('REFERENCE');
   expect(result.referenceBible).to.equal(result.activeBible);
@@ -119,7 +119,7 @@ Then('devotional title markup is formatted as bold paragraphs', async function (
     let clickedReference;
 
     try {
-      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading', hasDailyDevotion: true }];
+      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading', category: 'Daily Devotional' }];
       ipcNsi.getRawModuleEntry = async () => '<title type="main">Morning &amp; <hi>Evening</hi></title>' +
         '<p>Reading text</p><TITLE>Another heading</TITLE>' +
         '<title><reference osisRef="John.3.16">John 3:16</reference></title>';
@@ -180,7 +180,7 @@ Then('the devotional copy button copies the reading and handles unavailable cont
     let resolveReading;
 
     try {
-      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading & Reflection', hasDailyDevotion: true }];
+      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading & Reflection', category: 'Daily Devotional' }];
       ipcSettings.get = async () => 'Reading';
       ipcNsi.getRawModuleEntry = async () => '<title>Heading</title><p>Reading text</p>';
       platform.copyToClipboard = async (text, html) => { copied.push({ text, html }); };
@@ -336,8 +336,8 @@ Then('the devotional module selector and information button work like the dictio
       enabled: document.documentElement.classList.contains('feature-ezraDailyDevotional')
     };
     let modules = [
-      { name: 'First', description: 'First devotional', hasDailyDevotion: true },
-      { name: 'Second', description: 'Second devotional', hasDailyDevotion: true }
+      { name: 'First', description: 'First devotional', category: 'Daily Devotional' },
+      { name: 'Second', description: 'Second devotional', category: 'Daily Devotional' }
     ];
     let saved = 'First';
     let infoModule;
@@ -400,7 +400,7 @@ Then('the devotional module selector and information button work like the dictio
       modules = [];
       await panel.refresh();
       const hiddenWhenEmpty = document.getElementById('devotional-controls').classList.contains('hidden');
-      modules = [{ name: 'Third', description: 'Third devotional', hasDailyDevotion: true }];
+      modules = [{ name: 'Third', description: 'Third devotional', category: 'Daily Devotional' }];
       $(panel.select).selectmenu('destroy');
       platformHelper.isMobile = () => true;
       await panel.refresh();
@@ -461,7 +461,8 @@ Then('the devotional module selector and information button work like the dictio
 
 Then('devotional date buttons use application button styling and navigate dates', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
-    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('devotional-panel');
+    const toolPanels = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = toolPanels.getInstance('devotional-panel');
     const previous = { entry: ipcNsi.getRawModuleEntry, date: panel.date, following: panel.followToday };
 
     try {
@@ -525,8 +526,8 @@ Then('arrow keys navigate devotional dates without changing the selected module'
       enabled: document.documentElement.classList.contains('feature-ezraDailyDevotional')
     };
     let modules = [
-      { name: 'First', description: 'First devotional', hasDailyDevotion: true },
-      { name: 'Second', description: 'Second devotional', hasDailyDevotion: true }
+      { name: 'First', description: 'First devotional', category: 'Daily Devotional' },
+      { name: 'Second', description: 'Second devotional', category: 'Daily Devotional' }
     ];
     let saved = 'First';
     const press = (element, key, options = {}) => {
@@ -626,7 +627,7 @@ Then('the devotional feature controls its panel and assistant without interrupti
 
     try {
       ipcNsi.getAllLocalModules = async () => [
-        { name: 'Reading', description: 'Reading', hasDailyDevotion: true },
+        { name: 'Reading', description: 'Reading', category: 'Daily Devotional' },
         { name: 'Dictionary', description: 'Dictionary' }
       ];
       root.classList.remove('feature-ezraDailyDevotional');
@@ -665,7 +666,8 @@ Then('the devotional feature controls its panel and assistant without interrupti
 
 Then('devotional chapter references expand using the active translation', async function () {
   const result = await appHelper.getWebClient().execute(async () => {
-    const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('devotional-panel');
+    const toolPanels = require('./app/frontend/components/tool_panel/tool_panels.js');
+    const panel = toolPanels.getInstance('devotional-panel');
     const popup = app_controller.verse_list_popup;
     const original = {
       init: popup.initCurrentCommentaryDictXrefs,
@@ -736,7 +738,7 @@ Then('the devotional reading remains visible in desktop and portrait layouts', a
     };
 
     try {
-      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading', hasDailyDevotion: true }];
+      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading', category: 'Daily Devotional' }];
       ipcNsi.getRawModuleEntry = async () => '<p>Reading</p>';
       ipcSettings.get = async () => 'Reading';
       document.documentElement.classList.add('feature-ezraDailyDevotional');
@@ -851,7 +853,7 @@ Then('long devotional readings can be scrolled in desktop and portrait layouts',
     };
 
     try {
-      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading', hasDailyDevotion: true }];
+      ipcNsi.getAllLocalModules = async () => [{ name: 'Reading', description: 'Reading', category: 'Daily Devotional' }];
       ipcNsi.getRawModuleEntry = async () => '<p>Long devotional reading.</p>'.repeat(100) + '<p id="reading-end">End of reading</p>';
       ipcSettings.get = async () => 'Reading';
       document.documentElement.classList.add('feature-ezraDailyDevotional');

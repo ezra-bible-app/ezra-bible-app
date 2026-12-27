@@ -22,15 +22,17 @@ const path = require('path');
 const syncProviderFactory = require('./sync_provider_factory.js');
 
 /**
- * SWORD module type strings as returned by node-sword-interface.
- * These must be kept in sync with app/frontend/helpers/sword_module_helper.js
+ * SWORD module type strings as returned by node-sword-interface, plus the devotional
+ * category value. DEVOTIONAL is a Category label, not a native module type. Keep in
+ * sync with app/frontend/helpers/sword_module_helper.js.
  */
 const SWORD_MODULE_TYPE = {
   BIBLE: 'Biblical Texts',
   COMMENTARY: 'Commentaries',
   DICTIONARY: 'Lexicons / Dictionaries',
   IMAGES: 'Images',
-  MAPS: 'Maps'
+  MAPS: 'Maps',
+  DEVOTIONAL: 'Daily Devotional'
 };
 
 const USE_CUSTOM_MODULE_REPO_KEY = 'cloudSyncUseCustomModuleRepo';
@@ -396,7 +398,6 @@ class CloudModuleHelper {
           if (key === 'About') config.about = value;
           if (key === 'InstallSize') config.size = parseInt(value);
           if (key === 'Category') config.category = value;
-          if (key === 'Feature' && value === 'DailyDevotion') config.hasDailyDevotion = true;
           if (key === 'ModDrv') {
             if (value === 'zText') config.type = SWORD_MODULE_TYPE.BIBLE;
             if (value === 'zCom') config.type = SWORD_MODULE_TYPE.COMMENTARY;

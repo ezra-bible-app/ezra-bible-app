@@ -685,7 +685,7 @@ class DictionaryPanel {
     modules.forEach((module) => {
       const hasStrongs = module.hasHebrewStrongsKeys || module.hasGreekStrongsKeys;
 
-      if (!hasStrongs && !require('../../../lib/devotional_modules.js').isDevotional(module)) {
+      if (!hasStrongs && !swordModuleHelper.isDevotional(module)) {
         filteredModules.push(module);
       }
     });

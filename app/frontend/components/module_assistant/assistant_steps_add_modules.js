@@ -20,6 +20,7 @@
 const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
 require('./step_languages.js');
 require('./step_repositories.js');
 require('./step_modules.js');
@@ -168,7 +169,7 @@ class AssistantStepsAddModules extends HTMLElement {
 
   async _stepsFinished() {
     $('#module-settings-assistant').dialog('close');
-    const modules = await require('./module_catalog.js').getInstalledModules(assistantController.get('moduleType'));
+    const modules = await moduleCatalog.getInstalledModules(assistantController.get('moduleType'));
     assistantController.init('installedModules', modules.map(module => ({ name: module.name, repository: module.repository || '' })));
   }
 

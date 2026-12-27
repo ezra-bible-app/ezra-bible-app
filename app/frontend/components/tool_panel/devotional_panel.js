@@ -21,7 +21,6 @@ const eventController = require('../../controllers/event_controller.js');
 const i18nController = require('../../controllers/i18n_controller.js');
 const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 const swordUrlHelper = require('../../helpers/sword_url_helper.js');
-const { isDevotional } = require('../../../lib/devotional_modules.js');
 const ReferenceBoxHelper = require('./reference_box_helper.js');
 
 const template = html`
@@ -213,7 +212,7 @@ class DevotionalPanel {
     const sequence = ++this.sequence;
     this.copyButton.disabled = true;
 
-    const modules = (await ipcNsi.getAllLocalModules('DICT')).filter(isDevotional);
+    const modules = (await ipcNsi.getAllLocalModules('DICT')).filter(swordModuleHelper.isDevotional);
     modules.sort(swordModuleHelper.sortModules);
 
     const saved = await ipcSettings.get('selectedDevotional', null);

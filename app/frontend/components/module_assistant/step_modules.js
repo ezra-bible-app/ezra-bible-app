@@ -22,6 +22,8 @@ const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 require('../generic/loading_indicator.js');
 
 
@@ -364,7 +366,7 @@ async function getModulesByLang(languageCode, repositories, installedModules, he
 
   for (const currentRepo of repositories) {
     const currentRepoLangModules = currentModuleType === 'DEVOTIONAL'
-      ? (await require('./module_catalog.js').getRepositoryModules(currentRepo, currentModuleType)).filter(module => module.language === languageCode)
+      ? (await moduleCatalog.getRepositoryModules(currentRepo, currentModuleType)).filter(module => module.language === languageCode)
       : await ipcNsi.getRepoModulesByLang(currentRepo,
                                           languageCode,
                                           currentModuleType,
@@ -374,7 +376,7 @@ async function getModulesByLang(languageCode, repositories, installedModules, he
                                           greekStrongsFilter);
 
     for (const swordModule of currentRepoLangModules) {
-      if (!require('../../../lib/devotional_modules.js').isAvailableForInstallation(swordModule, currentModuleType)) {
+      if (!swordModuleHelper.isAvailableForInstallation(swordModule, currentModuleType)) {
         continue;
       }
 

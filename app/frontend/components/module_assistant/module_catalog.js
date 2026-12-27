@@ -21,7 +21,7 @@
  * Adapts devotional requests to the SWORD dictionary type and caches repository results.
  */
 
-const { matchesAssistantType, isAvailableForInstallation } = require('../../../lib/devotional_modules.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 
 const cache = new Map();
 
@@ -58,7 +58,7 @@ async function getRepositoryModules(repository, type) {
   }
 
   const modules = await cache.get(key);
-  return modules.filter(module => isAvailableForInstallation(module, type));
+  return modules.filter(module => swordModuleHelper.isAvailableForInstallation(module, type));
 }
 
 /**
@@ -68,7 +68,7 @@ async function getRepositoryModules(repository, type) {
 async function getInstalledModules(type) {
   const nativeType = type === 'DEVOTIONAL' ? 'DICT' : type;
   const modules = await ipcNsi.getAllLocalModules(nativeType);
-  return modules.filter(module => matchesAssistantType(module, type));
+  return modules.filter(module => swordModuleHelper.matchesAssistantType(module, type));
 }
 
 module.exports = { clear, getRepositoryModules, getInstalledModules };

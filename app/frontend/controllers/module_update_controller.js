@@ -404,7 +404,7 @@ async function performModuleUpdate() {
     // Installation on top of an existing installation is buggy!
     // Therefore, the explicit uninstall step is quite important!
     const previousModule = await ipcNsi.getLocalModule(moduleCode);
-    const wasDevotional = previousModule && require('../../lib/devotional_modules.js').isDevotional(previousModule);
+    const wasDevotional = previousModule && swordModuleHelper.isDevotional(previousModule);
     const uninstallResult = await ipcNsi.uninstallModule(moduleCode);
     const installResult = uninstallResult < 0 ? uninstallResult : await ipcNsi.installModule(repository, moduleCode);
     if (installResult < 0) {
@@ -421,7 +421,7 @@ async function performModuleUpdate() {
       continue;
     }
     const updatedModule = await ipcNsi.getLocalModule(moduleCode);
-    if (updatedModule && require('../../lib/devotional_modules.js').isDevotional(updatedModule)) {
+    if (updatedModule && swordModuleHelper.isDevotional(updatedModule)) {
       await eventController.publishAsync('on-devotional-added', moduleCode);
     }
 
