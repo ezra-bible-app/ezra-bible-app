@@ -721,7 +721,7 @@ Then('a failed devotional removal is not reported as successful', async function
     }
   });
 
-  expect(result.status).to.equal('Removal failed. See the application log for details.');
+  expect(result.status).to.equal('Removal failed.');
   expect(result.notified).to.equal(false);
 });
 
