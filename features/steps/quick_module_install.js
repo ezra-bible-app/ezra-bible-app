@@ -215,6 +215,7 @@ Given('the Vine\'s dictionary is missing and its download is simulated', async f
     ipcGeneral.vinesIndexExists = async () => indexExists;
     ipcGeneral.buildVinesIndex = async progress => {
       window.vinesInstallTest.indexStarts++;
+      window.vinesInstallTest.indexStartedAt = Date.now();
       window.vinesInstallTest.dialogOpenWhenIndexStarted = !!document.querySelector('.quick-module-install-dialog');
       progress({ totalPercent: 50 });
       await new Promise(resolve => setTimeout(resolve, 600));
@@ -226,8 +227,19 @@ Given('the Vine\'s dictionary is missing and its download is simulated', async f
     ipcGeneral.getVinesKeysForStrongs = async () => window.vinesInstallTest.noMatch ? null : ['LOVE'];
     window.vinesInstallTest = {
       original, getSetting, vinesIndexExists, buildVinesIndex, getVinesKeysForStrongs, downloads,
-      indexStarts: 0, failIndex: false, noMatch: false, dialogOpenWhenIndexStarted: null
+      indexStarts: 0, failIndex: false, noMatch: false, dialogOpenWhenIndexStarted: null,
+      dialogClosedAt: null, indexStartedAt: null
     };
+    window.vinesInstallTest.dialogObserver = new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.removedNodes) {
+          if (node.classList && node.classList.contains('quick-module-install-dialog')) {
+            window.vinesInstallTest.dialogClosedAt = Date.now();
+          }
+        }
+      }
+    });
+    window.vinesInstallTest.dialogObserver.observe(document.body, { childList: true, subtree: true });
     await panel.wordStudyEventHandler.runAvailabilityCheck();
     await document.getElementById('panel-buttons')._updatePanels('word-study-panel', false);
     panel.currentStrongsEntry = { key: 'G26' };
@@ -282,6 +294,7 @@ async function restoreVinesTest(client) {
     ipcGeneral.vinesIndexExists = window.vinesInstallTest.vinesIndexExists;
     ipcGeneral.buildVinesIndex = window.vinesInstallTest.buildVinesIndex;
     ipcGeneral.getVinesKeysForStrongs = window.vinesInstallTest.getVinesKeysForStrongs;
+    window.vinesInstallTest.dialogObserver.disconnect();
     delete window.vinesInstallTest;
     const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
     await panel.wordStudyEventHandler.runAvailabilityCheck();
@@ -297,6 +310,10 @@ Then('the Vine\'s index is generated automatically without reopening Word Study'
   await client.$('#vines-box a[href="sword://Vines/LOVE"]').waitForDisplayed();
   assert.equal(await client.execute(() => window.vinesInstallTest.indexStarts), 1);
   assert.isFalse(await client.execute(() => window.vinesInstallTest.dialogOpenWhenIndexStarted));
+  const delayAfterDialogClose = await client.execute(
+    () => window.vinesInstallTest.indexStartedAt - window.vinesInstallTest.dialogClosedAt
+  );
+  assert.isAtLeast(delayAfterDialogClose, 950, 'Vine\'s index generation should wait one second after installation');
   await restoreVinesTest(client);
 });
 

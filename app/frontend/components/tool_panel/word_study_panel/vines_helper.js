@@ -162,6 +162,7 @@ class VinesHelper {
         { repository: 'Xiphos', moduleCode: 'Vines' }
       ]);
       if (results.some(result => result.status === 'installed')) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
         await this.handleGenerateVinesIndex();
       } else if (results.some(result => result.status === 'skipped')) {
         await this._refreshVinesBox();

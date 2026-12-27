@@ -100,7 +100,8 @@ scripture references retain their inline reference-box behavior.
 When either Strong's dictionary is missing, Word Study help offers to install
 the missing CrossWire dictionaries. When Vine's is missing, its Word Study
 section offers to install it from Xiphos and automatically generates its index
-after the installation dialog closes. Failed index generation can be retried.
+one second after the installation dialog closes, allowing the module installation
+to settle first. Failed index generation can be retried.
 For Greek entries without a corresponding Vine's entry, its section remains
 visible with a no-match message.
 The
