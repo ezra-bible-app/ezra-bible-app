@@ -39,6 +39,9 @@ global.$ = dom.window.$;
 global.uiHelper = {
   configureButtonStyles() {},
   getDialogOptions() { return {}; },
+  getDialogButtons(cancelLabel, cancelButton, actionLabel, actionButton) {
+    return { [cancelLabel]: cancelButton, [actionLabel]: actionButton };
+  },
   fixDialogCloseIconOnCordova() {}
 };
 const translations = require('../../locales/en/translation.json');
@@ -179,6 +182,22 @@ test('closing the confirmation with X cancels without starting installation', as
   assert.equal(result[0].status, 'cancelled');
   assert.equal(checks, 0);
   assert.equal(operation, false);
+});
+
+test('places Install and Cancel in the dialog button pane', async () => {
+  setup();
+  const promise = installWithConfirmation([{ repository: 'CrossWire', moduleCode: 'StrongsGreek' }]);
+  const install = document.querySelector('.quick-install-confirm');
+  const cancel = document.querySelector('.quick-install-cancel');
+  const buttonPane = document.querySelector('.quick-module-install-dialog .ui-dialog-buttonpane');
+
+  assert.ok(buttonPane);
+  assert.equal(install.parentElement.closest('.ui-dialog-buttonpane'), buttonPane);
+  assert.equal(cancel.parentElement.closest('.ui-dialog-buttonpane'), buttonPane);
+  install.click();
+  assert.equal(document.querySelector('.quick-install-confirm'), null);
+  assert.equal(document.querySelector('.quick-install-cancel').parentElement.closest('.ui-dialog-buttonpane'), buttonPane);
+  await closeWhenFinished(promise);
 });
 
 test('uses the localized label for the dialog close control', async () => {
