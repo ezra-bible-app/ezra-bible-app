@@ -100,6 +100,13 @@ the app's desktop and mobile sizing conventions and accessible labels.
 Match existing tool panels' rounded bottom corners. When an inline reference box
 is open, keep the adjoining panel edges square and round the outer bottom corners.
 
+### Dialog and Component Buttons
+Give buttons the classes `fg-button ui-state-default ui-corner-all` and the same
+generous sizing as comparable buttons (e.g. `height: 2em`, `padding-left: 1em`,
+`padding-right: 1em`, as in `update_repositories.js`). After adding buttons to the
+DOM, call `uiHelper.configureButtonStyles(context)` to set up their mouseover and
+mousedown states.
+
 ### Options Menu Buttons
 When adding an options-menu button, match the styling and full-width sizing of
 the existing buttons in `html/display_options_menu.html` and the shared
