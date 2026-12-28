@@ -226,6 +226,10 @@ class AppController {
       if (lastUsedTagGroupId !== null) {
         tagPanel.currentTagGroupId = lastUsedTagGroupId;
 
+        if (window.cordovaBackendReady && !window.dbInitialized) {
+          if (window.cordovaStartDatabase) window.cordovaStartDatabase();
+          await window.cordovaBackendReady;
+        }
         if (window.dbInitialized) {
           const tagGroupList = document.getElementById('tag-panel-tag-group-list');
           const tagGroup = await tagGroupList._tagGroupManager.getItemById(tagPanel.currentTagGroupId);

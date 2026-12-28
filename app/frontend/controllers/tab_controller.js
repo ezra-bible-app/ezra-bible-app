@@ -378,6 +378,7 @@ class TabController {
     // Remember a freshly rebuilt tab so startup's database notification can avoid rebuilding it again.
     if (!this.loadingCompleted && !force && this._platformHelper.isCordova() && (cacheOutdated || cacheInvalid)) {
       if (window.cordovaBackendReady) {
+        if (window.cordovaStartDatabase) window.cordovaStartDatabase();
         await window.cordovaBackendReady;
       }
 

@@ -36,6 +36,7 @@ describe('Cordova IPC responses', () => {
     jest.useRealTimers();
     delete global.nodejs;
     delete window.cordovaBackendReady;
+    delete window.cordovaStartDatabase;
     delete window.cordovaSwordReady;
   });
 
@@ -133,6 +134,20 @@ describe('Cordova IPC responses', () => {
     await flush();
     expect(nodejs.channel.post).toHaveBeenCalledWith(name);
     listeners[name]('ok');
+    await expect(result).resolves.toBe('ok');
+  });
+
+  test('requests database initialization before waiting for a database response', async () => {
+    let ready;
+    window.cordovaBackendReady = new Promise(resolve => { ready = resolve; });
+    window.cordovaStartDatabase = jest.fn();
+    const result = ipc.call('db_read');
+    await flush();
+    expect(window.cordovaStartDatabase).toHaveBeenCalledTimes(1);
+    expect(nodejs.channel.post).not.toHaveBeenCalled();
+    ready();
+    await flush();
+    listeners.db_read('ok');
     await expect(result).resolves.toBe('ok');
   });
 });

@@ -365,8 +365,28 @@ class CordovaPlatform {
       window.swordInitialized = true;
     })();
 
+    // Let cached tabs render without competing with database initialization.
+    // Uncached database requests and startup completion can release this gate earlier.
+    let requestDatabase;
+    const databaseRequested = new Promise(resolve => { requestDatabase = resolve; });
+    let tabLoadedSubscription;
+    const startDatabase = () => {
+      if (tabLoadedSubscription) {
+        tabLoadedSubscription.remove();
+        tabLoadedSubscription = null;
+      }
+      requestDatabase();
+    };
+    window.cordovaStartDatabase = startDatabase;
+    if (hasCachedTabs && hasModuleSnapshot && hasDbStartupCache) {
+      tabLoadedSubscription = eventController.subscribe('on-tab-controller-loaded', startDatabase);
+    } else {
+      startDatabase();
+    }
+
     window.cordovaBackendReady = (async () => {
       await window.cordovaSwordReady;
+      await databaseRequested;
       if (!hasCachedTabs || !hasDbStartupCache) {
         uiHelper.updateLoadingSubtitle("cordova.init-database", "Initializing database");
       }
@@ -375,6 +395,7 @@ class CordovaPlatform {
         throw new Error('Failed to initialize database: no valid result received.');
       }
       window.dbInitialized = true;
+      delete window.cordovaStartDatabase;
       return initDbResult;
     })();
     window.cordovaBackendReady.catch(error => console.error('Cordova backend initialization failed:', error));

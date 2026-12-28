@@ -584,6 +584,7 @@ class Startup {
     await waitForRenderedFrame();
     await this.recordStartupMilestone('t2FirstMeaningfulContentVisible');
 
+    if (window.cordovaStartDatabase) window.cordovaStartDatabase();
     initDbResult = await initDbResult;
     console.timeEnd("application-startup");
 

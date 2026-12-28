@@ -68,11 +68,15 @@ and [`cordova_platform.js`](../app/frontend/platform/cordova_platform.js).
 `CordovaPlatform.initPersistenceAndStart()` creates the persistent IPC settings
 bridge before application startup so that cached data is available as soon as
 possible. It checks for cached tabs and both local startup snapshots, sets
-`window.dbInitialized` and `window.swordInitialized` to false, and starts native
+`window.dbInitialized` and `window.swordInitialized` to false, and starts SWORD
 initialization in parallel with frontend rendering:
 
 - `cordovaSwordReady` initializes SWORD.
-- `cordovaBackendReady` waits for SWORD, initializes the database, and marks
+- With cached tabs and both snapshots present, `cordovaBackendReady` waits for
+  SWORD and a database-start request. Tab-controller loading, an uncached
+  database IPC call, an invalid tab cache requiring a rebuild, or startup
+  completion requests initialization, whichever comes first. Missing caches
+  request it immediately. Once initialization finishes, the backend marks
   `window.dbInitialized = true`.
 
 When cached tabs and the local-module snapshot exist, the startup-completed
@@ -86,7 +90,7 @@ The startup sequence has this high-level ordering:
 
 ```text
 restore cacheable UI
-  -> start native SWORD/database initialization
+  -> start native SWORD initialization and defer the database when possible
   -> wait only as needed for settings and first meaningful frame
   -> publish on-startup-completed
   -> rebuild caches and publish on-db-refresh
@@ -313,6 +317,30 @@ After removing the profiling instrumentation, five further warm launches of the
 optimized build had a median tab readiness of 6.426 s (range 6.210–6.761 s).
 This is a separate measurement, not a controlled comparison with the profiled
 baseline.
+
+### Deferring database initialization further
+
+The earlier traces measured `general_initDatabase` separately at approximately
+1.57–1.68 s in the optimized profiled runs. It overlapped settings preload, and
+completed before tab restoration began. A later experiment deferred it until a
+database request or tab-controller completion rather than introducing a fixed
+delay. Saved tag-group selection still waits for the database after tab loading,
+and missing or invalid caches start it as needed. This retains live-data refresh
+and does not postpone database-dependent operations indefinitely.
+
+In five instrumented event-driven runs on the same phone and single-tab workload,
+median tab readiness was 4.629 s (range 4.408–4.749 s). Database initialization
+began shortly before measured tab readiness and finished afterward. These
+sequential, small samples are not a controlled estimate, and do not cover
+multi-tab, cold-cache or saved tag-group performance.
+
+An uninstrumented comparison then measured five warm launches of the original
+build followed by five of the final event-driven build. Median tab readiness,
+measured from WebView navigation, was 6.318 s (range 6.237–6.711 s) before and
+4.713 s (range 4.478–5.152 s) afterward: approximately 1.605 s less in this
+workload. Each run restored the same single 15-verse tab on the same phone.
+The samples were sequential rather than randomized, so device and run-to-run
+variation remain possible.
 
 ## Implementation checklist
 

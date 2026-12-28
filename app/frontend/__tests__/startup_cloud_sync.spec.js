@@ -43,6 +43,7 @@ describe('Cordova startup', () => {
     delete window.ipcSettings;
     delete window.app_controller;
     delete window.theme_controller;
+    delete window.cordovaStartDatabase;
     document.body.innerHTML = '';
     document.body.className = '';
   });
@@ -80,10 +81,14 @@ describe('Cordova startup', () => {
       tab_controller: { restoreScrollPosition: jest.fn() }
     };
     window.theme_controller = { initNightMode: jest.fn() };
+    let finishDatabase;
+    const databaseReady = new Promise(resolve => { finishDatabase = resolve; });
+    window.cordovaStartDatabase = jest.fn(() => finishDatabase(0));
     document.body.classList.add('startup-in-progress');
 
-    await startup.initApplication();
+    await startup.initApplication(databaseReady);
 
+    expect(window.cordovaStartDatabase).toHaveBeenCalledTimes(1);
     expect(cloudSyncController.init).toHaveBeenCalledTimes(1);
     expect(eventController.publishAsync).toHaveBeenCalledWith('on-startup-completed');
     expect(cloudSyncController.init.mock.invocationCallOrder[0])

@@ -112,6 +112,7 @@ class IpcRenderer {
 
   async cordovaIpcCall(functionName, timeoutMs, ...args) {
     if (window.cordovaBackendReady && functionName.startsWith('db_')) {
+      if (window.cordovaStartDatabase) window.cordovaStartDatabase();
       await window.cordovaBackendReady;
     } else if (window.cordovaSwordReady && functionName.startsWith('nsi_')) {
       await window.cordovaSwordReady;
