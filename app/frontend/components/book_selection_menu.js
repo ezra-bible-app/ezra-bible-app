@@ -219,7 +219,7 @@ class BookSelectionMenu {
       await this.refreshInlineMenus(true);
     });
 
-    eventController.subscribeMultiple(['on-tab-controller-loaded', 'on-tab-removed', 'on-translation-removed', 'on-all-translations-removed', 'on-bible-text-loaded'], async () => {
+    eventController.subscribeMultiple(['on-tab-controller-loaded', 'on-tab-removed', 'on-translation-removed', 'on-all-translations-removed', 'on-bible-text-loaded', 'on-startup-completed'], async () => {
       await this.refreshInlineMenus();
     });
   }
@@ -232,6 +232,11 @@ class BookSelectionMenu {
     const version = ++this.inlineMenuVersion;
     if (rebuild) {
       this.inlineMenuRevision++;
+    }
+    // Both the options menu and the Cordova SWORD backend can initialize later.
+    if (!app_controller.optionsMenu._bookMenuInEmptyTabsOption ||
+        (window.cordovaSwordReady && !window.swordInitialized)) {
+      return;
     }
     const revision = this.inlineMenuRevision;
     const tabs = app_controller.tab_controller.getAllTabs();
