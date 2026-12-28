@@ -43,8 +43,54 @@ describe('Cordova startup', () => {
     delete window.platformHelper;
     delete window.StatusBar;
     delete window.uiHelper;
+    delete window.device;
+    document.head.querySelector('meta[name="viewport"]')?.remove();
     document.body.removeAttribute('style');
+    document.body.classList.remove('ios-simulator-viewport');
     jest.restoreAllMocks();
+  });
+
+  it.each([
+    ['iOS Simulator', 'iOS', true, 'cover'],
+    ['physical iOS device', 'iOS', false, 'contain'],
+    ['Android emulator', 'Android', true, 'contain']
+  ])('configures the viewport for %s', (description, platform, isVirtual, expectedFit) => {
+    const viewport = document.createElement('meta');
+    viewport.name = 'viewport';
+    viewport.content = 'width=device-width, viewport-fit=contain';
+    document.head.appendChild(viewport);
+    window.device = { platform, isVirtual };
+    window.platformHelper = { isCordova: () => true, isAndroid: () => false };
+    window.uiHelper = { showGlobalLoadingIndicator: jest.fn() };
+    const addListener = jest.spyOn(document, 'addEventListener');
+    const cordovaPlatform = new CordovaPlatform();
+    cordovaPlatform.isDebug = jest.fn(() => new Promise(() => {}));
+
+    cordovaPlatform.init();
+    const ready = addListener.mock.calls.find(([event]) => event === 'deviceready')[1];
+    ready();
+
+    expect(viewport.content).toBe(`width=device-width, viewport-fit=${expectedFit}`);
+    expect(document.body.classList.contains('ios-simulator-viewport')).toBe(expectedFit === 'cover');
+    document.removeEventListener('deviceready', ready);
+  });
+
+  it('reports a missing Simulator viewport instead of applying partial layout changes', () => {
+    window.device = { platform: 'iOS', isVirtual: true };
+    window.platformHelper = { isCordova: () => true, isAndroid: () => false };
+    window.uiHelper = { showGlobalLoadingIndicator: jest.fn() };
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const addListener = jest.spyOn(document, 'addEventListener');
+    const cordovaPlatform = new CordovaPlatform();
+    cordovaPlatform.isDebug = jest.fn(() => new Promise(() => {}));
+
+    cordovaPlatform.init();
+    const ready = addListener.mock.calls.find(([event]) => event === 'deviceready')[1];
+    ready();
+
+    expect(logError).toHaveBeenCalledWith('Cannot configure iOS Simulator viewport: expected viewport-fit=contain.');
+    expect(document.body.classList.contains('ios-simulator-viewport')).toBe(false);
+    document.removeEventListener('deviceready', ready);
   });
 
   it('updates the status bar on deviceready before waiting for startup', () => {

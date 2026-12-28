@@ -976,3 +976,16 @@ html.android-window-insets body.Android.keyboard-shown #app-container {
   }
 
 }
+
+body.ios-simulator-viewport {
+  -webkit-text-size-adjust: 100%;
+}
+
+body.ios-simulator-viewport .ui-dialog {
+  top: var(--safe-area-top) !important;
+  left: var(--safe-area-left) !important;
+  width: calc(100vw - var(--safe-area-left) - var(--safe-area-right)) !important;
+  max-width: calc(100vw - var(--safe-area-left) - var(--safe-area-right)) !important;
+  height: calc(100vh - var(--safe-area-top) - var(--safe-area-bottom)) !important;
+  box-sizing: border-box;
+}
