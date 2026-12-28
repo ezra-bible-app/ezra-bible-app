@@ -112,6 +112,12 @@ class IpcRenderer {
   }
 
   async cordovaIpcCall(functionName, timeoutMs, ...args) {
+    if (window.cordovaBackendReady && functionName.startsWith('db_')) {
+      await window.cordovaBackendReady;
+    } else if (window.cordovaSwordReady && functionName.startsWith('nsi_')) {
+      await window.cordovaSwordReady;
+    }
+
     /* What follows is a critical section and this code is not re-entrant per function.
        The reason is that the functionName we are using as reference is unique for this function call.
        If the same function would be executed twice (asynchronously) we would not be able to match the response

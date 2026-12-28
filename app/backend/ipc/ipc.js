@@ -76,8 +76,7 @@ class IPC {
 
         global.sendCrashReports = this.ipcSettingsHandler.getConfig().get('sendCrashReports', true);
 
-        // On Cordova, SWORD (NSI) initialization is deferred to initSword(), which is called either
-        // immediately or after on-startup-completed depending on cache availability.
+        // On Cordova, SWORD (NSI) initialization is performed separately by initSword().
         this._customSwordDir = customSwordDir;
       }
 

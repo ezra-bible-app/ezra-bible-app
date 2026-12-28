@@ -274,7 +274,10 @@ class IpcNsi {
 
   async getChapterText(moduleCode, bookCode, chapter) {
     if (this._isCordova && !window.swordInitialized) {
-      return null;
+      if (!window.cordovaSwordReady) {
+        throw new Error('SWORD initialization has not started.');
+      }
+      await window.cordovaSwordReady;
     }
     var returnValue = this._ipcRenderer.call('nsi_getChapterText', moduleCode, bookCode, chapter);
     return returnValue;

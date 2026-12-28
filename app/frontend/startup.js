@@ -582,6 +582,7 @@ class Startup {
     await waitForRenderedFrame();
     await this.recordStartupMilestone('t2FirstMeaningfulContentVisible');
 
+    initDbResult = await initDbResult;
     console.timeEnd("application-startup");
 
     try {
