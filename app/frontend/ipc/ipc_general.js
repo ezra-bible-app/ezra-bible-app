@@ -19,19 +19,14 @@
 const IpcRenderer = require('./ipc_renderer.js');
 const i18nController = require('../controllers/i18n_controller.js');
 
-const INDEX_GENERATION_TIMEOUT_MS = 30000;
-
 /**
  * Frontend IPC facade for general application and native-backend operations.
  *
  * The class exposes startup and platform initialization, app metadata, localized
  * search/book data, system fonts, IPC diagnostics and crash-report settings.
- * It also manages on-demand Strong's and
- * Vine's search-index existence checks, generation, deletion and result lookup.
  *
- * Initialization and potentially slow network or index operations use explicit
- * IPC timeouts. Long-running index generation and Vine's index building expose
- * progress callbacks through named IPC channels. The app-version result is cached
+ * Initialization and potentially slow network operations use explicit IPC
+ * timeouts. The app-version result is cached
  * in memory because it is repeatedly used by startup cache validation.
  */
 class IpcGeneral {
@@ -125,44 +120,6 @@ class IpcGeneral {
     return await this._ipcRenderer.call('general_setSendCrashReports', sendCrashReports);
   }
 
-  async strongsIndexExists(moduleCode) {
-    return await this._ipcRenderer.call('general_strongsIndexExists', moduleCode);
-  }
-
-  async generateStrongsIndex(moduleCode, progressCallback) {
-    return await this._ipcRenderer.callWithProgressCallback('general_generateStrongsIndex',
-                                                            'general_strongsIndexProgress',
-                                                            progressCallback,
-                                                            INDEX_GENERATION_TIMEOUT_MS,
-                                                            moduleCode);
-  }
-
-  async getStrongsOccurrences(moduleCode, strongsKey) {
-    return await this._ipcRenderer.call('general_getStrongsOccurrences', moduleCode, strongsKey);
-  }
-
-  async deleteStrongsIndex(moduleCode) {
-    return await this._ipcRenderer.call('general_deleteStrongsIndex', moduleCode);
-  }
-
-  async deleteVinesIndex() {
-    return await this._ipcRenderer.call('general_deleteVinesIndex');
-  }
-
-  async vinesIndexExists() {
-    return await this._ipcRenderer.call('general_vinesIndexExists');
-  }
-
-  async buildVinesIndex(progressCallback) {
-    return await this._ipcRenderer.callWithProgressCallback('general_buildVinesIndex',
-                                                            'general_vinesIndexProgress',
-                                                            progressCallback,
-                                                            INDEX_GENERATION_TIMEOUT_MS);
-  }
-
-  async getVinesKeysForStrongs(strongsKey) {
-    return await this._ipcRenderer.call('general_getVinesKeysForStrongs', strongsKey);
-  }
 }
 
 module.exports = IpcGeneral;

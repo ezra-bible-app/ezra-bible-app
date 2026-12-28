@@ -10,10 +10,11 @@
 jest.mock('../../../lib/platform_helper.js', () => class {
   isElectron() { return false; }
   isCordova() { return true; }
+  isSupportedPlatform() { return true; }
 });
 jest.mock('../../controllers/i18n_controller.js', () => ({}));
 
-const IpcGeneral = require('../ipc_general.js');
+const IpcNsi = require('../ipc_nsi.js');
 
 describe('Cordova index generation', () => {
   let listeners;
@@ -28,7 +29,7 @@ describe('Cordova index generation', () => {
         post: jest.fn()
       }
     };
-    ipc = new IpcGeneral();
+    ipc = new IpcNsi();
   });
 
   afterEach(() => {
@@ -37,9 +38,9 @@ describe('Cordova index generation', () => {
   });
 
   test.each([
-    ['Vines', 'general_buildVinesIndex', 'general_vinesIndexProgress',
+    ['Vines', 'nsi_buildVinesIndex', 'nsi_vinesIndexProgress',
       (progress) => ipc.buildVinesIndex(progress), []],
-    ['Strong’s', 'general_generateStrongsIndex', 'general_strongsIndexProgress',
+    ['Strong’s', 'nsi_generateStrongsIndex', 'nsi_strongsIndexProgress',
       (progress) => ipc.generateStrongsIndex('KJV', progress), ['KJV']]
   ])('%s waits for the backend and reports progress', async (_name, channel, progressChannel, start, args) => {
     const progress = jest.fn();
@@ -68,7 +69,7 @@ describe('Cordova index generation', () => {
       jest.advanceTimersByTime(10);
 
       await expect(result).resolves.toBeNull();
-      expect(error).toHaveBeenCalledWith('Did not get node response for general_buildVinesIndex');
+      expect(error).toHaveBeenCalledWith('Did not get node response for nsi_buildVinesIndex');
     } finally {
       error.mockRestore();
     }

@@ -51,7 +51,7 @@ class VinesHelper {
       return this._getVinesIndexProgressHtml();
     }
 
-    var indexExists = await ipcGeneral.vinesIndexExists();
+    var indexExists = await ipcNsi.vinesIndexExists();
     if (!indexExists) {
       return this._getVinesIndexNotAvailableHtml();
     }
@@ -112,7 +112,7 @@ class VinesHelper {
   }
 
   async _getVinesLinksHtml(strongsKey) {
-    var vinesKeys = await ipcGeneral.getVinesKeysForStrongs(strongsKey);
+    var vinesKeys = await ipcNsi.getVinesKeysForStrongs(strongsKey);
 
     let content = !vinesKeys || vinesKeys.length === 0
       ? `<p>${i18n.t('word-study-panel.vines-no-entry')}</p>`
@@ -201,7 +201,7 @@ class VinesHelper {
     this._indexInProgress = true;
     try {
       await this._refreshVinesBox();
-      const result = await ipcGeneral.buildVinesIndex(progress => {
+      const result = await ipcNsi.buildVinesIndex(progress => {
         const progressBar = this._wordStudyPanel.wordStudyPanelContent[0].querySelector('#vines-index-progress-bar');
         if (progressBar) $(progressBar).progressbar('value', progress.totalPercent);
       });
