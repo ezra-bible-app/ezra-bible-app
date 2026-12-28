@@ -16,7 +16,24 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 /**
- * This module offers sword module related functionality
+ * Frontend utilities for SWORD modules and scripture references.
+ *
+ * Classifies module types and installation candidates, retrieves local or
+ * repository module metadata through NSI IPC, and formats localized module
+ * information and dictionary markup. It also exposes module properties such
+ * as language, license, headings, Strong's support and apocrypha availability.
+ *
+ * Reference helpers normalize, parse and validate scripture references using
+ * module-specific book and chapter information. Versification detection uses
+ * verse counts from Psalm 3 and Revelation 12. The most recently retrieved
+ * module and detected versifications are cached in memory; `resetModuleCache`
+ * clears the module metadata cache.
+ *
+ * These utilities depend on frontend globals such as `ipcNsi`, `i18n` and
+ * `platformHelper`, as well as the internationalization and RTF helpers.
+ * Formatting helpers produce markup for display; callers remain responsible
+ * for handling that markup safely.
+ *
  * @module sword_module_helper
  * @category Helper
  */
