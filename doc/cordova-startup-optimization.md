@@ -374,6 +374,63 @@ The startup-completion difference is inconclusive given the small sequential
 samples. This does not measure launcher time, multi-tab switching, cold starts or
 other devices. The original app and bridge were restored after the experiment.
 
+## Native bridge queue-draining experiment
+
+The Android bridge normally delivers one queued WebView-to-Node message per
+libuv callback and schedules another callback when the queue remains nonempty.
+A temporary, isolated prototype instead drained up to eight messages or 65,536
+encoded bytes per callback, allowing an oversized first message. It retained
+the existing wire format and Node-side `setImmediate` dispatch. The prototype
+was not applied to the plugin.
+
+First, a temporary instrumented Ezra build recorded native queue metadata during
+five warm launches on the moto g41, restoring the same single 42-verse book tab.
+Through the tab-ready marker, each run observed 16 inbound enqueues and 17
+outbound replies across the observed system and application channels. The
+maximum observed inbound queue depth was **one** in every run; no enqueue found
+another message already queued. Median inbound encoded message size was 58
+bytes and the maximum was 79 bytes. Per-run median enqueue-to-drain wait was
+246–395 microseconds; the longest observed wait was about 0.79 seconds. This
+measurement does not establish the reason for the long wait and does not
+include serialization, JavaScript dispatch, or a corresponding outbound
+queue-wait breakdown. Logging every message adds overhead. The instrumented
+median tab readiness was 4.826 seconds; it is not a controlled comparison with
+the earlier uninstrumented measurements.
+
+A separate echo app compared matched baseline and prototype APKs in
+baseline/prototype/baseline/prototype order. Each block used one warmup followed
+by eight trials in the same app process. The table reports each block's median
+trial elapsed time, and, in parentheses, the median of the trials' per-message
+p95 round-trip latencies, in milliseconds. Burst cases issue requests
+concurrently in groups of the indicated width; 300-message cases use three
+groups of 100 unless otherwise noted.
+
+| Workload | Baseline 1 | Prototype 1 | Baseline 2 | Prototype 2 |
+| --- | ---: | ---: | ---: | ---: |
+| 100 sequential, 64-byte payload | 545.5 (5.9) | 538.3 (5.9) | 550.4 (5.9) | 530.6 (5.8) |
+| 100 messages, bursts of 10, 64 bytes | 325.3 (25.4) | 333.6 (25.3) | 338.0 (25.9) | 334.1 (25.5) |
+| 300 messages, bursts of 100, 64 bytes | 784.9 (209.0) | 859.6 (222.3) | 860.1 (224.5) | 848.2 (219.7) |
+| 100 messages, one burst, 16 KB | 839.9 (656.8) | 941.8 (742.6) | 877.4 (689.4) | 871.3 (708.4) |
+| 300 messages, one burst, 64 bytes, deliberate Node stall | 613.3 (500.0) | 659.7 (548.1) | 722.4 (607.4) | 654.4 (536.4) |
+
+These are synthetic round trips, not native drain timings, and the varying
+results do not show a repeatable burst improvement. The test did not verify
+how many messages were actually queued together. All expected responses were
+received with matching payloads and no Node-side ordering errors in these
+trials. This does not establish correctness for multiple producers, oversized
+messages, messages queued before registration, exceptions, lifecycle changes
+or iOS. The benchmark also accumulated a statistics listener on each trial in
+both variants. Node timer-delay samples were similar in most non-stall cases;
+the deliberate stall itself dominated its case. WebView heartbeat readings were
+highly variable, so they cannot establish UI fairness. Node RSS was sampled at
+individual points, not measured as a peak; battery use was not measured.
+
+Given the lack of observed startup queue buildup and a repeatable burst win,
+the prototype was not packaged into Ezra for an end-to-end comparison.
+These results do not rule out improvements for different workloads or queue
+patterns. After the experiment, the original Ezra APK was verified and its
+42-verse tab loaded without clearing app data or caches.
+
 ## Implementation checklist
 
 When adding a startup cache entry:
