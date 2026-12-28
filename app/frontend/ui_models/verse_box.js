@@ -22,11 +22,35 @@ const { waitUntilIdle } = require('../helpers/ezra_helper.js');
 const i18nHelper = require('../helpers/i18n_helper.js');
 const Verse = require('./verse.js');
 
+/**
+ * DOM-backed adapter for a rendered verse box. Reads reference attributes and
+ * text, builds Verse identities, and updates the box's tag data, tooltip, and
+ * visible tag elements. It works with the existing rendered markup rather than
+ * maintaining an independent copy of verse state.
+ *
+ * Several methods tolerate a null element, but methods that parse a reference
+ * or manipulate tag markup also depend on specific descendants and globals.
+ * Callers must supply the markup and initialized controllers those methods use.
+ *
+ * @category UI Model
+ */
 class VerseBox {
+  /** @param {?HTMLElement} verseBoxElement - Rendered verse-box element */
   constructor(verseBoxElement) {
     this.verseBoxElement = verseBoxElement;
   }
 
+  /**
+   * Build a Verse from the rendered reference. If both translation IDs are
+   * supplied, map the absolute verse number to the target versification;
+   * otherwise use the number stored on the element. A book-note box instead
+   * uses the current tab's book and null verse coordinates.
+   *
+   * @param {string} [referenceSeparator=window.reference_separator]
+   * @param {string} [sourceBibleTranslationId]
+   * @param {string} [targetBibleTranslationId]
+   * @returns {Promise<Verse>}
+   */
   async getVerseObject(referenceSeparator=window.reference_separator,
                        sourceBibleTranslationId=undefined,
                        targetBibleTranslationId=undefined) {
@@ -64,6 +88,7 @@ class VerseBox {
     return verse;
   }
 
+  /** @returns {boolean} Whether the element has the `book-notes` class */
   isBookNoteVerse() {
     if (this.verseBoxElement == null) {
       return false;
@@ -72,6 +97,7 @@ class VerseBox {
     }
   }
 
+  /** @returns {?string} Rendered verse-reference ID, or null */
   getVerseReferenceId() {
     if (this.verseBoxElement == null) {
       return null;
@@ -80,6 +106,10 @@ class VerseBox {
     }
   }
 
+  /**
+   * @returns {?number} Parsed `abs-verse-nr`, null for no element, or NaN
+   * when the attribute cannot be parsed
+   */
   getAbsoluteVerseNumber() {
     if (this.verseBoxElement == null) {
       return null;
@@ -88,6 +118,7 @@ class VerseBox {
     }
   }
 
+  /** @returns {?string} Rendered Bible book short title, or null */
   getBibleBookShortTitle() {
     if (this.verseBoxElement == null) {
       return null;
@@ -96,6 +127,7 @@ class VerseBox {
     }
   }
 
+  /** @returns {?string} Visible reference text, or null if unavailable */
   getReference() {
     if (this.verseBoxElement == null) {
       return null;
@@ -111,6 +143,12 @@ class VerseBox {
     }
   }
 
+  /**
+   * Split the displayed reference. A non-null element must contain
+   * `.verse-reference-content`; missing reference text causes an error.
+   * @param {string} [referenceSeparator=window.reference_separator]
+   * @returns {?string[]} Reference parts, or null if there is no element
+   */
   getSplittedReference(referenceSeparator=window.reference_separator) {
     if (this.verseBoxElement == null) {
       return null;
@@ -121,6 +159,10 @@ class VerseBox {
     }
   }
 
+  /**
+   * @param {string} [referenceSeparator=window.reference_separator]
+   * @returns {?number} Parsed chapter, null for no element, or NaN if invalid
+   */
   getChapter(referenceSeparator=window.reference_separator) {
     var splittedReference = this.getSplittedReference(referenceSeparator);
 
@@ -132,6 +174,10 @@ class VerseBox {
     }
   }
 
+  /**
+   * @param {string} [referenceSeparator=window.reference_separator]
+   * @returns {?number} Parsed verse number, null for no element, or NaN if invalid
+   */
   getVerseNumber(referenceSeparator=window.reference_separator) {
     var splittedReference = this.getSplittedReference(referenceSeparator);
 
@@ -143,6 +189,15 @@ class VerseBox {
     }
   }
 
+  /**
+   * Look up the source and target versifications and resolve this reference
+   * through the database. Hebrew targets use the Hebrew absolute number;
+   * other targets use the English absolute number.
+   *
+   * @param {string} sourceBibleTranslationId
+   * @param {string} targetBibleTranslationId
+   * @returns {Promise<?number>} Mapped absolute verse number
+   */
   async getMappedAbsoluteVerseNumber(sourceBibleTranslationId, targetBibleTranslationId) {
     const swordModuleHelper = require('../helpers/sword_module_helper.js');
     const sourceVersification = await swordModuleHelper.getVersification(sourceBibleTranslationId);
@@ -165,6 +220,11 @@ class VerseBox {
     return mappedAbsoluteVerseNr;
   }
 
+  /**
+   * Collect and sort global and book tag titles from the tag-data markup.
+   * Book tags receive an asterisk suffix.
+   * @returns {?string} Comma-separated titles, or null if there is no element
+   */
   getTagTitleFromTagData() {
     if (this.verseBoxElement == null) {
       return null;
@@ -188,6 +248,7 @@ class VerseBox {
     return tag_title_array.join(', ');
   }
 
+  /** Copy tag-data titles into the `.tag-info` tooltip. */
   updateTagTooltip() {
     if (this.verseBoxElement == null) {
       return null;
@@ -198,6 +259,11 @@ class VerseBox {
   }
 
 
+  /**
+   * Read titles from the `.tag-info` tooltip, split on comma-space.
+   * The tooltip is expected to exist; an empty title splits to `['']`.
+   * @returns {?string[]} Titles, or null if there is no element
+   */
   getTagTitleArray() {
     if (this.verseBoxElement == null) {
       return null;
@@ -206,6 +272,14 @@ class VerseBox {
     return $(this.verseBoxElement).find('.tag-info').attr('title').split(', ');
   }
 
+  /**
+   * Rebuild visible tag elements from supplied titles or the current tooltip.
+   * The active tag-group filter determines which tags receive the hidden class.
+   * Titles not found in the tag store are omitted.
+   *
+   * @param {string[]} [tag_title_array]
+   * @returns {Promise<void>}
+   */
   async updateVisibleTags(tag_title_array=undefined) {
     if (this.verseBoxElement == null) {
       return;
@@ -254,6 +328,11 @@ class VerseBox {
     }
   }
 
+  /**
+   * Animate a rendered tag with the current theme's highlight color.
+   * @param {number|string} tagId
+   * @returns {Promise<void>}
+   */
   async highlightTag(tagId) {
     let color = 'var(--highlight-object-color)';
     
@@ -264,6 +343,13 @@ class VerseBox {
     $(this.verseBoxElement).find(`.tag[tag-id='${tagId}']`).effect("highlight", {color: color}, 3000);
   }
 
+  /**
+   * Build the markup used for a visible or hidden tag.
+   * @param {string} tag_title
+   * @param {number|string} [newTagId]
+   * @param {boolean} [visible=true]
+   * @returns {string} Tag HTML
+   */
   htmlForVisibleTag(tag_title, newTagId, visible=true) {
     let cssClass = visible ? 'tag' : 'tag hidden';
     let tagHtml = `<div class='${cssClass}' title='${i18n.t('bible-browser.tag-hint')}'`;
@@ -277,6 +363,17 @@ class VerseBox {
     return tagHtml;
   }
 
+  /**
+   * Apply an `assign` or `remove` action to the tooltip and, when changed,
+   * update tag data and start rebuilding visible tags. The rebuild is not
+   * awaited; optional highlighting is awaited after an idle period.
+   *
+   * @param {number|string} tag_id
+   * @param {string} tag_title
+   * @param {string} action - `assign` or `remove`
+   * @param {boolean} [highlight=false]
+   * @returns {Promise<void>}
+   */
   async changeVerseListTagInfo(tag_id, tag_title, action, highlight=false) {
     if (this.verseBoxElement == null) {
       return;
@@ -299,6 +396,14 @@ class VerseBox {
     }
   }
 
+  /**
+   * Derive a tooltip title array after assigning or removing a tag, avoiding
+   * duplicate assignments. New assignments are sorted.
+   * @param {string} tag_info_title - Existing comma-separated tooltip
+   * @param {string} tag_title
+   * @param {string} action - `assign` or `remove`
+   * @returns {string[]}
+   */
   getNewTagInfoTitleArray(tag_info_title, tag_title, action) {
     var already_there = false;
     var current_tag_info_title_array = new Array;
@@ -346,6 +451,13 @@ class VerseBox {
     return current_tag_info_title_array;
   }
 
+  /**
+   * Update the tooltip and its visibility class only when its title changes.
+   * @param {HTMLElement} tag_info
+   * @param {string[]} new_title_array
+   * @param {string} old_title
+   * @returns {boolean} Whether the title changed
+   */
   updateTagInfoTitle(tag_info, new_title_array, old_title) {
     var new_tag_info_title = "";
 
@@ -374,6 +486,12 @@ class VerseBox {
     }
   }
 
+  /**
+   * Add a global tag-data element or remove matching tag-data elements.
+   * @param {number|string} tag_id
+   * @param {string} tag_title
+   * @param {string} action - `assign` or `remove`
+   */
   updateTagDataContainer(tag_id, tag_title, action) {
     if (this.verseBoxElement == null) {
       return;
@@ -398,6 +516,13 @@ class VerseBox {
     }
   }
 
+  /**
+   * Build a tag-data element containing its title and ID.
+   * @param {string} tag_class
+   * @param {string} title
+   * @param {number|string} id
+   * @returns {string} Tag-data HTML
+   */
   newTagDataHtml(tag_class, title, id) {
     var new_tag_data_div = "<div class='" + tag_class + "'>";
     new_tag_data_div += "<div class='tag-title'>" + title + "</div>";

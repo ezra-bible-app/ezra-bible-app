@@ -21,7 +21,29 @@ const verseListController = require('../controllers/verse_list_controller.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
 const platformHelper = new PlatformHelper();
 
+/**
+ * Mutable UI state for one Bible tab. A tab may display a book, tagged
+ * verses, module-search results, or cross references, as indicated by
+ * `textType` (`book`, `tagged_verses`, `search_results`, or `xrefs`).
+ *
+ * The controller owns transitions between these modes: setters update only
+ * their documented fields and do not clear all state from the previous mode.
+ * The model also tracks translation IDs, search settings, navigation
+ * position, and cached rendered HTML. Fields are public because tab
+ * persistence and controllers also read and update them directly.
+ *
+ * TabController saves a shallow copy, replacing the non-serializable
+ * `tab_search` with null and adding cached HTML. `fromJsonObject` restores
+ * those properties and recreates the tab search UI; it does not validate the
+ * saved object.
+ *
+ * @category UI Model
+ */
 class Tab {
+  /**
+   * @param {?string} [defaultBibleTranslationId] - Initial translation ID
+   * @param {boolean} [interactive=true] - Whether the user added the tab
+   */
   constructor(defaultBibleTranslationId, interactive=true) {
     this.elementId = null;
     this.book = null;
@@ -57,6 +79,13 @@ class Tab {
     this.headersLoaded = false;
   }
 
+  /**
+   * A tab is valid when it has a translation and a non-null book, search term
+   * or cross-reference value, or a tag ID list other than the empty string.
+   * This checks stored values, not whether they match the current text type.
+   *
+   * @returns {boolean}
+   */
   isValid() {
     return this.getBibleTranslationId() != null &&
            (this.getBook() != null ||
@@ -65,6 +94,12 @@ class Tab {
             this.getXrefs() != null);
   }
 
+  /**
+   * Return the title for the current text type, or an empty string for an
+   * unrecognized type. Search titles are localized at the time of this call.
+   *
+   * @returns {?string}
+   */
   getTitle() {
     var tabTitle = "";
 
@@ -85,10 +120,23 @@ class Tab {
     return this.taggedVersesTitle;
   }
 
+  /**
+   * @param {string} searchTerm
+   * @returns {string} Localized search label followed by the search term
+   */
   getSearchTabTitle(searchTerm) {
     return i18n.t("menu.search") + ": " + searchTerm;
   }
 
+  /**
+   * Set the book and its displayed/reference titles and optional chapter.
+   * Saves the old book as `previousBook` and clears stored search results.
+   *
+   * @param {?string} bookCode
+   * @param {?string} bookTitle
+   * @param {?string} referenceBookTitle
+   * @param {number|string} [chapter]
+   */
   setBook(bookCode, bookTitle, referenceBookTitle, chapter=undefined) {
     this.previousBook = this.book;
     this.searchResults = null;
@@ -102,6 +150,12 @@ class Tab {
     return this.book;
   }
 
+  /**
+   * Return the current book code, tag title list, search term, or cross
+   * references according to `textType`; return null for other types.
+   *
+   * @returns {*} The stored content identifier or null
+   */
   getContentId() {
     var contentId = null;
 
@@ -134,6 +188,13 @@ class Tab {
     return this.previousBook;
   }
 
+  /**
+   * Compare the current book and primary translation with their previous
+   * values. The previous translation is set by `setBibleTranslationId` or
+   * during restoration; it is not initialized by the constructor.
+   *
+   * @returns {boolean}
+   */
   isBookChanged() {
     return this.book != this.previousBook || this.bibleTranslationId != this.previousBibleTranslationId;
   }
@@ -158,6 +219,10 @@ class Tab {
     return this.referenceBookTitle;
   }
 
+  /**
+   * Set the tag ID list and clear stored search results.
+   * @param {?string} tagIdList
+   */
   setTagIdList(tagIdList) {
     this.searchResults = null;
     this.tagIdList = tagIdList;
@@ -167,11 +232,16 @@ class Tab {
     return this.tagIdList;
   }
 
+  /**
+   * Set the tag title list and clear stored search results.
+   * @param {string} tagTitleList
+   */
   setTagTitleList(tagTitleList) {
     this.searchResults = null;
     this.tagTitleList = tagTitleList;
   }
 
+  /** @returns {string} The stored tag title list; `index` is ignored. */
   // eslint-disable-next-line no-unused-vars
   getTagTitleList(index=undefined) {
     return this.tagTitleList;
@@ -189,6 +259,10 @@ class Tab {
     return this.searchTerm;
   }
 
+  /**
+   * Store module-search results and mark them as not yet displayed in the tab.
+   * @param {*} searchResults
+   */
   setSearchResults(searchResults) {
     this.searchResults = searchResults;
     this.searchResultsInTab = false;
@@ -210,10 +284,21 @@ class Tab {
     this.searchResultsDisplayMode = displayMode;
   }
 
+  /**
+   * @returns {string} Stored mode, falling back to `current-tab` when falsy
+   */
   getSearchResultsDisplayMode() {
     return this.searchResultsDisplayMode || 'current-tab';
   }
 
+  /**
+   * Update the module-search options retained for this tab.
+   * @param {string} searchType
+   * @param {string} searchScope
+   * @param {boolean} caseSensitive
+   * @param {boolean} wordBoundaries
+   * @param {boolean} extendedVerseBoundaries
+   */
   setSearchOptions(searchType, searchScope, caseSensitive, wordBoundaries, extendedVerseBoundaries) {
     this.searchOptions['searchType'] = searchType;
     this.searchOptions['searchScope'] = searchScope;
@@ -226,6 +311,11 @@ class Tab {
     return this.searchOptions;
   }
 
+  /**
+   * Store the book used when the module-search scope is the current book.
+   * @param {?string} bookCode
+   * @param {?string} bookTitle
+   */
   setSearchScopeBook(bookCode, bookTitle) {
     this.searchScopeBookCode = bookCode;
     this.searchScopeBookTitle = bookTitle;
@@ -247,6 +337,10 @@ class Tab {
     return this.searchCancelled;
   }
 
+  /**
+   * Set cross references and clear stored search results.
+   * @param {*} xrefs - Cross-reference data or null
+   */
   setXrefs(xrefs) {
     this.searchResults = null;
     this.xrefs = xrefs;
@@ -272,6 +366,11 @@ class Tab {
     return this.xrefTitle;
   }
 
+  /**
+   * Record the old text type before setting the new one. Other content
+   * fields are not reset.
+   * @param {?string} textType
+   */
   setTextType(textType) {
     this.previousTextType = this.textType;
     this.textType = textType;
@@ -293,6 +392,10 @@ class Tab {
     return this.lastHighlightedNavElementIndex;
   }
 
+  /**
+   * Record the current primary translation as previous before replacing it.
+   * @param {?string} bibleTranslationId
+   */
   setBibleTranslationId(bibleTranslationId) {
     this.previousBibleTranslationId = this.bibleTranslationId;
     this.bibleTranslationId = bibleTranslationId;
@@ -314,6 +417,12 @@ class Tab {
     return this.cachedText;
   }
 
+  /**
+   * Whether the current mode represents a verse list. Tagged verses require a
+   * non-null tag ID list (which may be empty); cross references require
+   * non-null xrefs; search results need no additional value.
+   * @returns {boolean}
+   */
   isVerseList() {
     return this.textType == 'tagged_verses' && this.tagIdList != null ||
            this.textType == 'search_results' ||
@@ -336,10 +445,19 @@ class Tab {
     return this.location;
   }
 
+  /**
+   * Store the scroll-restoration location supplied by the tab controller.
+   * @param {*} value - Scroll position, anchor, `top`, or null
+   */
   setLocation(value) {
     this.location = value;
   }
 
+  /**
+   * Create and initialize the in-tab search UI for the given verse-list frame.
+   * This requires the corresponding tab DOM to exist.
+   * @param {number} [tabIndex] - Defaults to the current tab
+   */
   initTabSearch(tabIndex=undefined) {
     var verseListFrame = verseListController.getCurrentVerseListFrame(tabIndex);
 
@@ -358,6 +476,15 @@ class Tab {
   }
 }
 
+/**
+ * Restore saved properties onto a new Tab, recreate its in-tab search UI, and
+ * set the previous translation to the restored primary translation. The caller
+ * is responsible for validation and ensuring the tab DOM exists.
+ *
+ * @param {Object} jsonObject - Saved tab properties
+ * @param {number} tabIndex - Index used to locate the verse-list frame
+ * @returns {Tab}
+ */
 Tab.fromJsonObject = function(jsonObject, tabIndex) {
   var tab = new Tab();
 
