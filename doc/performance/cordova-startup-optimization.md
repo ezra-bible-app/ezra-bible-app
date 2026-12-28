@@ -58,10 +58,10 @@ The independent layers have different storage mechanisms:
 | Local module snapshot | `ezra.localModuleSnapshot` in `localStorage` | Module lists, module IDs, apocrypha flags and Strong's availability | NSI facade |
 | Database startup snapshot | `ezra.dbStartupCache` in `localStorage` | Tag list/count, note files and cached Bible-book records | Database facade |
 
-See [`cache_controller.js`](../app/frontend/controllers/cache_controller.js),
-[`local_module_snapshot_helper.js`](../app/frontend/helpers/local_module_snapshot_helper.js),
-[`db_startup_cache_helper.js`](../app/frontend/helpers/db_startup_cache_helper.js),
-and [`cordova_platform.js`](../app/frontend/platform/cordova_platform.js).
+See [`cache_controller.js`](../../app/frontend/controllers/cache_controller.js),
+[`local_module_snapshot_helper.js`](../../app/frontend/helpers/local_module_snapshot_helper.js),
+[`db_startup_cache_helper.js`](../../app/frontend/helpers/db_startup_cache_helper.js),
+and [`cordova_platform.js`](../../app/frontend/platform/cordova_platform.js).
 
 ## Cordova startup sequence
 
