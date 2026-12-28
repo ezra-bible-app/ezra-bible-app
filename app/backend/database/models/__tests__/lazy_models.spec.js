@@ -8,12 +8,11 @@ const Sequelize = require('sequelize');
 const createModels = require('../index');
 
 const modelNames = [
-  'BibleBook', 'BibleTranslation', 'MetaRecord', 'Note', 'NoteFile', 'Tag',
-  'TagGroup', 'TagGroupMember', 'TagNote', 'Verse', 'VerseReference', 'VerseTag'
+  'BibleBook', 'MetaRecord', 'Note', 'NoteFile', 'Tag',
+  'TagGroup', 'TagGroupMember', 'TagNote', 'VerseReference', 'VerseTag'
 ];
 const associationNames = {
   BibleBook: ['VerseReferences'],
-  BibleTranslation: ['Verses'],
   Note: ['VerseReference'],
   NoteFile: ['Notes'],
   Tag: ['TagGroups', 'VerseReferences'],
@@ -103,7 +102,6 @@ describe('lazy database models', () => {
     expect(db.NoteFile.associations.Notes.target).toBe(db.Note);
     expect(db.Tag.associations.VerseReferences.target).toBe(db.VerseReference);
     expect(db.TagGroup.associations.Tags.target).toBe(db.Tag);
-    expect(db.BibleTranslation.associations.Verses.target).toBe(db.Verse);
     expect(db.Tag.associations.VerseReferences.through.model.name).toBe('VerseTags');
     expect(db.Tag.associations.VerseReferences.through.model).not.toBe(db.VerseTag);
     expect(db.Tag.associations.TagGroups.through.model.name).toBe('TagGroupMembers');

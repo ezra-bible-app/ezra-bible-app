@@ -42,7 +42,6 @@ const configureSqliteConnections = require('../sqlite_pragmas');
 
 const modelDefinitions = {
   BibleBook: { load: () => require('./biblebook'), dependencies: ['VerseReference'] },
-  BibleTranslation: { load: () => require('./bibletranslation'), dependencies: ['Verse'] },
   MetaRecord: { load: () => require('./metarecord'), dependencies: [] },
   Note: { load: () => require('./note'), dependencies: ['VerseReference', 'NoteFile'] },
   NoteFile: { load: () => require('./notefile'), dependencies: ['Note'] },
@@ -50,7 +49,6 @@ const modelDefinitions = {
   TagGroup: { load: () => require('./taggroup'), dependencies: ['Tag'] },
   TagGroupMember: { load: () => require('./taggroupmember'), dependencies: [] },
   TagNote: { load: () => require('./tagnote'), dependencies: ['Tag'] },
-  Verse: { load: () => require('./verse'), dependencies: ['BibleTranslation'] },
   VerseReference: { load: () => require('./versereference'), dependencies: ['Tag', 'Note', 'BibleBook'] },
   VerseTag: { load: () => require('./versetag'), dependencies: [] }
 };
