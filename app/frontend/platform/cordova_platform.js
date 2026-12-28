@@ -49,6 +49,17 @@ class CordovaPlatform {
     uiHelper.showGlobalLoadingIndicator();
 
     document.addEventListener('deviceready', async () => {
+      if (window.device && device.platform === 'iOS' && device.isVirtual) {
+        const viewport = document.querySelector('meta[name="viewport"]');
+        if (viewport && viewport.content.includes('viewport-fit=contain')) {
+          // Avoid a WebKit visual viewport offset that misdirects Simulator clicks.
+          viewport.content = viewport.content.replace('viewport-fit=contain', 'viewport-fit=cover');
+          document.body.classList.add('ios-simulator-viewport');
+        } else {
+          console.error('Cannot configure iOS Simulator viewport: expected viewport-fit=contain.');
+        }
+      }
+
       syncAndroidStatusBar();
 
       var isDebug = await this.isDebug();
