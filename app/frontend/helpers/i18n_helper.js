@@ -18,7 +18,19 @@
 
 
 /**
- * This module contains utility functions to get various locale specific data (internationalization functions)
+ * Frontend utilities for locale-specific text, references and display data.
+ *
+ * Provides chapter and psalm labels, translations for a specified language,
+ * localized dates and language names, with optional native language names.
+ * Reference separators use the application's default or, when a module code is
+ * supplied, the module language's translation when available.
+ *
+ * SWORD book-name translations and abbreviations are obtained through NSI IPC.
+ * Translated SWORD strings are cached in memory by locale and original string;
+ * abbreviations use the current tab's Bible translation and the current locale.
+ * These helpers depend on the application's i18n controller, i18next and, where
+ * applicable, the initialized frontend and IPC globals.
+ *
  * @module i18NHelper
  * @category Utility
  */
