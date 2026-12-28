@@ -8,6 +8,15 @@ Thank you for your interest in contributing to Ezra Bible App. Contributions inc
 - **Translations:** Add the locale, preserve product and SWORD-related names, and submit a pull request for review.
 - **Development:** Recompile Pug templates after editing them, and run the relevant unit or acceptance tests. Android production builds use Browserify and have additional constraints.
 
+`sanitize-html` is pinned to 2.17.5 because later releases use an ESM-only
+`htmlparser2` that Browserify cannot bundle and require Node.js 22.12 or later.
+This temporary pin has known security advisories, including advisories against
+its parser dependencies. The reported sanitizer XSS cases require options
+outside the current app allowlists; do not broaden those allowlists without
+reviewing the advisories. Revisit the pin when the Cordova bundler and
+supported Node.js versions can use a patched release; verify `npm run bundle`
+and the sanitizer tests before upgrading.
+
 For local Strong's installation testing, close the app and run `npm run uninstall-strongs` to remove the Strong's Greek and Hebrew module files and configuration from `~/.sword`. This does not remove modules installed elsewhere.
 
 See the [Contributing to Ezra Bible App wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Contributing-to-Ezra-Bible-App) for the full contribution guidelines, translation workflow, development hints, and testing instructions.
