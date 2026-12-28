@@ -264,6 +264,30 @@ completion difference is not conclusive given the small, sequential sample.
 The experiment was reverted; the current implementation retains localStorage.
 It did not measure switching between multiple tabs.
 
+## Comparison with app master
+
+On the same moto g41, the app submodule's current caching branch (`d157622e7b`)
+was compared with its local `master` (`7f98a60f83`), using the same Cordova
+wrapper and debug build. Each warm launch restored the same single book tab
+containing 15 verses. The timer ran from WebView navigation until the tab
+controller reported loading complete, followed by two animation frames.
+
+| Version and run order | Runs | Median tab load | Range |
+| --- | ---: | ---: | ---: |
+| Current, before master | 5 | 6.656 s | 6.359–6.785 s |
+| App master | 5 | 7.243 s | 6.732–7.311 s |
+| Current, after master | 5 | 6.438 s | 6.343–6.667 s |
+
+Across both current batches, the median was 6.494 s, approximately 0.748 s
+(10.3%) less than master. The small sample and sequential batches limit the
+conclusion, and the branches differ in more than caching, so the difference
+cannot be attributed solely to the cache. This measures restored-tab loading,
+not switching among tabs or time from the Android launcher.
+
+For reference, the `startupCompleted` medians were 9.514 s for the combined
+current runs and 7.564 s for master. Their startup code sets that flag at
+different points, so these numbers are not equivalent completion milestones.
+
 ## Implementation checklist
 
 When adding a startup cache entry:
