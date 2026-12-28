@@ -989,3 +989,26 @@ body.ios-simulator-viewport .ui-dialog {
   height: calc(100vh - var(--safe-area-top) - var(--safe-area-bottom)) !important;
   box-sizing: border-box;
 }
+
+body.Cordova.IOS .privacy-options-dialog {
+  top: var(--safe-area-top) !important;
+  height: calc(100vh - var(--safe-area-top) - var(--safe-area-bottom)) !important;
+  box-sizing: border-box;
+  flex-direction: column;
+}
+
+body.Cordova.IOS .privacy-options-dialog > .ui-dialog-titlebar,
+body.Cordova.IOS .privacy-options-dialog > .ui-dialog-buttonpane {
+  flex: none;
+}
+
+body.Cordova.IOS .privacy-options-dialog > .ui-dialog-buttonpane {
+  padding-right: 3em !important;
+}
+
+body.Cordova.IOS .privacy-options-dialog > .ui-dialog-content {
+  flex: 1 1 auto;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow-y: auto;
+}

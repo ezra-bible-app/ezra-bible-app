@@ -399,6 +399,11 @@ class Startup {
       dialogOptions.resizable = false;
       dialogOptions.modal = true;
       dialogOptions.dialogClass = 'ezra-dialog privacy-options-dialog';
+      if (this._platformHelper.isCordova() && this._platformHelper.isIOS()) {
+        dialogOptions.open = () => {
+          $dialogBox.dialog('widget').css('display', 'flex');
+        };
+      }
       dialogOptions.close = () => {
         $dialogBox.dialog('destroy');
         $dialogBox.remove();
