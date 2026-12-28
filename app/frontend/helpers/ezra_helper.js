@@ -17,7 +17,20 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 /**
- * This module contains utility functions that are used through the app
+ * Shared frontend utilities for scheduling, DOM manipulation and common UI tasks.
+ *
+ * Timing helpers provide delays, idle scheduling with a 100 ms timeout fallback,
+ * and a requestAnimationFrame callback with a timer fallback. DOM helpers scroll
+ * an element within a container, create template elements and document fragments
+ * from HTML, and display a localized modal dialog. Other helpers select the
+ * platform-specific frontend object, escape regular-expression characters and
+ * remove the first matching item from an array.
+ *
+ * The HTML helpers parse markup without sanitizing it; callers must ensure that
+ * interpolated or supplied content is safe. DOM, dialog and platform functions
+ * rely on browser globals and, where applicable, the application's platform,
+ * localization and UI helpers.
+ *
  * @module ezraHelper
  * @category Utility
  */
