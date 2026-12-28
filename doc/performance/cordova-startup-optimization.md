@@ -5,6 +5,89 @@ between launching Ezra Bible App on Cordova and showing usable UI. The design
 allows the frontend to render from persisted state while SWORD and the database
 backend are still initializing.
 
+## Physical-device startup measurements
+
+Startup profiling is disabled by default. To opt in on a debuggable Cordova
+build, attach Chrome's `chrome://inspect` to Android WebView or Safari Web
+Inspector to iOS, then run in the WebView console:
+
+```js
+localStorage.setItem('ezra.startupProfiling', '1');
+```
+
+Wait for the WebView to persist the setting before force-stopping the app, then
+cold-launch it again; reloads are not cold launches. To disable profiling, run
+`localStorage.removeItem('ezra.startupProfiling')` in the same WebView and
+allow time for the removal to persist before terminating the process. The
+setting persists across launches and may persist across
+updates; remove it after measurement. It can also be enabled in a profiling
+build before collecting release-like measurements. Do not clear application
+storage just to enable or disable profiling.
+
+Each milestone is logged separately as `STARTUP_PROFILE` followed by JSON with
+`name` and `ms`. Times are `performance.now()` milliseconds relative to the
+WebView navigation time origin, not native process launch. Milestones are:
+
+| Name | Meaning |
+| --- | --- |
+| `web-entry` | Early head script executed. |
+| `dom-ready` | `DOMContentLoaded`. |
+| `device-ready` | Cordova `deviceready`. |
+| `node-start` | Immediately before requesting Node engine startup. |
+| `node-start-accepted` | The plugin accepted the Node engine start request; the script may not yet be ready. |
+| `node-bridge-ready` | The Node script reports its non-persistent IPC handlers are initialized. |
+| `persistent-ipc-start` | Persistent settings IPC initialization requested. |
+| `persistent-ipc-ready` | Persistent settings IPC initialization completed. |
+| `sword-start` | SWORD initialization requested. |
+| `sword-ready` | SWORD initialization completed. |
+| `database-start` | Database initialization requested. |
+| `database-ready` | Database initialization returned a valid result; a negative result denotes a recovery/error outcome. |
+| `meaningful-content-frame` | Two animation-frame callbacks after the existing restored-content milestone; a rendering proxy, which can include placeholders. |
+| `controls-unlocked` | Startup subscribers completed and the startup CSS gate was removed; an app-specific interactivity proxy, not standard TTI. |
+| `first-contentful-paint` | Browser paint entry, or `null` when unavailable or not yet reported. |
+
+SWORD, database and UI work can overlap; milestone order is not guaranteed. A
+missing later milestone may indicate a startup failure or a user-interaction
+gate. The meaningful-content marker is a frame proxy, not proof pixels reached
+the display; it may appear after controls unlock. No user data is logged.
+
+On Android, `adb logcat -s chromium:I` can capture WebView console output; filter
+for `STARTUP_PROFILE`. Use `adb shell am start -W -S -n
+net.ezrabibleapp.cordova/.MainActivity` for a cold-process launch and native
+activity timing, without clearing app data. On iOS, use Safari Web Inspector
+and Instruments' app-launch trace. Native launch timings and WebView navigation
+timings use different time origins: do not subtract them without clock
+correlation. FCP support varies by WebView, particularly on iOS.
+
+For a baseline, collect repeated samples on physical devices and report median
+and p90, device and OS, build type, WebView version, and separate first
+install/update, cached cold-process, and empty-cache/offline scenarios. Preserve
+user data when preparing scenarios; first-install and cache-clearing tests
+require an appropriate test installation or explicit consent. Debug builds can
+differ significantly from release builds.
+
+### Example device verification
+
+On 2026-12-28, a debug APK was installed over the existing installation on a
+physical moto g41 (Android 12, Android System WebView 159.0.8154.107). The
+existing app data was retained. The first cold launch after the APK update and
+three subsequent cold-process launches produced:
+
+| Scenario | Android `TotalTime` | WebView FCP | Meaningful-frame proxy | Controls unlocked |
+| --- | ---: | ---: | ---: | ---: |
+| First launch after update | 2,811 ms | 1,920 ms | 10,584 ms | 13,126 ms |
+| Subsequent cold launch 1 | 2,580 ms | 1,552 ms | 5,884 ms | 8,802 ms |
+| Subsequent cold launch 2 | 2,395 ms | 1,408 ms | 5,700 ms | 8,825 ms |
+| Subsequent cold launch 3 | 2,441 ms | 1,352 ms | 5,719 ms | 8,740 ms |
+
+These are verification samples, not a statistically meaningful p90 or a
+release-build comparison. `TotalTime` is Android activity launch timing; the
+other values use the WebView navigation origin and must not be added to it.
+The WebView was inspected to enable profiling, which can affect measurements.
+The after-update run is not equivalent to a fresh install. These samples
+preceded the addition of the separate Node bridge-readiness marker; a later
+device run verified that marker as well.
+
 ## Goals
 
 A Cordova launch has three potentially slow native/backend phases:

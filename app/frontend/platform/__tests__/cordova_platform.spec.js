@@ -44,6 +44,7 @@ describe('Cordova startup', () => {
     delete window.StatusBar;
     delete window.uiHelper;
     delete window.device;
+    delete window.startupProfile;
     document.head.querySelector('meta[name="viewport"]')?.remove();
     document.body.removeAttribute('style');
     document.body.classList.remove('ios-simulator-viewport');
@@ -118,5 +119,16 @@ describe('Cordova startup', () => {
     expect(cordovaPlatform.isDebug).toHaveBeenCalledTimes(1);
     expect(StatusBar.styleDefault.mock.invocationCallOrder[0]).toBeLessThan(cordovaPlatform.isDebug.mock.invocationCallOrder[0]);
     document.removeEventListener('deviceready', ready);
+  });
+
+  it('records backend readiness only when the Node initialization message arrives', () => {
+    window.startupProfile = { mark: jest.fn() };
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const platform = new CordovaPlatform();
+    platform.mainProcessListener('another message');
+    platform.mainProcessListener('nodejs: cordova_main.js loaded / data dir: /app');
+    expect(window.startupProfile.mark).toHaveBeenCalledTimes(1);
+    expect(window.startupProfile.mark).toHaveBeenCalledWith('node-bridge-ready');
+    expect(log).toHaveBeenCalledTimes(2);
   });
 });

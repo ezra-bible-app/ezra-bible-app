@@ -294,6 +294,7 @@ class CordovaPlatform {
     console.log("Starting up nodejs engine!");
     nodejs.channel.setListener(this.mainProcessListener);
 
+    if (window.startupProfile) window.startupProfile.mark('node-start');
     nodejs.startWithScript(`
       console.log("Running NodeJS on platform " + process.platform);
 
@@ -302,7 +303,8 @@ class CordovaPlatform {
       global.main = new Main();
       main.init(${isDebug});
 
-    `, async () => {
+    `, async (error) => {
+      if (!error && window.startupProfile) window.startupProfile.mark('node-start-accepted');
 
       uiHelper.updateLoadingSubtitle("cordova.init-i18n", "Initializing i18n");
 
@@ -340,9 +342,11 @@ class CordovaPlatform {
     window.ipcGeneral = new IpcGeneral();
 
     console.log("Initializing persistent IPC ...");
+    if (window.startupProfile) window.startupProfile.mark('persistent-ipc-start');
     if (await ipcGeneral.initPersistentIpc(androidVersion) !== true) {
       throw new Error('Failed to initialize persistent IPC.');
     }
+    if (window.startupProfile) window.startupProfile.mark('persistent-ipc-ready');
 
     // Now that persistent IPC (settings backend) is ready, we can create ipcSettings
     // early so that cacheController can be used before startup.initApplication().
@@ -361,10 +365,12 @@ class CordovaPlatform {
       if (!hasCachedTabs || !hasModuleSnapshot) {
         uiHelper.updateLoadingSubtitle("cordova.init-sword", "Initializing SWORD");
       }
+      if (window.startupProfile) window.startupProfile.mark('sword-start');
       if (await ipcGeneral.initSword() !== true) {
         throw new Error('Failed to initialize SWORD.');
       }
       window.swordInitialized = true;
+      if (window.startupProfile) window.startupProfile.mark('sword-ready');
     })();
 
     // Let cached tabs render without competing with database initialization.
@@ -392,11 +398,13 @@ class CordovaPlatform {
       if (!hasCachedTabs || !hasDbStartupCache) {
         uiHelper.updateLoadingSubtitle("cordova.init-database", "Initializing database");
       }
+      if (window.startupProfile) window.startupProfile.mark('database-start');
       const initDbResult = await ipcGeneral.initDatabase(androidVersion, connectionType);
       if (!Number.isInteger(initDbResult)) {
         throw new Error('Failed to initialize database: no valid result received.');
       }
       window.dbInitialized = true;
+      if (window.startupProfile) window.startupProfile.mark('database-ready');
       delete window.cordovaStartDatabase;
       return initDbResult;
     })();
@@ -431,6 +439,10 @@ class CordovaPlatform {
 
   mainProcessListener(message) {
     console.log(message);
+    if (window.startupProfile && typeof message === 'string' &&
+        message.startsWith('nodejs: cordova_main.js loaded / data dir:')) {
+      window.startupProfile.mark('node-bridge-ready');
+    }
   }
 
   toggleFullScreen() {

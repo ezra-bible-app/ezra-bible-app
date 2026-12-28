@@ -51,10 +51,12 @@ describe('Cordova database startup scheduling', () => {
     delete window.cordovaSwordReady;
     delete window.cordovaBackendReady;
     delete window.cordovaStartDatabase;
+    delete window.startupProfile;
     jest.restoreAllMocks();
   });
 
   it('starts on tab load with complete caches and only initializes once', async () => {
+    window.startupProfile = { mark: jest.fn() };
     await platform.initPersistenceAndStart();
     await window.cordovaSwordReady;
     expect(general.initDatabase).not.toHaveBeenCalled();
@@ -64,6 +66,10 @@ describe('Cordova database startup scheduling', () => {
     expect(general.initDatabase).toHaveBeenCalledTimes(1);
     expect(window.dbInitialized).toBe(true);
     expect(window.cordovaStartDatabase).toBeUndefined();
+    expect(window.startupProfile.mark.mock.calls).toEqual([
+      ['persistent-ipc-start'], ['persistent-ipc-ready'], ['sword-start'],
+      ['sword-ready'], ['database-start'], ['database-ready']
+    ]);
   });
 
   it('starts on demand without waiting for tab load', async () => {

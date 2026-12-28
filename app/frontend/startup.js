@@ -589,6 +589,12 @@ class Startup {
     // Wait for the first fully settled and correctly-scrolled frame before recording T2.
     await waitForRenderedFrame();
     await this.recordStartupMilestone('t2FirstMeaningfulContentVisible');
+    if (window.startupProfile) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.startupProfile.mark('meaningful-content-frame');
+        window.startupProfile.reportPaint();
+      }));
+    }
 
     if (window.cordovaStartDatabase) window.cordovaStartDatabase();
     initDbResult = await initDbResult;
@@ -601,6 +607,9 @@ class Startup {
     } finally {
       // Re-enable all menu buttons now that startup is fully completed.
       document.body.classList.remove('startup-in-progress');
+    }
+    if (window.startupProfile) {
+      window.startupProfile.mark('controls-unlocked');
     }
 
     setTimeout(() => {

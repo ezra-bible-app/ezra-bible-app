@@ -46,6 +46,7 @@ describe('Cordova startup', () => {
     delete window.app_controller;
     delete window.theme_controller;
     delete window.cordovaStartDatabase;
+    delete window.startupProfile;
     document.body.innerHTML = '';
     document.body.className = '';
   });
@@ -87,6 +88,7 @@ describe('Cordova startup', () => {
     let finishDatabase;
     const databaseReady = new Promise(resolve => { finishDatabase = resolve; });
     window.cordovaStartDatabase = jest.fn(() => finishDatabase(0));
+    window.startupProfile = { mark: jest.fn(), reportPaint: jest.fn() };
     document.body.classList.add('startup-in-progress');
 
     await startup.initApplication(databaseReady);
@@ -98,8 +100,11 @@ describe('Cordova startup', () => {
       .toBeLessThan(eventController.publishAsync.mock.invocationCallOrder[0]);
     expect(app_controller.startupCompleted).toBe(true);
     expect(document.body.classList.contains('startup-in-progress')).toBe(false);
+    expect(window.startupProfile.mark).toHaveBeenCalledWith('controls-unlocked');
     expect(bibleSyncController.init).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(3000);
+    expect(window.startupProfile.mark).toHaveBeenCalledWith('meaningful-content-frame');
+    expect(window.startupProfile.reportPaint).toHaveBeenCalledTimes(1);
     expect(cloudSyncController.showSyncResultMessage).toHaveBeenCalledTimes(1);
   });
 });
