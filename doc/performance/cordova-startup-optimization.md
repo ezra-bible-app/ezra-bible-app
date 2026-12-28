@@ -119,6 +119,94 @@ available for this comparison. Profiling was disabled afterward.
 The experimental SWORD scheduling change was subsequently reverted; the
 results are retained here for reference.
 
+### Secondary UI first-use scheduling experiment
+
+An experiment moved comparison and devotional panel initialization to first
+activation, along with the devotional stylesheet. Restored desktop panels were
+prepared before activation; mobile panels remained closed at startup. Other
+panels remained eager because startup code, event subscribers or direct
+instance access depend on them. Dropbox initialization and automatic sync
+remained early.
+
+The notes controller and chart retained their early subscriptions, but the
+experiment loaded CodeMirror and Chart styles on first use and required the
+DOCX generator at export time. The experiment applied to Cordova and Electron.
+Browserify still includes statically discoverable runtime-lazy modules in the
+initial bundle: this is execution and stylesheet scheduling, not bundle
+splitting or a demonstrated reduction in download or parsing cost.
+
+The implementation was reverted: the observed differences did not justify
+its complexity, including concurrent panel switching, feature changes, CSS
+cascade ordering, error handling and restored-panel behavior. Measurements
+below document the experiment, not the current implementation.
+
+#### Android comparison
+
+On 2026-12-28, a debug APK was tested on the same moto g41, Android 12 and
+WebView 159.0.8154.107 with profiling enabled and existing data retained. The
+first post-update launch was excluded; each row below contains three subsequent
+cached cold-process launches in milliseconds:
+
+| Metric | Before samples | After samples | Median before → after |
+| --- | --- | --- | ---: |
+| Android activity `TotalTime` | 2,460, 2,523, 2,616 | 2,469, 2,823, 2,383 | 2,523 → 2,469 |
+| WebView FCP | 1,468, 1,532, 1,680 | 1,572, 1,256, 1,384 | 1,532 → 1,384 |
+| Meaningful-frame proxy | 5,833, 5,833, 5,956 | 5,606, 5,227, 5,650 | 5,833 → 5,606 |
+| Controls unlocked | 8,821, 8,437, 8,757 | 8,594, 7,717, 8,646 | 8,757 → 8,594 |
+| Panel stylesheet wait | 24.6, 27.0, 23.9 | 16.0, 17.0, 20.0 | 24.6 → 17.0 |
+
+These are only three samples per build, not a reliable p90 or evidence of
+causation or a guaranteed speedup. Android activity timing and WebView timings
+have different origins. The post-change timing build predates subsequent
+availability-race and CSS-order safeguards; those safeguards are separately
+verified, not represented by these measurements. Debugging and profiling can
+affect timings. No iOS measurement was available.
+
+The following opt-in constructor and panel `init()` wall-time medians are in
+milliseconds. They exclude module evaluation and do not capture all nested
+asynchronous subscriber work or subsequent controller methods:
+
+| Initializer | Before | After |
+| --- | ---: | ---: |
+| verse_box_helper | 0.4 | 0.4 |
+| verse_selection | 0.4 | 0.3 |
+| tag_selection_menu | 1.5 | 1.1 |
+| tag-statistics-panel | 3.3 | 2.7 |
+| module_search_controller | 0.8 | 0.6 |
+| translation_controller | 0.5 | 0.4 |
+| text_controller | 1.3 | 1.0 |
+| docxExport constructor | 0.3 | 0.2 |
+| verse_context_controller | 0.3 | 0.2 |
+| tab_controller | 0.3 | 0.2 |
+| optionsMenu | 0.3 | 0.2 |
+| navigation_pane | 0.4 | 0.4 |
+| compare-panel | 0.3 | deferred |
+| commentary-panel | 14.8 | 12.6 |
+| dictionary-panel | 0.8 | 0.8 |
+| notes-panel | 0.6 | 0.7 |
+| book_selection_menu | 0.3 | 0.2 |
+| verse_list_popup | 0.2 | 0.2 |
+| word-study-panel | 7.8 | 7.1 |
+| notes_controller | 0.7 | 0.6 |
+| sword_notes | 0.3 | 0.2 |
+| info_popup | 1.0 | 0.9 |
+| textSizeSettings | 0.3 | 0.4 |
+| verse_statistics_chart | 0.2 | 0.3 |
+| mobile_tab_controller | 0.3 | 0.3 |
+| tag-panel | 1.9 | 1.7 |
+| devotional-panel | 0.9 | deferred |
+
+Single first-use verification samples on that device were 18 ms for comparison,
+85.9 ms for devotional, 121.4 ms for the CodeMirror editor and 166.1 ms for
+the chart. The devotional feature was disabled in the existing configuration,
+so its internal activation path was exercised without persisting a setting;
+the editor and chart checks used temporary in-memory fixtures. These samples
+are not representative latency distributions. The experiment's first-use
+profiling markers were one-shot, including when a first attempt failed;
+retries were not separately timed. The experiment's final APK was also
+cold-launched and the comparison panel opened successfully on the device.
+Profiling was disabled afterward without clearing application data.
+
 ## Goals
 
 A Cordova launch has three potentially slow native/backend phases:
