@@ -342,6 +342,38 @@ workload. Each run restored the same single 15-verse tab on the same phone.
 The samples were sequential rather than randomized, so device and run-to-run
 variation remain possible.
 
+## Cordova bridge serialization experiment
+
+The `nodejs-mobile-cordova` bridge serializes each event payload as JSON inside a
+second JSON-encoded envelope. An isolated prototype replaced this with a single
+JSON encoding on both the WebView and Node sides. This changes the wire format
+and was tested only as a temporary replacement, not as a compatible plugin release.
+
+On the moto g41, a separate echo app measured five batches of 100 sequential
+round trips per payload. The median of the batch medians was 5.3 ms with the
+original bridge versus 5.2 ms with the prototype for an empty payload, and
+33.0 versus 31.2 ms for 16 KB of plain text. For synthetic quote- and
+backslash-heavy payloads, the medians were 21.4 versus 13.3 ms at 1 KB and
+137.2 versus 87.0 ms at 16 KB. These measurements include both directions and
+the echo handler; they do not represent actual startup payload distributions.
+
+The prototype was then packaged temporarily with Ezra and compared with the
+original bridge in an original/prototype/original sequence. Each batch contained
+five warm launches restoring the same single book tab with 42 verses. Tab
+readiness was measured from WebView navigation until tab loading completed and
+two animation frames had passed:
+
+| Bridge and run order | Median tab readiness | Range | Median startup completion |
+| --- | ---: | ---: | ---: |
+| Original, before | 4.765 s | 4.561–4.930 s | 8.677 s |
+| Single-serialization prototype | 4.772 s | 4.672–4.952 s | 8.414 s |
+| Original, afterward | 4.770 s | 4.594–4.889 s | 8.773 s |
+
+The prototype showed no meaningful tab-readiness improvement in this workload.
+The startup-completion difference is inconclusive given the small sequential
+samples. This does not measure launcher time, multi-tab switching, cold starts or
+other devices. The original app and bridge were restored after the experiment.
+
 ## Implementation checklist
 
 When adding a startup cache entry:
