@@ -399,7 +399,7 @@ class CordovaPlatform {
       await ipcDb.initDbStartupCacheRefresh();
       if (hasCachedTabs && hasDbStartupCache) {
         await app_controller.book_selection_menu.updateAvailableBooks();
-        await eventController.publishAsync('on-db-refresh');
+        await eventController.publishAsync('on-db-refresh', { startup: true });
       }
     });
 
