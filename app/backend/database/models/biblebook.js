@@ -417,15 +417,6 @@ module.exports = (sequelize, DataTypes) => {
     return sequelize.query(query, { model: global.models.BibleBook });
   };
 
-  BibleBook.findByVerseReferenceIds = function(verseReferenceIds) {
-    var query = "SELECT * FROM BibleBooks b" +
-                " INNER JOIN VerseReferences vr ON vr.bibleBookId = b.id" +
-                " WHERE vr.id IN (" + verseReferenceIds + ")" +
-                " GROUP BY b.number ORDER BY b.number ASC";
-    
-    return sequelize.query(query, { model: global.models.BibleBook }); 
-  };
-
   BibleBook.findByXrefs = function(xrefs) {
     let bibleBooks = [];
 
@@ -474,15 +465,6 @@ module.exports = (sequelize, DataTypes) => {
     return sequelize.query(query, { model: global.models.BibleBook });   
   };
 
-  BibleBook.getShortTitleById = async function(id) {
-    if (id == null || id.length == 0) {
-      return null;
-    } else {
-      var bibleBook = await BibleBook.findByPk(id);
-      return bibleBook.shortTitle;
-    }
-  };
-
   BibleBook.swordBooktoEzraBook = function(swordBook) {
     return global.bookMap[swordBook];
   };
@@ -509,10 +491,6 @@ module.exports = (sequelize, DataTypes) => {
     }
 
     return bookId == null ? null : await BibleBook.findByPk(bookId);
-  };
-
-  BibleBook.getBookMap = function() {
-    return global.bookMap;
   };
 
   BibleBook.findBookTitle = function(title) {
