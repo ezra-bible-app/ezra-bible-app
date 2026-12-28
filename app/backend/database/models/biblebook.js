@@ -446,7 +446,7 @@ module.exports = (sequelize, DataTypes) => {
         }
       }
 
-      currentBook = "'" + currentBookShortName + "'";
+      let currentBook = "'" + currentBookShortName + "'";
       bibleBooks.push(currentBook);
     }
 
