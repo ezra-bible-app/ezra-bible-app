@@ -16,7 +16,7 @@ not resolve until Cordova dependencies and platforms have been prepared.
 
 ## High impact
 
-### 1. Establish a physical-device baseline
+### 1. Establish a physical-device baseline — Done
 
 **Files and dependencies:** [startup.js:165](../../app/frontend/startup.js#L165),
 [ipc_general.js:38](../../app/frontend/ipc/ipc_general.js#L38),
@@ -85,7 +85,7 @@ considering a tree-shaking-capable bundler.
 Runtime feature flags in [feature_flags.js:2](../../feature_flags.js#L2) do not
 by themselves remove optional modules from the bundle.
 
-### 3. Move secondary UI and libraries off the initial critical path
+### 3. Move secondary UI and libraries off the initial critical path — NOT PLANNED (We tried this)
 
 **Files and dependencies:** [app_controller.js:27](../../app/frontend/controllers/app_controller.js#L27),
 [app_controller.js:87](../../app/frontend/controllers/app_controller.js#L87),
