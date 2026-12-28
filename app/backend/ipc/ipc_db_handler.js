@@ -52,6 +52,15 @@ class IpcDbHandler {
   }
 
   async initDatabase(isDebug, androidVersion=undefined, connectionType=undefined) {
+    const endDatabaseInit = require('../database/startup_timing').start('database.total');
+    try {
+      return await this.initializeDatabase(isDebug, androidVersion, connectionType);
+    } finally {
+      endDatabaseInit();
+    }
+  }
+
+  async initializeDatabase(isDebug, androidVersion=undefined, connectionType=undefined) {
     const DbHelper = require('../database/db_helper.js');
     let userDataDir = this.platformHelper.getUserDataPath(androidVersion);
 

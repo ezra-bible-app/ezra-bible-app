@@ -20,7 +20,15 @@
 
 const fs = require('fs-extra');
 const path = require('path');
-const Sequelize = require('sequelize');
+const timing = require('./startup_timing');
+const configureSqliteConnections = require('./sqlite_pragmas');
+const endSequelizeRequire = timing.start('migration.sequelize.require');
+let Sequelize;
+try {
+  Sequelize = require('sequelize');
+} finally {
+  endSequelizeRequire();
+}
 const Umzug = require("umzug");
 const PlatformHelper = require("../../lib/platform_helper.js");
 
@@ -39,8 +47,18 @@ class DbHelper {
   }
 
   async initDatabase(databaseDir) {
-    this.initDbInUserDir();
-    await this.migrateDatabase(databaseDir);
+    const endTotal = timing.start('database.prepare');
+    try {
+      const endTemplate = timing.start('database.template');
+      try {
+        this.initDbInUserDir();
+      } finally {
+        endTemplate();
+      }
+      await this.migrateDatabase(databaseDir);
+    } finally {
+      endTotal();
+    }
   }
 
   async createDatabaseBackup() {
@@ -139,40 +157,62 @@ class DbHelper {
     };
   
     var sequelize = new Sequelize(config.database, config.username, config.password, config);
+    configureSqliteConnections(sequelize);
     return sequelize;
   }
 
   async migrateDatabase(databaseDir) {
-    var sequelize = this.getSequelize(databaseDir);
-    var migrationsDir = path.resolve(__dirname, '../database/migrations');
-
-    var umzug = new Umzug({
-      storage: 'sequelize',
-      storageOptions: {
-        sequelize: sequelize
-      },
-      migrations: {
-        params: [ sequelize.getQueryInterface(), Sequelize ],
-        // The path to the migrations directory.
-        path: migrationsDir
+    const endMigration = timing.start('migration.total');
+    let sequelize;
+    try {
+      const endInit = timing.start('migration.sequelize.init');
+      try {
+        sequelize = this.getSequelize(databaseDir);
+      } finally {
+        endInit();
       }
-    });
 
-    var pendingMigrations = await umzug.pending();
-    if (pendingMigrations.length > 0) {
-      //$('#loading-subtitle').text(i18n.t("general.applying-migrations"));
-      console.log("Applying database migrations ...");
-    }
+      const umzug = new Umzug({
+        storage: 'sequelize',
+        storageOptions: { sequelize },
+        migrations: {
+          params: [ sequelize.getQueryInterface(), Sequelize ],
+          path: path.resolve(__dirname, '../database/migrations')
+        }
+      });
 
-    // Execute all pending migrations
-    var migrations = await umzug.up();
+      const pending = umzug.pending.bind(umzug);
+      umzug.pending = function() {
+        const endPending = timing.start('migration.pending');
+        try {
+          return pending().finally(endPending);
+        } catch (error) {
+          endPending();
+          throw error;
+        }
+      };
+      umzug.once('migrating', () => console.log("Applying database migrations ..."));
 
-    if (migrations.length > 0) console.log("Executed the following migrations:");
-    for (var i = 0; i < migrations.length; i++) {
-      console.log(migrations[i].file);
+      const endUp = timing.start('migration.up');
+      let migrations;
+      try {
+        migrations = await umzug.up();
+      } finally {
+        endUp();
+      }
+
+      if (migrations.length > 0) console.log("Executed the following migrations:");
+      for (const migration of migrations) {
+        console.log(migration.file);
+      }
+    } finally {
+      try {
+        if (sequelize) await sequelize.close();
+      } finally {
+        endMigration();
+      }
     }
   }
 }
 
 module.exports = DbHelper;
-
