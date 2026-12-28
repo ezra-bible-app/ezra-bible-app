@@ -26,6 +26,20 @@ const i18nHelper = require('../helpers/i18n_helper.js');
 const { Mutex } = require('async-mutex');
 const DbStartupCacheHelper = require('../helpers/db_startup_cache_helper.js');
 
+/**
+ * Frontend IPC facade for database operations.
+ *
+ * Exposes database lifecycle and metadata, tags and tag groups, notes and note
+ * files, Bible-book information, verse references and user-data export through
+ * `db_*` channels. Tag assignments also update the tag panel and convert verse
+ * boxes into backend records using the active translation's versification.
+ *
+ * On Cordova, selected reads use the persistent startup cache while the database
+ * initializes; others provide temporary empty, null or other fallback values.
+ * Subsequent live tag-list, note-file and Bible-book reads update that cache.
+ * Startup tag-list retrieval is serialized with a mutex and can reuse an
+ * in-memory list. Book-title translations are cached in memory by locale.
+ */
 class IpcDb {
   constructor() {
     this._ipcRenderer = new IpcRenderer();
