@@ -25,8 +25,8 @@ const INDEX_GENERATION_TIMEOUT_MS = 30000;
  * Frontend IPC facade for general application and native-backend operations.
  *
  * The class exposes startup and platform initialization, app metadata, localized
- * search/book data, system fonts, IPC diagnostics, crash-report settings, and
- * Nextcloud cloud-module operations. It also manages on-demand Strong's and
+ * search/book data, system fonts, IPC diagnostics and crash-report settings.
+ * It also manages on-demand Strong's and
  * Vine's search-index existence checks, generation, deletion and result lookup.
  *
  * Initialization and potentially slow network or index operations use explicit
@@ -123,18 +123,6 @@ class IpcGeneral {
 
   async setSendCrashReports(sendCrashReports) {
     return await this._ipcRenderer.call('general_setSendCrashReports', sendCrashReports);
-  }
-
-  async testNextcloudConnection(serverUrl, username, password) {
-    return await this._ipcRenderer.callWithTimeout('general_testNextcloudConnection', 60000, serverUrl, username, password);
-  }
-
-  async cloudListZipFiles() {
-    return await this._ipcRenderer.callWithTimeout('general_cloudListZipFiles', 60000);
-  }
-
-  async cloudInstallZipModule(filename) {
-    return await this._ipcRenderer.call('general_cloudInstallZipModule', filename);
   }
 
   async strongsIndexExists(moduleCode) {

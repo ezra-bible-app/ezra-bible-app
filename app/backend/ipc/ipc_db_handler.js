@@ -43,6 +43,14 @@ class IpcDbHandler {
     return this._config !== undefined && syncProviderFactory.hasValidSyncConfig(this._config);
   }
 
+  canSyncCloudStorage() {
+    return this._config.get('cloudSyncFeatureEnabled', true) !== false && this.hasValidSyncConfig();
+  }
+
+  isDropboxAccessUpgradeNeeded() {
+    return this._dropboxAccessUpgradeNeeded;
+  }
+
   getActiveCloudSyncProvider() {
     if (this._config === undefined) {
       return null;
@@ -502,17 +510,6 @@ class IpcDbHandler {
   initIpcInterface() {
     this._ipcMain.add('db_close', async() => {
       await this.closeDatabase();
-    });
-
-    this._ipcMain.add('db_syncCloudStorage', async(connectionType) => {
-      if (this._config.get('cloudSyncFeatureEnabled', true) !== false && this.hasValidSyncConfig()) {
-        let result = await this.syncDatabase(connectionType);
-        console.log(`Last sync result: ${result}`);
-      }
-    });
-
-    this._ipcMain.add('db_isDropboxAccessUpgradeNeeded', async() => {
-      return this._dropboxAccessUpgradeNeeded;
     });
 
     this._ipcMain.add('db_getDatabasePath', async() => {

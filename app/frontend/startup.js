@@ -24,6 +24,7 @@ const IpcGeneral = require('./ipc/ipc_general.js');
 const IpcI18n = require('./ipc/ipc_i18n.js');
 const IpcNsi = require('./ipc/ipc_nsi.js');
 const IpcDb = require('./ipc/ipc_db.js');
+const IpcCloudSync = require('./ipc/ipc_cloud_sync.js');
 const IpcSettings = require('./ipc/ipc_settings.js');
 const i18nController = require('./controllers/i18n_controller.js');
 const cloudSyncController = require('./controllers/cloud_sync/cloud_sync_controller.js');
@@ -52,6 +53,7 @@ class Startup {
     window.ipcI18n = null;
     window.ipcNsi = null;
     window.ipcDb = null;
+    window.ipcCloudSync = null;
     window.ipcSettings = null;
 
     window.reference_separator = ':';
@@ -272,6 +274,10 @@ class Startup {
     window.ipcNsi = new IpcNsi();
     window.ipcNsi.initLocalModuleSnapshotRefresh();
     window.ipcDb = new IpcDb();
+
+    if (window.ipcCloudSync == null) {
+      window.ipcCloudSync = new IpcCloudSync();
+    }
 
     if (window.ipcSettings == null) {
       window.ipcSettings = new IpcSettings();
@@ -703,7 +709,7 @@ class Startup {
   }
 
   async showDropboxAccessUpgradeDialogIfNeeded() {
-    const isDropboxAccessUpgradeNeeded = await ipcDb.isDropboxAccessUpgradeNeeded();
+    const isDropboxAccessUpgradeNeeded = await ipcCloudSync.isDropboxAccessUpgradeNeeded();
 
     if (!isDropboxAccessUpgradeNeeded) {
       return;

@@ -20,7 +20,6 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 const IpcMain = require('./ipc_main.js');
 const StrongsIndexHelper = require('./strongs_index_helper.js');
 const VinesIndexHelper = require('./vines_index_helper.js');
-const NextcloudSync = require('../cloud_sync/nextcloud_sync.js');
 
 global.connectionType = undefined;
 
@@ -199,78 +198,6 @@ class IpcGeneralHandler {
       global.sendCrashReports = sendCrashReports;
 
       console.log(`sendCrashReports: ${global.sendCrashReports}`);
-    });
-
-    this._ipcMain.add('general_testNextcloudConnection', async(serverUrl, username, password) => {
-      let nextcloudSync = null;
-
-      try {
-        nextcloudSync = new NextcloudSync(serverUrl, username, password);
-      } catch (e) {
-        console.log(`[IpcGeneralHandler] Invalid Nextcloud URL: ${e.message}`);
-        return { success: false, errorKey: 'cloud-sync.nextcloud-url-invalid' };
-      }
-
-      return await nextcloudSync.testConnection();
-    });
-
-    this._ipcMain.add('general_cloudListZipFiles', async() => {
-      const cloudModuleHelper = global.ipcNsiHandler.getCloudModuleHelper();
-
-      if (!cloudModuleHelper.hasCloudStorage()) {
-        return {
-          success: false,
-          error: 'Cloud storage not configured',
-          errorCode: 'not-configured'
-        };
-      }
-
-      try {
-        const files = await cloudModuleHelper.listZipFiles();
-
-        return {
-          success: true,
-          files: files
-        };
-      } catch (error) {
-        console.error('[IpcGeneralHandler] cloudListZipFiles failed:', error.message);
-
-        return {
-          success: false,
-          error: error.message || 'Unknown error',
-          errorCode: error.code
-        };
-      }
-    });
-
-    this._ipcMain.add('general_cloudInstallZipModule', async(filename) => {
-      const cloudModuleHelper = global.ipcNsiHandler.getCloudModuleHelper();
-
-      console.log(`[IpcGeneralHandler] cloudInstallZipModule called for: ${filename}`);
-
-      if (!cloudModuleHelper.hasCloudStorage()) {
-        console.log('[IpcGeneralHandler] Cloud storage not configured');
-        return {
-          success: false,
-          error: 'Cloud storage not configured',
-          errorCode: 'not-configured',
-          errorDetails: 'No cloud sync provider configured'
-        };
-      }
-
-      try {
-        const result = await cloudModuleHelper.installModuleFromZip(filename);
-        console.log(`[IpcGeneralHandler] installModuleFromZip result:`, JSON.stringify(result));
-        return result;
-      } catch (error) {
-        console.error('[IpcGeneralHandler] Error in cloudInstallZipModule:', error);
-        return {
-          success: false,
-          error: error.message || 'Unknown error',
-          errorCode: error.code,
-          errorDetails: error.stack || 'No stack trace available'
-        };
-      }
     });
 
     this._ipcMain.add('general_strongsIndexExists', (moduleCode) => {

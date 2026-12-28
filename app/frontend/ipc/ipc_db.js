@@ -48,23 +48,6 @@ class IpcDb {
     return await this._ipcRenderer.call('db_close');
   }
 
-  async syncCloudStorage() {
-    let connectionType = undefined;
-
-    if (this._platformHelper.isCordova()) {
-      connectionType = navigator.connection.type;
-    }
-
-    return await this._ipcRenderer.call('db_syncCloudStorage', connectionType);
-  }
-
-  async isDropboxAccessUpgradeNeeded() {
-    if (this._isCordova && !window.dbInitialized) {
-      return false;
-    }
-    return await this._ipcRenderer.call('db_isDropboxAccessUpgradeNeeded');
-  }
-
   async getDatabasePath() {
     return await this._ipcRenderer.call('db_getDatabasePath');
   }

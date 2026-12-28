@@ -68,11 +68,11 @@ class CloudSyncSettingsService {
     };
   }
 
-  async runFirstSyncIfNeeded(ipcDb, eventController, showSyncResultMessage) {
+  async runFirstSyncIfNeeded(ipcCloudSync, eventController, showSyncResultMessage) {
     const firstSyncDone = await this.ipcSettings.get('firstCloudSyncDone', false);
 
     if (!firstSyncDone) {
-      await ipcDb.syncCloudStorage();
+      await ipcCloudSync.syncDatabase();
       await eventController.publishAsync('on-db-refresh');
       await showSyncResultMessage();
     }

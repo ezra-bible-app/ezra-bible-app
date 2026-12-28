@@ -138,7 +138,7 @@ class CloudSyncNextcloudAdapter {
 
     let result;
     try {
-      result = await ipcGeneral.testNextcloudConnection(values.url.trim(), values.username.trim(), values.password);
+      result = await ipcCloudSync.testNextcloudConnection(values.url.trim(), values.username.trim(), values.password);
     } catch (error) {
       console.error('[Nextcloud] Connection test failed:', error);
       result = { success: false, errorKey: 'cloud-sync.nextcloud-connection-failed' };

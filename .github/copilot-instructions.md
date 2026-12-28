@@ -37,6 +37,11 @@ Ezra Bible App is a cross-platform Bible study application focusing on topical s
 
 - **Communication**: Inter-Process Communication (IPC) via `app/backend/ipc/` and `app/frontend/ipc/`
 
+### IPC Design
+- Keep IPC responsibilities separated by domain. Add paired frontend facade and backend handler classes rather than placing unrelated operations in `IpcGeneral`.
+- Use matching domain prefixes for channels, for example `cloudSync_*`, `db_*`, `nsi_*`, `settings_*`, and `bibleSync_*`.
+- Add the project-standard GPL license header to every new source file, matching nearby files of the same type.
+
 ### Key Directories
 - `app/backend/` - Backend logic (database, IPC handlers, SWORD interface)
 - `app/frontend/` - Frontend controllers and components

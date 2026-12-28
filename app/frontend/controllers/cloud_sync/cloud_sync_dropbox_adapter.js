@@ -205,7 +205,7 @@ class CloudSyncDropboxAdapter {
 
   async syncAfterSave() {
     if (this.linkStatus === 'LINKED' && !this.context.firstSyncDone) {
-      await ipcDb.syncCloudStorage();
+      await ipcCloudSync.syncDatabase();
       await this.context.eventController.publishAsync('on-db-refresh');
       await this.context.showSyncResultMessage();
     }
