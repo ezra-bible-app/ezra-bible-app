@@ -18,7 +18,8 @@
 
 /**
  * This class controls Electron platform specific functionality:
- * - Full screen toggling and status checking as well as writing to the clipboard
+ * - Full screen toggling, clipboard access, app version and external links
+ * - Dropbox authentication redirect subscription
  */
 class ElectronPlatform {
   constructor() {}
@@ -43,6 +44,20 @@ class ElectronPlatform {
   isFullScreen() {
     var window = this.getWindow();
     return window.isFullScreen();
+  }
+
+  openLinkInBrowser(link) {
+    require('electron').shell.openExternal(link);
+  }
+
+  async getAppVersion() {
+    return require('@electron/remote').app.getVersion();
+  }
+
+  onDropboxAuthRedirect(callback) {
+    require('electron').ipcRenderer.on('dropbox-auth-callback', (event, url) => {
+      callback(url);
+    });
   }
 
   async copyTextToClipboard(text) {

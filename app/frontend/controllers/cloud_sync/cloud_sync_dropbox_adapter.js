@@ -17,6 +17,7 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 const Dropbox = require('dropbox');
+const { getPlatform } = require('../../helpers/ezra_helper.js');
 
 const DROPBOX_CLIENT_ID = '6m7e5ri5udcbkp3';
 
@@ -118,13 +119,8 @@ class CloudSyncDropboxAdapter {
   }
 
   initAuthCallbacks() {
-    if (this.context.platformHelper.isCordova()) {
-      // eslint-disable-next-line no-undef
-      universalLinks.subscribe('launchedAppFromLink', (eventData) => {
-        this.handleRedirect(eventData.url);
-      });
-    } else if (this.context.platformHelper.isElectron()) {
-      require('electron').ipcRenderer.on('dropbox-auth-callback', (event, url) => {
+    if (this.context.platformHelper.isCordova() || this.context.platformHelper.isElectron()) {
+      getPlatform().onDropboxAuthRedirect((url) => {
         this.handleRedirect(url);
       });
     }
@@ -174,7 +170,7 @@ class CloudSyncDropboxAdapter {
       window.sessionStorage.clear();
       window.sessionStorage.setItem('codeVerifier', this.auth.codeVerifier);
       this.context.redirectHandled = false;
-      uiHelper.openLinkInBrowser(authUrl);
+      getPlatform().openLinkInBrowser(authUrl);
     } catch (error) {
       console.error(error);
     }

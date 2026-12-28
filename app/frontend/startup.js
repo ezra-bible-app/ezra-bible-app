@@ -331,7 +331,7 @@ class Startup {
       event.preventDefault();
       let link = event.target.href;
 
-      window.uiHelper.openLinkInBrowser(link);
+      getPlatform().openLinkInBrowser(link);
     });
   }
 

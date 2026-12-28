@@ -25,7 +25,7 @@ const i18nController = require('../controllers/i18n_controller.js');
  * verse-text loading indicators, and positions menus and dialogs. Dialog
  * options and button order account for mobile layouts, Cordova and desktop
  * environment conventions. The helper also switches themes, creates buttons,
- * scrolls within containers, opens external links and displays notifications.
+ * scrolls within containers and displays notifications.
  *
  * Cordova startup subtitles prefer initialized translations, then cached
  * startup strings, then a caller-supplied fallback. Dialog and control methods
@@ -432,18 +432,6 @@ class UiHelper {
     const containerRect = container.getBoundingClientRect();
     const elementRect = element.getBoundingClientRect();
     container.scrollTop += elementRect.bottom - containerRect.bottom;
-  }
-
-  openLinkInBrowser(link) {
-    if (platformHelper.isElectron()) {
-
-      require("electron").shell.openExternal(link);
-
-    } else if (platformHelper.isCordova()) {
-
-      window.open(link, '_system');
-
-    }
   }
 
   showSuccessMessage(message, timeout=3000) {
