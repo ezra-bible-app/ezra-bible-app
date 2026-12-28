@@ -19,6 +19,19 @@
 const IpcRenderer = require('./ipc_renderer.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
 
+/**
+ * Frontend IPC facade for BibleSync sessions and navigation.
+ *
+ * Exposes session configuration and stopping, navigation broadcasts, speaker
+ * discovery, and per-speaker listening controls through `bibleSync_*` channels.
+ * The backend serializes these operations and returns success/value or
+ * failure/error responses; this facade unwraps successful values and throws
+ * an Error for failed or missing responses.
+ *
+ * `onEvent` registers a platform-specific listener for `bibleSync_event`
+ * messages, which carry a type and payload for speaker, navigation, diagnostic,
+ * and error events. BibleSync is separate from cloud database synchronization.
+ */
 class IpcBibleSync {
   constructor() {
     this._ipcRenderer = new IpcRenderer();
