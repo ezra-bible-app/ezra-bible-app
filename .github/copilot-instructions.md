@@ -62,7 +62,7 @@ Ezra Bible App is a cross-platform Bible study application focusing on topical s
 - Do not chain `require()` directly into a function or method call. Assign the required module to a `const` first, then call functions through that variable.
 - Add semicolons at end of statements
 - Insert blank lines before and after larger logical blocks, such as loops, multi-statement `if` blocks, and `try`/`catch` blocks, and substantial function calls that span multiple lines. Do not insert a blank line after a block when the next line is the closing brace of its surrounding block. Insert a blank line after every `return` statement unless it is immediately followed by the closing brace of its block. Omit the leading blank line when the block is the first statement in a function
-- Follow ESLint configuration in `.eslintrc.json`
+- Follow ESLint configuration in `eslint.config.js`
 
 ### Examples
 ```javascript
