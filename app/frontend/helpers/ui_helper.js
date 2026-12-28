@@ -18,6 +18,20 @@
 
 const i18nController = require('../controllers/i18n_controller.js');
 
+/**
+ * Shared frontend helpers for application controls and presentation.
+ *
+ * Configures button interactions and progress bars, manages startup and
+ * verse-text loading indicators, and positions menus and dialogs. Dialog
+ * options and button order account for mobile layouts, Cordova and desktop
+ * environment conventions. The helper also switches themes, creates buttons,
+ * scrolls within containers, opens external links and displays notifications.
+ *
+ * Cordova startup subtitles prefer initialized translations, then cached
+ * startup strings, then a caller-supplied fallback. Dialog and control methods
+ * rely on browser DOM, jQuery UI and application globals such as `platformHelper`
+ * and `i18n`; desktop environment detection uses the general IPC facade.
+ */
 class UiHelper {
   constructor() {
     this.app_container_height = null;
