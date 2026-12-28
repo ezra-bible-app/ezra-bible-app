@@ -29,6 +29,9 @@ class Main {
     // Node.js app and the Cordova app.
     console.log('Loading cordova-bridge');
     global.cordova = require('cordova-bridge');
+    if (isDebug && require('fs').existsSync(require('path').join(cordova.app.datadir(), 'ezra-db-startup-profile'))) {
+      process.env.EZRA_DB_STARTUP_PROFILING = '1';
+    }
     this.platformHelper = new PlatformHelper();
     this.isDebug = isDebug;
     this.androidVersion = null;
@@ -53,6 +56,12 @@ class Main {
     this.initStorage(androidVersion);
     global.ipc.init(this.isDebug, undefined, androidVersion);
 
+    return true;
+  }
+
+  initSword() {
+    console.log("Initializing SWORD!");
+    global.ipc.initSword();
     return true;
   }
 

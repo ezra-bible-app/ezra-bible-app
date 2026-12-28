@@ -172,6 +172,9 @@ class OptionsMenu {
     await this.adjustOptionsMenuForPlatform();
     this.refreshViewBasedOnOptions();
 
+    await this._bookMenuInEmptyTabsOption.loadOptionFromSettings();
+    await app_controller.book_selection_menu.refreshInlineMenus();
+
     eventController.subscribe('on-bible-text-loaded', async (context) => {
       this.showOrHideSectionTitlesBasedOnOption(context.tabIndex);
       this.showOrHideStrongsBasedOnOption(context.tabIndex);

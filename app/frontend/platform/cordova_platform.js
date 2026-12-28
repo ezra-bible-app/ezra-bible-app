@@ -20,8 +20,10 @@
 
 const IpcGeneral = require('../ipc/ipc_general.js');
 const IpcI18n = require('../ipc/ipc_i18n.js');
+const IpcSettings = require('../ipc/ipc_settings.js');
 const i18nController = require('../controllers/i18n_controller.js');
 const eventController = require('../controllers/event_controller.js');
+const cacheController = require('../controllers/cache_controller.js');
 const verseListController = require('../controllers/verse_list_controller.js');
 const syncAndroidStatusBar = require('../helpers/android_status_bar.js');
 
@@ -335,18 +337,94 @@ class CordovaPlatform {
     const androidVersion = this.getOSVersion();
     window.ipcGeneral = new IpcGeneral();
 
-    uiHelper.updateLoadingSubtitle("cordova.init-sword", "Initializing SWORD");
-    await ipcGeneral.initPersistentIpc(androidVersion);
+    console.log("Initializing persistent IPC ...");
+    if (await ipcGeneral.initPersistentIpc(androidVersion) !== true) {
+      throw new Error('Failed to initialize persistent IPC.');
+    }
 
-    uiHelper.updateLoadingSubtitle("cordova.init-database", "Initializing database");
+    // Now that persistent IPC (settings backend) is ready, we can create ipcSettings
+    // early so that cacheController can be used before startup.initApplication().
+    window.ipcSettings = new IpcSettings();
 
-    // navigator.connection is provided by cordova-plugin-network-information
-    // and it is used to determine the network type (wifi, cellular, none)
+    const hasCachedTabs = await cacheController.hasCachedItem('tabConfiguration');
+    const hasModuleSnapshot = localStorage.getItem('ezra.localModuleSnapshot') !== null;
+    const hasDbStartupCache = localStorage.getItem('ezra.dbStartupCache') !== null;
+
+    window.dbInitialized = false;
+    window.swordInitialized = false;
+
+    // Cached data can render while the backend starts, but uncached calls must wait.
     const connectionType = navigator.connection ? navigator.connection.type : 'unknown';
+    window.cordovaSwordReady = (async () => {
+      if (!hasCachedTabs || !hasModuleSnapshot) {
+        uiHelper.updateLoadingSubtitle("cordova.init-sword", "Initializing SWORD");
+      }
+      if (await ipcGeneral.initSword() !== true) {
+        throw new Error('Failed to initialize SWORD.');
+      }
+      window.swordInitialized = true;
+    })();
 
-    let initDbResult = await ipcGeneral.initDatabase(androidVersion, connectionType);
+    // Let cached tabs render without competing with database initialization.
+    // Uncached database requests and startup completion can release this gate earlier.
+    let requestDatabase;
+    const databaseRequested = new Promise(resolve => { requestDatabase = resolve; });
+    let tabLoadedSubscription;
+    const startDatabase = () => {
+      if (tabLoadedSubscription) {
+        tabLoadedSubscription.remove();
+        tabLoadedSubscription = null;
+      }
+      requestDatabase();
+    };
+    window.cordovaStartDatabase = startDatabase;
+    if (hasCachedTabs && hasModuleSnapshot && hasDbStartupCache) {
+      tabLoadedSubscription = eventController.subscribe('on-tab-controller-loaded', startDatabase);
+    } else {
+      startDatabase();
+    }
 
-    await startup.initApplication(initDbResult);
+    window.cordovaBackendReady = (async () => {
+      await window.cordovaSwordReady;
+      await databaseRequested;
+      if (!hasCachedTabs || !hasDbStartupCache) {
+        uiHelper.updateLoadingSubtitle("cordova.init-database", "Initializing database");
+      }
+      const initDbResult = await ipcGeneral.initDatabase(androidVersion, connectionType);
+      if (!Number.isInteger(initDbResult)) {
+        throw new Error('Failed to initialize database: no valid result received.');
+      }
+      window.dbInitialized = true;
+      delete window.cordovaStartDatabase;
+      return initDbResult;
+    })();
+    window.cordovaBackendReady.catch(error => console.error('Cordova backend initialization failed:', error));
+
+    if (hasCachedTabs && hasModuleSnapshot) {
+      eventController.subscribe('on-startup-completed', async () => {
+        await app_controller.book_selection_menu.updateAvailableBooks();
+        await window.ipcNsi.refreshLocalModuleSnapshot();
+      });
+    }
+
+    // Refresh the i18n translation cache for the active locale once the node backend
+    // is fully responsive. Fire-and-forget: failures are non-fatal (logged in IpcI18n).
+    eventController.subscribe('on-startup-completed', async () => {
+      const currentLocale = i18nController.getLocale();
+      if (currentLocale && window.ipcI18n) {
+        window.ipcI18n.refreshTranslation(currentLocale);
+      }
+    });
+
+    eventController.subscribe('on-startup-completed', async () => {
+      await ipcDb.initDbStartupCacheRefresh();
+      if (hasCachedTabs && hasDbStartupCache) {
+        await app_controller.book_selection_menu.updateAvailableBooks();
+        await eventController.publishAsync('on-db-refresh', { startup: true });
+      }
+    });
+
+    await startup.initApplication(window.cordovaBackendReady);
   }
 
   mainProcessListener(message) {

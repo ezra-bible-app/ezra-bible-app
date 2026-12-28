@@ -32,9 +32,8 @@ class IpcRenderer {
       const { ipcRenderer } = require('electron');
       this._electronIpcRenderer = ipcRenderer;
     } else if (this._isCordova) {
-      this.callCounter = 0;
-      this.returnValues = {};
-      this.waitCounters = {};
+      this.responseListeners = new Set();
+      this.pendingResponses = new Map();
       this.ipcLocks = {};
     }
   }
@@ -112,6 +111,13 @@ class IpcRenderer {
   }
 
   async cordovaIpcCall(functionName, timeoutMs, ...args) {
+    if (window.cordovaBackendReady && functionName.startsWith('db_')) {
+      if (window.cordovaStartDatabase) window.cordovaStartDatabase();
+      await window.cordovaBackendReady;
+    } else if (window.cordovaSwordReady && functionName.startsWith('nsi_')) {
+      await window.cordovaSwordReady;
+    }
+
     /* What follows is a critical section and this code is not re-entrant per function.
        The reason is that the functionName we are using as reference is unique for this function call.
        If the same function would be executed twice (asynchronously) we would not be able to match the response
@@ -121,24 +127,42 @@ class IpcRenderer {
     const ipcLock = this.getFunctionLock(functionName);
     const releaseIpcLock = await ipcLock.acquire();
 
-    if (!Object.prototype.hasOwnProperty.call(this.returnValues, functionName)) {
-      this.registerNodeCallback(functionName);
-    }
-
-    this.returnValues[functionName] = undefined;
-    this.waitCounters[functionName] = 0;
-    nodejs.channel.post(functionName, ...args);
-
-    var result = null;
-
     try {
-      result = await this.getNodeResponse(functionName, timeoutMs);
-    } catch (error) {
-      console.error("Did not get node response for " + functionName);
-    }
+      if (!this.responseListeners.has(functionName)) {
+        this.registerNodeCallback(functionName);
+      }
 
-    releaseIpcLock();
-    return result;
+      const timeout = Symbol('ipcTimeout');
+      try {
+        return await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            this.pendingResponses.delete(functionName);
+            reject(timeout);
+          }, timeoutMs === undefined ? 40000 : timeoutMs);
+
+          this.pendingResponses.set(functionName, (returnValue) => {
+            if (returnValue === undefined) return;
+            clearTimeout(timer);
+            this.pendingResponses.delete(functionName);
+            resolve(returnValue);
+          });
+
+          try {
+            nodejs.channel.post(functionName, ...args);
+          } catch (error) {
+            clearTimeout(timer);
+            this.pendingResponses.delete(functionName);
+            reject(error);
+          }
+        });
+      } catch (error) {
+        if (error !== timeout) throw error;
+        console.error("Did not get node response for " + functionName);
+        return null;
+      }
+    } finally {
+      releaseIpcLock();
+    }
   }
 
   electronIpcCallSync(functionName, ...args) {
@@ -168,41 +192,10 @@ class IpcRenderer {
   // Cordova specific method
   registerNodeCallback(functionName) {
     nodejs.channel.on(functionName, (returnValue) => {
-      this.returnValues[functionName] = returnValue;
+      const resolve = this.pendingResponses.get(functionName);
+      if (resolve) resolve(returnValue);
     });
-  }
-
-  // Cordova specific method
-  waitForNodeResponse(functionName, timeoutMs, resolve, reject) {
-    this.waitCounters[functionName] += 1;
-    var returnValue = this.returnValues[functionName];
-
-    const cycleTimeMs = 10;
-    var timeoutCycles = 4000; // 4s
-
-    if (timeoutMs !== undefined) {
-      timeoutCycles = timeoutMs / cycleTimeMs;
-    }
-
-    if (returnValue === undefined) {
-      if (this.waitCounters[functionName] > timeoutCycles) {
-        reject(null);
-      } else {
-        setTimeout(() => {
-          //console.log('Waiting for node response for ' + functionName + ' ...');
-          this.waitForNodeResponse(functionName, timeoutMs, resolve, reject);
-        }, cycleTimeMs);
-      }
-    } else {
-      resolve(returnValue);
-    }
-  }
-
-  // Cordova specific method
-  getNodeResponse(functionName, timeoutMs) {
-    return new Promise((resolve, reject) => {
-      this.waitForNodeResponse(functionName, timeoutMs, resolve, reject);
-    });
+    this.responseListeners.add(functionName);
   }
 }
 

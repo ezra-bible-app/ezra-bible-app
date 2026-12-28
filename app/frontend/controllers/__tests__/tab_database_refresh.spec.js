@@ -8,6 +8,7 @@ require('../../../../lib/jquery/jquery.js');
 const $ = window.jQuery;
 const eventController = require('../event_controller.js');
 const verseListController = require('../verse_list_controller.js');
+const cacheController = require('../cache_controller.js');
 const TabController = require('../tab_controller.js');
 const UiHelper = require('../../helpers/ui_helper.js');
 const CloudSyncDropboxAdapter = require('../cloud_sync/cloud_sync_dropbox_adapter.js');
@@ -32,6 +33,8 @@ describe('database refresh with an open book', () => {
     window.$ = $;
     window.platformHelper = { isMac: () => false };
     window.uiHelper = new UiHelper();
+    jest.spyOn(cacheController, 'isCacheOutdated').mockResolvedValue(true);
+    jest.spyOn(cacheController, 'isCacheInvalid').mockResolvedValue(false);
 
     controller = new TabController();
     jest.spyOn(controller, 'initFirstTab').mockImplementation(() => {
@@ -67,6 +70,7 @@ describe('database refresh with an open book', () => {
 
   it('reveals the reloaded book and hides both loading indicators only after population completes', async () => {
     const refresh = eventController.publishAsync('on-db-refresh');
+    await new Promise(resolve => setTimeout(resolve, 0));
 
     expect(controller.populateFromMetaTabs).toHaveBeenCalledWith(true);
     expect($('.verse-list').text()).toBe('Reloaded book');
@@ -112,7 +116,7 @@ describe('database refresh with an open book', () => {
     expect(controller.populateFromMetaTabs).not.toHaveBeenCalled();
 
     finishSync();
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve, 0));
     expect(controller.populateFromMetaTabs).toHaveBeenCalledWith(true);
     expect(showSyncResultMessage).not.toHaveBeenCalled();
 

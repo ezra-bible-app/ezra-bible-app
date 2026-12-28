@@ -34,9 +34,10 @@ class BookSelectionMenu {
     this.inlineMenuVersion = 0;
     this.inlineMenuRevision = 0;
 
-    eventController.subscribe('on-startup-completed', async () => {
-      await this.init();
-    });
+    // NOTE: init() is invoked explicitly from startup.initApplication (before the
+    // on-startup-completed event is published) so that the book menu is usable
+    // from cache without having to wait for SWORD/DB initialization, which on
+    // Cordova may run deferred via on-startup-completed subscribers.
   }
 
   getBookSelectionMenuList() {
@@ -132,7 +133,31 @@ class BookSelectionMenu {
     this.subscribeForEvents();
     await this.renderRecentPassages(); // Render recent passages on initialization
     this.init_completed = true;
+
+    // Now that initialization is complete, enable the book selection button
+    // (it was kept disabled during startup to prevent clicks before the menu is ready).
+    await this.enableBookSelectButtonIfTranslationsAvailable();
+
+    // Unblock the rest of the verse-list menu and hide the text loading indicator.
+    // We intentionally wait for the BookSelectionMenu to be initialized (rather
+    // than only for SWORD) so that the menu is fully functional before the user
+    // can interact with it. We do NOT wait for the database initialization to
+    // complete here.
+    document.body.classList.remove('startup-in-progress');
+    uiHelper.hideTextLoadingIndicator();
+
     await this.refreshInlineMenus();
+  }
+
+  async enableBookSelectButtonIfTranslationsAvailable() {
+    try {
+      const bibleTranslations = await ipcNsi.getAllLocalModuleIds('BIBLE');
+      if (bibleTranslations != null && bibleTranslations.length > 0) {
+        $('.book-select-button').removeClass('ui-state-disabled');
+      }
+    } catch (e) {
+      console.warn("Could not enable book selection button after init:", e);
+    }
   }
 
   initLinks(menuElement=this.getBookSelectionMenuList(), targetTab=null, inlineMenu=null) {
@@ -194,7 +219,7 @@ class BookSelectionMenu {
       await this.refreshInlineMenus(true);
     });
 
-    eventController.subscribeMultiple(['on-tab-controller-loaded', 'on-tab-removed', 'on-translation-removed', 'on-all-translations-removed', 'on-bible-text-loaded'], async () => {
+    eventController.subscribeMultiple(['on-tab-controller-loaded', 'on-tab-removed', 'on-translation-removed', 'on-all-translations-removed', 'on-bible-text-loaded', 'on-startup-completed'], async () => {
       await this.refreshInlineMenus();
     });
   }
@@ -207,6 +232,11 @@ class BookSelectionMenu {
     const version = ++this.inlineMenuVersion;
     if (rebuild) {
       this.inlineMenuRevision++;
+    }
+    // Both the options menu and the Cordova SWORD backend can initialize later.
+    if (!app_controller.optionsMenu._bookMenuInEmptyTabsOption ||
+        (window.cordovaSwordReady && !window.swordInitialized)) {
+      return;
     }
     const revision = this.inlineMenuRevision;
     const tabs = app_controller.tab_controller.getAllTabs();
@@ -327,6 +357,9 @@ class BookSelectionMenu {
 
     if (currentBibleTranslationId != null) {
       const books = await ipcNsi.getBookList(currentBibleTranslationId);
+      if (books == null) {
+        return;
+      }
       let bookLinks = menuBookList.querySelectorAll('li');
 
       for (let i = 0; i < bookLinks.length; i++) {
@@ -406,7 +439,7 @@ class BookSelectionMenu {
     }
 
     var books = await ipcNsi.getBookList(translationId);
-    if (!books.includes(bookCode)) {
+    if (books == null || !books.includes(bookCode)) {
       return;
     }
 

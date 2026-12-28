@@ -1,0 +1,448 @@
+# Cordova startup cache
+
+This document describes the layered caching concept used to reduce the time
+between launching Ezra Bible App on Cordova and showing usable UI. The design
+allows the frontend to render from persisted state while SWORD and the database
+backend are still initializing.
+
+## Goals
+
+A Cordova launch has three potentially slow native/backend phases:
+
+1. initialize persistent IPC and the settings backend;
+2. initialize SWORD and discover local modules; and
+3. initialize the SQLite-backed database.
+
+The startup cache separates **rendering** from **backend readiness**. Cached
+snapshots are used to make navigation, tabs and data-dependent components usable
+first; then the native backend refreshes and validates the snapshots in the
+background or at the `on-startup-completed` milestone.
+
+The cache is not a second source of truth. It is a warm-start acceleration path:
+
+- a cache hit can unblock UI immediately;
+- a cache miss must wait for or trigger the real backend operation; and
+- once the backend is ready, live data replaces cached data.
+
+## Cache layers
+
+```mermaid
+flowchart TD
+  Launch[Cordova launch] --> Settings[Persistent IPC and settings]
+  Settings --> Presence[Check persisted startup snapshots]
+
+  Presence --> Tabs[Tab configuration]
+  Presence --> Modules[Local module snapshot]
+  Presence --> DB[Database startup cache]
+  Presence --> Menu[Book-selection menu HTML]
+
+  Tabs --> UI[Restore UI]
+  Modules --> UI
+  DB --> UI
+  Menu --> UI
+
+  UI --> Native[SWORD and database initialize]
+  Native --> Refresh[Refresh snapshots]
+  Refresh --> Live[Publish database refresh and live UI]
+
+  Tabs -. app version, locale or sync changes .-> Validate[Cache validity check]
+  Validate -. invalid .-> Cold[Ignore cached entry]
+```
+
+The independent layers have different storage mechanisms:
+
+| Layer | Storage | Main contents | Primary fast-path consumer |
+| --- | --- | --- | --- |
+| Tab configuration | `html-cache` in settings storage | Saved tabs, selected tab index | Tab controller and startup UI |
+| Book-selection HTML | `html-cache` in settings storage | Rendered book-menu markup | Book-selection menu |
+| Local module snapshot | `ezra.localModuleSnapshot` in `localStorage` | Module lists, module IDs, apocrypha flags and Strong's availability | NSI facade |
+| Database startup snapshot | `ezra.dbStartupCache` in `localStorage` | Tag list/count, note files and cached Bible-book records | Database facade |
+
+See [`cache_controller.js`](../app/frontend/controllers/cache_controller.js),
+[`local_module_snapshot_helper.js`](../app/frontend/helpers/local_module_snapshot_helper.js),
+[`db_startup_cache_helper.js`](../app/frontend/helpers/db_startup_cache_helper.js),
+and [`cordova_platform.js`](../app/frontend/platform/cordova_platform.js).
+
+## Cordova startup sequence
+
+`CordovaPlatform.initPersistenceAndStart()` creates the persistent IPC settings
+bridge before application startup so that cached data is available as soon as
+possible. It checks for cached tabs and both local startup snapshots, sets
+`window.dbInitialized` and `window.swordInitialized` to false, and starts SWORD
+initialization in parallel with frontend rendering:
+
+- `cordovaSwordReady` initializes SWORD.
+- With cached tabs and both snapshots present, `cordovaBackendReady` waits for
+  SWORD and a database-start request. Tab-controller loading, an uncached
+  database IPC call, an invalid tab cache requiring a rebuild, or startup
+  completion requests initialization, whichever comes first. Missing caches
+  request it immediately. Once initialization finishes, the backend marks
+  `window.dbInitialized = true`.
+
+When cached tabs and the local-module snapshot exist, the startup-completed
+handler refreshes the available translation/book menu from the native backend
+and rebuilds the module snapshot. The database startup handler rebuilds the
+database snapshot and publishes `on-db-refresh` when cached tabs and the database
+snapshot existed at launch. This second pass refreshes the UI with live data
+after cached content has already been presented.
+
+The startup sequence has this high-level ordering:
+
+```text
+restore cacheable UI
+  -> start native SWORD initialization and defer the database when possible
+  -> wait only as needed for settings and first meaningful frame
+  -> publish on-startup-completed
+  -> rebuild caches and publish on-db-refresh
+  -> switch to live backend results
+```
+
+## Tab and book-menu cache
+
+The `CacheController` stores tab and menu state in the settings-backed
+`html-cache` namespace. It considers tab configuration invalid when the app
+version or current locale changed, or when the last cloud-sync result requested
+a download.
+
+The tab cache contains the serialized meta tabs and selected tab index. The tab
+controller restores those entries before native database initialization finishes.
+The startup UI uses cache presence to show the verse-list/loading indicators while
+backend work proceeds.
+
+The book-selection menu additionally caches its rendered HTML. On initialization,
+the component accepts the cached markup only if every currently-known link is
+present in the cache. It otherwise falls back to localization through the normal
+application path. After a successful live update, the current menu HTML is stored
+again for the next launch.
+
+This is intentionally an HTML-level cache with a structural sanity check: it
+provides a rendered menu immediately, but prevents an obviously stale cache
+from leaving missing books behind.
+
+## Local module snapshot
+
+`LocalModuleSnapshotHelper` persists SWORD discovery results in
+`ezra.localModuleSnapshot`, with a schema version of `1`. The snapshot contains:
+
+- modules grouped by type (`BIBLE`, `DICT`, `COMMENTARY`);
+- module IDs grouped by type;
+- an apocrypha availability flag for every Bible module; and
+- Strong's availability.
+
+During startup, NSI methods first return a matching snapshot entry. If SWORD is
+not initialized yet and no cache entry exists, they return an empty result rather
+than attempting a native call before readiness. Calls made after initialization
+retrieve live data and update the snapshot.
+
+The snapshot is rebuilt after SWORD becomes usable. Module mutation events
+invalidate it and trigger a rebuild:
+
+- translation added or removed;
+- all translations removed;
+- dictionary added or removed; and
+- commentary added or removed.
+
+A rebuild performs native module discovery and Strong's/apocrypha queries in
+parallel where applicable, stores one complete snapshot, and invalidates the
+snapshot when the rebuild fails.
+
+## Database startup snapshot
+
+`DbStartupCacheHelper` stores warm-start database data in
+`ezra.dbStartupCache`, also with schema version `1`. It caches:
+
+- the top-level tag list;
+- the top-level tag count, derived from that list;
+- note-file metadata; and
+- selected Bible-book records, keyed by SWORD short title.
+
+On construction, the helper loads and validates the snapshot only on Cordova.
+A malformed JSON document or an unsupported version is removed and replaced with
+a default, empty snapshot.
+
+Before `window.dbInitialized` becomes true, database facade methods use the
+snapshot as a fast path:
+
+- `getAllTags(0, false, false)` returns the cached tag list;
+- `getTagCount(0)` returns the cached tag count;
+- `getAllNoteFiles()` returns cached note files; and
+- `getBibleBook(shortTitle)` returns the matching cached book record.
+
+Requests for database-backed variants outside that startup subset return empty
+or undefined cache values rather than manufacturing a backend result. Once the
+database is initialized, these methods call IPC normally and update the persistent
+snapshot after successful live reads.
+
+### Bible-book entries
+
+Bible-book entries are loaded by short title. The helper remembers which titles
+are encountered and rebuilds those entries together with tags and note files.
+For example, when the active translation is first cached, its Bible-book records
+can be warmed for the next launch. The rebuild keeps only non-null records.
+
+### Rebuild and concurrency
+
+The helper exposes a single-refresh promise. Concurrent calls to `refresh()` reuse
+that promise and therefore avoid duplicate rebuilds. The rebuild creates a new
+snapshot and replaces the old one atomically in local storage.
+
+The database cache also listens for domain changes:
+
+- tag created, deleted or renamed;
+- note file changed or deleted; and
+- database refresh.
+
+The handler invalidates the old snapshot before rebuilding. Its refresh key set
+preserves the currently-known Bible-book short titles so those entries are also
+rebuilt. Database-refresh events caused during startup are part of this same
+refresh path.
+
+## Cache hit, miss and cold start
+
+### Warm start
+
+A warm start is any launch with a valid tab cache, module snapshot and database
+snapshot. The frontend can restore serialized tabs and display cached menu/tag/
+book data before native services finish. At startup completion, live module and
+database data refreshes the cache and UI.
+
+### Partial start
+
+A partially cached launch restores only the layers that are present and valid.
+For example, cached tabs may be rendered even when no database snapshot exists.
+Backend-dependent components then wait for the database or use an empty fallback.
+No missing cache entry causes a startup failure.
+
+### Cold start
+
+A cold start occurs after first installation, cache invalidation or corruption,
+or an unsupported cache format. The helper falls back to an empty snapshot; the
+application starts normally and updates the missing cache after native services
+are ready. The loading subtitle may indicate SWORD or database initialization
+while these snapshots are absent.
+
+## Failure behavior
+
+Startup caches are best-effort data, not correctness-critical storage:
+
+- invalid JSON or unsupported schema versions discard the snapshot;
+- local-storage read/write/remove errors are logged and do not abort startup;
+- live backend methods take precedence after readiness flags become true;
+- a rebuild failure invalidates the affected snapshot and rethrows to the caller;
+- a cache-refresh handler failure is logged by the caller rather than blocking
+  the startup-completed event unconditionally.
+
+The system avoids caching genuine failure as a successful result. Empty module
+results from the module facade are not persisted while SWORD is uninitialized,
+and a failed cache rebuild removes the old snapshot rather than leaving a
+partially rebuilt document active.
+
+## Invalidation boundaries
+
+Invalidation is deliberately narrow:
+
+- app/locale/cloud-sync validity rules invalidate the settings-backed tab/menu
+  caches;
+- module mutation events invalidate the local module snapshot;
+- database mutation and refresh events invalidate and rebuild the database
+  startup snapshot;
+- explicit `invalidate()` calls remove the snapshot and reset the in-memory
+  representation;
+- cache schema version mismatches are treated as cold starts.
+
+This boundary model keeps most launches warm while ensuring that relevant
+mutations do not remain hidden from the next launch.
+
+## IndexedDB experiment
+
+An experiment moved the local-module, database-startup and translation
+snapshots from localStorage to IndexedDB; the settings-backed tab cache remained
+unchanged. On a Motorola moto g41 (Android 12), five warm launches per build
+restored the same book tab containing 15 verses. Median time from WebView
+navigation to rendered tab content was 6.508 seconds with localStorage and
+6.506 seconds with IndexedDB. Median startup completion was 9.502 and 9.150
+seconds respectively.
+
+The test found no measurable improvement in tab restoration. The startup
+completion difference is not conclusive given the small, sequential sample.
+The experiment was reverted; the current implementation retains localStorage.
+It did not measure switching between multiple tabs.
+
+## Comparison with app master
+
+On the same moto g41, the app submodule's current caching branch (`d157622e7b`)
+was compared with its local `master` (`7f98a60f83`), using the same Cordova
+wrapper and debug build. Each warm launch restored the same single book tab
+containing 15 verses. The timer ran from WebView navigation until the tab
+controller reported loading complete, followed by two animation frames.
+
+| Version and run order | Runs | Median tab load | Range |
+| --- | ---: | ---: | ---: |
+| Current, before master | 5 | 6.656 s | 6.359–6.785 s |
+| App master | 5 | 7.243 s | 6.732–7.311 s |
+| Current, after master | 5 | 6.438 s | 6.343–6.667 s |
+
+Across both current batches, the median was 6.494 s, approximately 0.748 s
+(10.3%) less than master. The small sample and sequential batches limit the
+conclusion, and the branches differ in more than caching, so the difference
+cannot be attributed solely to the cache. This measures restored-tab loading,
+not switching among tabs or time from the Android launcher.
+
+For reference, the `startupCompleted` medians were 9.514 s for the combined
+current runs and 7.564 s for master. Their startup code sets that flag at
+different points, so these numbers are not equivalent completion milestones.
+
+## Startup profiling and IPC optimization
+
+Temporary instrumentation on the same Android phone measured five warm launches
+of the current branch with the same 15-verse tab. Panel initialization was
+small in this workload: controller initialization took roughly 175–187 ms, with
+individually timed panels totaling only tens of milliseconds. Tab restoration
+itself took approximately 1.47–1.71 s. Three additional profiling runs observed
+28–29 IPC responses before tab readiness and 117–168 ms of summed time between
+the response callback and the polling loop noticing it. Some of those waits
+overlap and the sum is not a predicted startup improvement.
+
+Cordova IPC now resolves pending calls from their response callbacks rather than
+polling every 10 ms; per-channel serialization, readiness checks and timeout
+behavior remain in place. Startup also avoids rewriting the persisted cloud-sync
+feature state when the preloaded value already matches. Changed or missing
+values are still written.
+
+In five-run profiled builds, median tab readiness was 6.661 s before these
+changes and 6.432 s afterward. The small sequential samples overlap, and
+profiling adds overhead, so this is a preliminary result rather than a reliable
+estimate of the improvement. Multi-tab restoration was not measured.
+After removing the profiling instrumentation, five further warm launches of the
+optimized build had a median tab readiness of 6.426 s (range 6.210–6.761 s).
+This is a separate measurement, not a controlled comparison with the profiled
+baseline.
+
+### Deferring database initialization further
+
+The earlier traces measured `general_initDatabase` separately at approximately
+1.57–1.68 s in the optimized profiled runs. It overlapped settings preload, and
+completed before tab restoration began. A later experiment deferred it until a
+database request or tab-controller completion rather than introducing a fixed
+delay. Saved tag-group selection still waits for the database after tab loading,
+and missing or invalid caches start it as needed. This retains live-data refresh
+and does not postpone database-dependent operations indefinitely.
+
+In five instrumented event-driven runs on the same phone and single-tab workload,
+median tab readiness was 4.629 s (range 4.408–4.749 s). Database initialization
+began shortly before measured tab readiness and finished afterward. These
+sequential, small samples are not a controlled estimate, and do not cover
+multi-tab, cold-cache or saved tag-group performance.
+
+An uninstrumented comparison then measured five warm launches of the original
+build followed by five of the final event-driven build. Median tab readiness,
+measured from WebView navigation, was 6.318 s (range 6.237–6.711 s) before and
+4.713 s (range 4.478–5.152 s) afterward: approximately 1.605 s less in this
+workload. Each run restored the same single 15-verse tab on the same phone.
+The samples were sequential rather than randomized, so device and run-to-run
+variation remain possible.
+
+## Cordova bridge serialization experiment
+
+The `nodejs-mobile-cordova` bridge serializes each event payload as JSON inside a
+second JSON-encoded envelope. An isolated prototype replaced this with a single
+JSON encoding on both the WebView and Node sides. This changes the wire format
+and was tested only as a temporary replacement, not as a compatible plugin release.
+
+On the moto g41, a separate echo app measured five batches of 100 sequential
+round trips per payload. The median of the batch medians was 5.3 ms with the
+original bridge versus 5.2 ms with the prototype for an empty payload, and
+33.0 versus 31.2 ms for 16 KB of plain text. For synthetic quote- and
+backslash-heavy payloads, the medians were 21.4 versus 13.3 ms at 1 KB and
+137.2 versus 87.0 ms at 16 KB. These measurements include both directions and
+the echo handler; they do not represent actual startup payload distributions.
+
+The prototype was then packaged temporarily with Ezra and compared with the
+original bridge in an original/prototype/original sequence. Each batch contained
+five warm launches restoring the same single book tab with 42 verses. Tab
+readiness was measured from WebView navigation until tab loading completed and
+two animation frames had passed:
+
+| Bridge and run order | Median tab readiness | Range | Median startup completion |
+| --- | ---: | ---: | ---: |
+| Original, before | 4.765 s | 4.561–4.930 s | 8.677 s |
+| Single-serialization prototype | 4.772 s | 4.672–4.952 s | 8.414 s |
+| Original, afterward | 4.770 s | 4.594–4.889 s | 8.773 s |
+
+The prototype showed no meaningful tab-readiness improvement in this workload.
+The startup-completion difference is inconclusive given the small sequential
+samples. This does not measure launcher time, multi-tab switching, cold starts or
+other devices. The original app and bridge were restored after the experiment.
+
+## Native bridge queue-draining experiment
+
+The Android bridge normally delivers one queued WebView-to-Node message per
+libuv callback and schedules another callback when the queue remains nonempty.
+A temporary, isolated prototype instead drained up to eight messages or 65,536
+encoded bytes per callback, allowing an oversized first message. It retained
+the existing wire format and Node-side `setImmediate` dispatch. The prototype
+was not applied to the plugin.
+
+First, a temporary instrumented Ezra build recorded native queue metadata during
+five warm launches on the moto g41, restoring the same single 42-verse book tab.
+Through the tab-ready marker, each run observed 16 inbound enqueues and 17
+outbound replies across the observed system and application channels. The
+maximum observed inbound queue depth was **one** in every run; no enqueue found
+another message already queued. Median inbound encoded message size was 58
+bytes and the maximum was 79 bytes. Per-run median enqueue-to-drain wait was
+246–395 microseconds; the longest observed wait was about 0.79 seconds. This
+measurement does not establish the reason for the long wait and does not
+include serialization, JavaScript dispatch, or a corresponding outbound
+queue-wait breakdown. Logging every message adds overhead. The instrumented
+median tab readiness was 4.826 seconds; it is not a controlled comparison with
+the earlier uninstrumented measurements.
+
+A separate echo app compared matched baseline and prototype APKs in
+baseline/prototype/baseline/prototype order. Each block used one warmup followed
+by eight trials in the same app process. The table reports each block's median
+trial elapsed time, and, in parentheses, the median of the trials' per-message
+p95 round-trip latencies, in milliseconds. Burst cases issue requests
+concurrently in groups of the indicated width; 300-message cases use three
+groups of 100 unless otherwise noted.
+
+| Workload | Baseline 1 | Prototype 1 | Baseline 2 | Prototype 2 |
+| --- | ---: | ---: | ---: | ---: |
+| 100 sequential, 64-byte payload | 545.5 (5.9) | 538.3 (5.9) | 550.4 (5.9) | 530.6 (5.8) |
+| 100 messages, bursts of 10, 64 bytes | 325.3 (25.4) | 333.6 (25.3) | 338.0 (25.9) | 334.1 (25.5) |
+| 300 messages, bursts of 100, 64 bytes | 784.9 (209.0) | 859.6 (222.3) | 860.1 (224.5) | 848.2 (219.7) |
+| 100 messages, one burst, 16 KB | 839.9 (656.8) | 941.8 (742.6) | 877.4 (689.4) | 871.3 (708.4) |
+| 300 messages, one burst, 64 bytes, deliberate Node stall | 613.3 (500.0) | 659.7 (548.1) | 722.4 (607.4) | 654.4 (536.4) |
+
+These are synthetic round trips, not native drain timings, and the varying
+results do not show a repeatable burst improvement. The test did not verify
+how many messages were actually queued together. All expected responses were
+received with matching payloads and no Node-side ordering errors in these
+trials. This does not establish correctness for multiple producers, oversized
+messages, messages queued before registration, exceptions, lifecycle changes
+or iOS. The benchmark also accumulated a statistics listener on each trial in
+both variants. Node timer-delay samples were similar in most non-stall cases;
+the deliberate stall itself dominated its case. WebView heartbeat readings were
+highly variable, so they cannot establish UI fairness. Node RSS was sampled at
+individual points, not measured as a peak; battery use was not measured.
+
+Given the lack of observed startup queue buildup and a repeatable burst win,
+the prototype was not packaged into Ezra for an end-to-end comparison.
+These results do not rule out improvements for different workloads or queue
+patterns. After the experiment, the original Ezra APK was verified and its
+42-verse tab loaded without clearing app data or caches.
+
+## Implementation checklist
+
+When adding a startup cache entry:
+
+1. Store it only as a best-effort local representation of already-authoritative
+   live data.
+2. Include a schema/version field for forward-compatible invalidation.
+3. Expose both a cache-hit method and a live-backend fallback.
+4. Check Cordova/backend readiness explicitly before crossing the native IPC
+   boundary.
+5. Replace snapshots as complete documents rather than mixing old and new fields.
+6. Deduplicate concurrent rebuilds with a shared promise.
+7. Invalidate on mutations or schema corruption and rebuild after readiness.
+8. Verify that cache miss, partial cache and cold start behave without startup
+   errors.

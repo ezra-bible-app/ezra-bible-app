@@ -44,6 +44,7 @@ describe('Cordova startup', () => {
     delete window.ipcDb;
     delete window.app_controller;
     delete window.theme_controller;
+    delete window.cordovaStartDatabase;
     document.body.innerHTML = '';
     document.body.className = '';
   });
@@ -69,7 +70,7 @@ describe('Cordova startup', () => {
       'migrateTagNotePreferences', 'loadFeatureFlagOverrides', 'loadHTML',
       'earlyInitNightMode', 'initExternalLinkHandling', 'initTest',
       'initControllers', 'initUi', 'saveMobileOSVersion',
-      'showDatabaseErrorsIfAny'
+      'showDropboxAccessUpgradeDialogIfNeeded', 'showDatabaseErrorsIfAny'
     ]) {
       jest.spyOn(startup, method).mockImplementation(() => {});
     }
@@ -82,13 +83,20 @@ describe('Cordova startup', () => {
       tab_controller: { restoreScrollPosition: jest.fn() }
     };
     window.theme_controller = { initNightMode: jest.fn() };
-    await startup.initApplication();
+    let finishDatabase;
+    const databaseReady = new Promise(resolve => { finishDatabase = resolve; });
+    window.cordovaStartDatabase = jest.fn(() => finishDatabase(0));
+    document.body.classList.add('startup-in-progress');
 
+    await startup.initApplication(databaseReady);
+
+    expect(window.cordovaStartDatabase).toHaveBeenCalledTimes(1);
     expect(cloudSyncController.init).toHaveBeenCalledTimes(1);
     expect(eventController.publishAsync).toHaveBeenCalledWith('on-startup-completed');
     expect(cloudSyncController.init.mock.invocationCallOrder[0])
       .toBeLessThan(eventController.publishAsync.mock.invocationCallOrder[0]);
     expect(app_controller.startupCompleted).toBe(true);
+    expect(document.body.classList.contains('startup-in-progress')).toBe(false);
     expect(bibleSyncController.init).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(3000);
     expect(cloudSyncController.showSyncResultMessage).toHaveBeenCalledTimes(1);

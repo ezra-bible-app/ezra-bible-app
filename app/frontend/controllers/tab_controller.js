@@ -25,6 +25,7 @@ const { waitUntilIdle, waitForRenderedFrame } = require('../helpers/ezra_helper.
 const VerseBoxHelper = require('../helpers/verse_box_helper.js');
 const verseListTitleHelper = require('../helpers/verse_list_title_helper.js');
 const cacheController = require('./cache_controller.js');
+const i18nController = require('./i18n_controller.js');
 const eventController = require('./event_controller.js');
 const referenceVerseController = require('../controllers/reference_verse_controller.js');
 const verseListController = require('../controllers/verse_list_controller.js');
@@ -55,6 +56,7 @@ class TabController {
     this.tabSelectionSequence = 0;
     this.broadcastTabSelection = true;
     this._platformHelper = new PlatformHelper();
+    this._startupRender = null;
   }
 
   init(tabsElement, tabsPanelClass, addTabElement, tabHtmlTemplate, defaultBibleTranslationId) {
@@ -161,7 +163,10 @@ class TabController {
       }
     });
 
-    eventController.subscribe('on-db-refresh', async () => {
+    eventController.subscribe('on-db-refresh', async (context) => {
+      const startupRefresh = context && context.startup === true;
+      const startupRender = this._startupRender;
+      this._startupRender = null;
       let tabsValid = true;
 
       for (let i = 0; i < this.metaTabs.length; i++) {
@@ -172,18 +177,45 @@ class TabController {
       }
 
       if (tabsValid) {
-        verseListController.resetVerseListView();
-
         if (this.loadingCompleted) {
-          // If tabs are already loaded, just repopulate them with fresh data
-          await this.populateFromMetaTabs(true);
-          
+          // If tabs are already loaded, only repopulate them with fresh data
+          // when the underlying database has actually changed since we
+          // populated them. Otherwise the cached HTML is still valid and a
+          // re-render would only cause a visible flash without changing the
+          // displayed content (e.g. on Cordova after deferred DB init).
+          const cacheOutdated = await cacheController.isCacheOutdated();
+          const cacheInvalid = await cacheController.isCacheInvalid();
+
+          if (cacheOutdated || cacheInvalid) {
+            let alreadyRendered = false;
+            if (startupRefresh && startupRender &&
+                startupRender.cacheOutdated === cacheOutdated &&
+                startupRender.cacheInvalid === cacheInvalid &&
+                startupRender.locale === i18nController.getLocale() &&
+                startupRender.syncResult === await ipcSettings.get('lastCloudSyncResult', '')) {
+              const lastUpdate = await ipcDb.getLastMetaRecordUpdate();
+              const revision = lastUpdate == null ? null : new Date(lastUpdate).getTime();
+              alreadyRendered = !Number.isNaN(revision) && revision === startupRender.revision;
+            }
+
+            if (alreadyRendered) {
+              if (app_controller.book_selection_menu.init_completed) {
+                await this.saveTabConfiguration();
+                await cacheController.saveLastLocale();
+              }
+            } else {
+              verseListController.resetVerseListView();
+              await this.populateFromMetaTabs(true);
+            }
+          }
+
           // Show verse list after database refresh completes
           $('.verse-list').show();
           verseListController.hideVerseListLoadingIndicator();
           uiHelper.hideTextLoadingIndicator();
         } else {
           // Initial loading during startup
+          verseListController.resetVerseListView();
           await this.loadTabConfiguration(true);
         }
       }
@@ -341,6 +373,29 @@ class TabController {
     let cacheOutdated = await cacheController.isCacheOutdated();
     let cacheInvalid = await cacheController.isCacheInvalid();
     let tabCount = this.metaTabs.length;
+    let startupRender = null;
+
+    // Remember a freshly rebuilt tab so startup's database notification can avoid rebuilding it again.
+    if (!this.loadingCompleted && !force && this._platformHelper.isCordova() && (cacheOutdated || cacheInvalid)) {
+      if (window.cordovaBackendReady) {
+        if (window.cordovaStartDatabase) window.cordovaStartDatabase();
+        await window.cordovaBackendReady;
+      }
+
+      if (window.dbInitialized) {
+        const lastUpdate = await ipcDb.getLastMetaRecordUpdate();
+        const revision = lastUpdate == null ? null : new Date(lastUpdate).getTime();
+        if (!Number.isNaN(revision)) {
+          startupRender = {
+            cacheOutdated,
+            cacheInvalid,
+            revision,
+            locale: i18nController.getLocale(),
+            syncResult: await ipcSettings.get('lastCloudSyncResult', '')
+          };
+        }
+      }
+    }
 
     if (cacheOutdated) {
       console.log("Tab content cache is outdated. Database has been updated in the meantime!");
@@ -357,6 +412,9 @@ class TabController {
     }
 
     this.startupLoadingInProgress = false;
+    if (startupRender) {
+      this._startupRender = startupRender;
+    }
   }
 
   async populateTab(index, cacheOutdated, cacheInvalid, force) {
@@ -389,11 +447,12 @@ class TabController {
       );
 
     } else {
-      const isInstantLoadingBook = await app_controller.translation_controller.isInstantLoadingBook(
-        currentMetaTab.getBibleTranslationId(),
-        currentMetaTab.getSecondBibleTranslationId(),
-        currentMetaTab.getBook()
-      );
+      const isInstantLoadingBook = currentMetaTab.cachedText != null ? true :
+        await app_controller.translation_controller.isInstantLoadingBook(
+          currentMetaTab.getBibleTranslationId(),
+          currentMetaTab.getSecondBibleTranslationId(),
+          currentMetaTab.getBook()
+        );
 
       await app_controller.text_controller.requestTextUpdate(
         currentMetaTab.elementId,
