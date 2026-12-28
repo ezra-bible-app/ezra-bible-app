@@ -20,6 +20,7 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 const IpcMain = require('./ipc_main.js');
 const StrongsIndexHelper = require('./strongs_index_helper.js');
 const VinesIndexHelper = require('./vines_index_helper.js');
+const NextcloudSync = require('../cloud_sync/nextcloud_sync.js');
 
 global.connectionType = undefined;
 
@@ -34,6 +35,29 @@ class IpcGeneralHandler {
 
   setMainWindow(mainWindow) {
     this._ipcMain.setMainWindow(mainWindow);
+  }
+
+  getDesktopEnvironment() {
+    if (!this._platformHelper.isElectron() || process.platform !== 'linux') {
+      return 'unknown';
+    }
+
+    const identifiers = [
+      process.env.XDG_CURRENT_DESKTOP,
+      process.env.XDG_SESSION_DESKTOP,
+      process.env.DESKTOP_SESSION
+    ].filter(value => value != null).join(':').toLowerCase().split(/[:\s]+/);
+
+    const isKde = identifiers.includes('kde') || identifiers.includes('plasma');
+    const isGnome = identifiers.includes('gnome');
+
+    if (isKde && !isGnome) {
+      return 'kde';
+    } else if (isGnome && !isKde) {
+      return 'gnome';
+    }
+
+    return 'unknown';
   }
 
   initIpcInterface() {
@@ -61,6 +85,10 @@ class IpcGeneralHandler {
       var splittedVersion = releaseVersion.split('.');
       var majorDigit = parseInt(splittedVersion[0]);
       return majorDigit;
+    });
+
+    this._ipcMain.add('general_getDesktopEnvironment', async () => {
+      return this.getDesktopEnvironment();
     });
 
     this._ipcMain.add('general_getAppVersion', async () => {
@@ -173,28 +201,39 @@ class IpcGeneralHandler {
       console.log(`sendCrashReports: ${global.sendCrashReports}`);
     });
 
-    this._ipcMain.add('general_dropboxListZipFiles', async() => {
-      const dropboxToken = global.ipc.ipcSettingsHandler.getConfig().get('dropboxToken');
-      const dropboxRefreshToken = global.ipc.ipcSettingsHandler.getConfig().get('dropboxRefreshToken');
-      
-      if (!dropboxToken) {
+    this._ipcMain.add('general_testNextcloudConnection', async(serverUrl, username, password) => {
+      let nextcloudSync = null;
+
+      try {
+        nextcloudSync = new NextcloudSync(serverUrl, username, password);
+      } catch (e) {
+        console.log(`[IpcGeneralHandler] Invalid Nextcloud URL: ${e.message}`);
+        return { success: false, errorKey: 'cloud-sync.nextcloud-url-invalid' };
+      }
+
+      return await nextcloudSync.testConnection();
+    });
+
+    this._ipcMain.add('general_cloudListZipFiles', async() => {
+      const cloudModuleHelper = global.ipcNsiHandler.getCloudModuleHelper();
+
+      if (!cloudModuleHelper.hasCloudStorage()) {
         return {
           success: false,
-          error: 'Dropbox not linked',
-          errorCode: 'not-linked'
+          error: 'Cloud storage not configured',
+          errorCode: 'not-configured'
         };
       }
-      
+
       try {
-        const dropboxModuleHelper = global.ipcNsiHandler.getDropboxModuleHelper();
-        const files = await dropboxModuleHelper.listZipFiles(dropboxToken, dropboxRefreshToken);
+        const files = await cloudModuleHelper.listZipFiles();
 
         return {
           success: true,
           files: files
         };
       } catch (error) {
-        console.error('[IpcGeneralHandler] dropboxListZipFiles failed:', error.message);
+        console.error('[IpcGeneralHandler] cloudListZipFiles failed:', error.message);
 
         return {
           success: false,
@@ -204,30 +243,27 @@ class IpcGeneralHandler {
       }
     });
 
-    this._ipcMain.add('general_dropboxInstallZipModule', async(filename) => {
-      const dropboxToken = global.ipc.ipcSettingsHandler.getConfig().get('dropboxToken');
-      const dropboxRefreshToken = global.ipc.ipcSettingsHandler.getConfig().get('dropboxRefreshToken');
-      
-      console.log(`[IpcGeneralHandler] dropboxInstallZipModule called for: ${filename}`);
-      
-      if (!dropboxToken) {
-        console.log('[IpcGeneralHandler] Dropbox not linked');
+    this._ipcMain.add('general_cloudInstallZipModule', async(filename) => {
+      const cloudModuleHelper = global.ipcNsiHandler.getCloudModuleHelper();
+
+      console.log(`[IpcGeneralHandler] cloudInstallZipModule called for: ${filename}`);
+
+      if (!cloudModuleHelper.hasCloudStorage()) {
+        console.log('[IpcGeneralHandler] Cloud storage not configured');
         return {
           success: false,
-          error: 'Dropbox not linked',
-          errorCode: 'not-linked',
-          errorDetails: 'No Dropbox token found in configuration'
+          error: 'Cloud storage not configured',
+          errorCode: 'not-configured',
+          errorDetails: 'No cloud sync provider configured'
         };
       }
-      
+
       try {
-        const dropboxModuleHelper = global.ipcNsiHandler.getDropboxModuleHelper();
-        const result = await dropboxModuleHelper.installModuleFromZip(filename, dropboxToken, dropboxRefreshToken);
+        const result = await cloudModuleHelper.installModuleFromZip(filename);
         console.log(`[IpcGeneralHandler] installModuleFromZip result:`, JSON.stringify(result));
         return result;
       } catch (error) {
-        console.error('[IpcGeneralHandler] Error in dropboxInstallZipModule:', error);
-        console.error('[IpcGeneralHandler] Error stack:', error.stack);
+        console.error('[IpcGeneralHandler] Error in cloudInstallZipModule:', error);
         return {
           success: false,
           error: error.message || 'Unknown error',

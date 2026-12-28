@@ -20,6 +20,7 @@
 const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
 require('./step_modules_remove.js');
 require('./step_remove.js');
 
@@ -126,7 +127,8 @@ class AssistantStepsRemoveModules extends HTMLElement {
   async _finished() {
     $('#module-settings-assistant').dialog('close');
 
-    assistantController.init('installedModules', await app_controller.translation_controller.getInstalledModules());
+    const modules = await moduleCatalog.getInstalledModules(assistantController.get('moduleType'));
+    assistantController.init('installedModules', modules.map(module => ({ name: module.name, repository: module.repository || '' })));
 
     if (assistantController.get('moduleType') == 'BIBLE') {
       await app_controller.translation_controller.initTranslationsMenu();

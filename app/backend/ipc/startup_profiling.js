@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/* global BigInt */
+
 const fs = require('fs');
 const path = require('path');
 const PlatformHelper = require('../../lib/platform_helper.js');
@@ -59,7 +61,7 @@ class StartupProfiling {
   createCategoryStats() {
     return {
       callCount: 0,
-      totalDurationNs: 0n,
+      totalDurationNs: BigInt(0),
       minDurationNs: null,
       maxDurationNs: null,
       calls: {}
@@ -133,7 +135,7 @@ class StartupProfiling {
     if (categoryStats.calls[functionName] == null) {
       categoryStats.calls[functionName] = {
         callCount: 0,
-        totalDurationNs: 0n,
+        totalDurationNs: BigInt(0),
         minDurationNs: null,
         maxDurationNs: null
       };

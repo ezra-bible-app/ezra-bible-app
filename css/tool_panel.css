@@ -24,6 +24,20 @@
   overflow: hidden;
 }
 
+#tool-panel .scrollable {
+  overscroll-behavior-y: none;
+}
+
+#word-study-panel-help .strongs-install-status {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+#word-study-panel-help .install-strongs-button {
+  margin-inline-start: 0.5em;
+  padding: 0.4em 1em;
+}
+
 /* LANDSCAPE */
 @media screen and (min-aspect-ratio: 13/10) {
   .Cordova #tool-panel #tag-list-stats {
@@ -67,6 +81,16 @@
   body.tool-panel-fullscreen #tool-panel,
   body.tool-panel-fullscreen.fullscreen #app-container #tool-panel {
     height: calc(100vh - 5.5em) !important;
+  }
+
+  body.tool-panel-fullscreen.Android #tool-panel,
+  body.tool-panel-fullscreen.fullscreen.Android #app-container #tool-panel {
+    height: calc(100vh - 10.5em) !important;
+  }
+
+  html.android-window-insets body.tool-panel-fullscreen.Android #tool-panel,
+  html.android-window-insets body.tool-panel-fullscreen.fullscreen.Android #app-container #tool-panel {
+    height: calc(100vh - var(--safe-area-top) - var(--safe-area-bottom) - 5.5em) !important;
   }
 
   body.tool-panel-fullscreen main.content,
@@ -134,6 +158,28 @@
 /* Hide the fullscreen button when the tool panel is already in fullscreen mode */
 body.tool-panel-fullscreen .fullscreen-button {
   display: none;
+}
+
+.tool-panel-verse-context {
+  display: none;
+}
+
+body.tool-panel-fullscreen .tool-panel-verse-context:not(:empty) {
+  display: block;
+  border-bottom: 2px solid var(--border-color);
+  user-select: text;
+  padding: 0.5em;
+  margin-bottom: 1em;
+}
+
+#word-study-panel-verse-context .verse-context-strongs-hl {
+  background-color: #c4dcff;
+  box-shadow: 0 0 0 1px var(--highlight-border-color);
+  border-radius: 2px;
+}
+
+.darkmode--activated #word-study-panel-verse-context .verse-context-strongs-hl {
+  background-color: var(--highlight-object-color-dark);
 }
 
 #tool-panel.hidden {
@@ -262,8 +308,13 @@ body.tool-panel-fullscreen .fullscreen-button {
   user-select: none;
 }
 
+#word-study-panel-breadcrumbs {
+  padding: 0.5em;
+}
+
 #word-study-panel-content {
   user-select: text;
+  padding: 0.5em;
 }
 
 .panel-header-icon {
@@ -292,6 +343,15 @@ body.tool-panel-fullscreen .fullscreen-button {
 
 .panel-wrapper .fg-button {
   font-size: 0.9em !important;
+}
+
+#dictionary-panel-info-button,
+#devotional-info {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0.5em 0.8em;
+  text-align: center;
+  cursor: pointer;
 }
 
 #tag-statistics-panel-wrapper {
@@ -679,8 +739,13 @@ table.tag-statistics a:hover {
   padding: 0.4em 0.8em;
 }
 
-#generate-vines-index-button {
+#generate-vines-index-button,
+#install-vines-button {
   padding: 0.4em 0.8em;
+}
+
+#install-vines-button {
+  margin-bottom: 0.5em;
 }
 
 #show-all-occurrences-link {

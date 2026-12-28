@@ -276,8 +276,8 @@ class TabSearch {
     var currentOccuranceVerseBox = this.currentOccuranceElement.closest('.verse-box');
 
     if (currentOccuranceVerseBox != null) {
-      var currentOccuranceAnchor = '#' + currentOccuranceVerseBox.querySelector('a').getAttribute('name');
-      window.location = currentOccuranceAnchor;
+      const verseListFrame = verseListController.getCurrentVerseListFrame()[0];
+      uiHelper.scrollToAnchor(verseListFrame, currentOccuranceVerseBox.querySelector('a').getAttribute('name'));
     }
   }
 

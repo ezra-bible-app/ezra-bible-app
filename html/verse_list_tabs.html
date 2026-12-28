@@ -15,7 +15,7 @@
         <i class="fas fa-caret-down"></i>
       </div>
 
-      <div class="fg-button tag-select-button ui-state-default ui-corner-all">
+      <div class="fg-button tag-select-button ui-state-default ui-corner-all ui-state-disabled">
         <i class="fas fa-tags"></i>
         <div class="tag-select-label" i18n="menu.tags"></div>
         <i class="fas fa-caret-down"></i>
@@ -63,6 +63,10 @@
       <div class="tab-button fg-button ui-corner-all ui-state-default" event="on-tab-menu-clicked" rel="tab-menu">
       </div>
 
+      <div role="button" tabindex="0" class="mobile-add-tab-button fg-button ui-corner-all ui-state-default" i18n="[title]bible-browser.open-new-tab;[aria-label]bible-browser.open-new-tab">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+      </div>
+
       <div class="app-info-button fg-button ui-corner-all ui-state-default ui-state-disabled" i18n="[title]menu.show-module-info">
         <i class="fas fa-info"></i>
       </div>
@@ -74,12 +78,12 @@
 
     <div id="bible-select-title-line" class="verse-list-menu-line">
       <div class="bible-select-block">
-        <select id="bible-select1" name="bible-select" class="bible-select">
+        <select name="bible-select" class="bible-select bible-select1">
         </select>
       </div>
 
       <div class="bible-select-block second-bible">
-        <select id="bible-select2" name="bible-select2" class="bible-select">
+        <select name="bible-select2" class="bible-select bible-select2">
         </select>
       </div>
 
@@ -159,6 +163,7 @@
       <div class="help-text">
       </div>
     </div>
+    <div class="inline-book-menu" style="display: none;"></div>
   </div> <!-- verse-list-frame -->
 
   <div class="tab-search">

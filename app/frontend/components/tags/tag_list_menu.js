@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const { html } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 const UiHelper = require('../../helpers/ui_helper.js');
@@ -268,7 +270,10 @@ class TagListMenu extends HTMLElement {
     this.localize();
 
     this.shadowRoot.getElementById('new-standard-tag-button').addEventListener('click', async function(event) {
-      setTimeout(() => { tag_assignment_panel.handleNewTagButtonClick(event); }, 100);
+      setTimeout(() => {
+        const tagPanel = getToolPanel('tag-panel');
+        tagPanel.handleNewTagButtonClick(event);
+      }, 100);
     });
 
     this.shadowRoot.getElementById('all-tags-link').querySelector('a').addEventListener('click', async (event) => {
@@ -332,19 +337,20 @@ class TagListMenu extends HTMLElement {
         $dialogBox.dialog('close');
       };
 
-      dialogOptions.buttons = {};
-
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $dialogBox.dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('tags.create-tag-group')] = {
-        id: 'create-tag-group-button',
-        text: i18n.t('tags.create-tag-group'),
-        click: () => {
-          createTagGroup();
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          $dialogBox.dialog('close');
+        },
+        i18n.t('tags.create-tag-group'),
+        {
+          id: 'create-tag-group-button',
+          text: i18n.t('tags.create-tag-group'),
+          click: () => {
+            createTagGroup();
+          }
         }
-      };
+      );
       
       document.getElementById('tag-group-title-value').addEventListener('keyup', async (event) => {
         await tagGroupValidator.validateNewTagGroupTitle('tag-group-title-value', 'create-tag-group-button');

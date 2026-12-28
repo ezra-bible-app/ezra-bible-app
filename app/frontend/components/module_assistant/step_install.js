@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 
 const { html, sleep } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
@@ -132,8 +134,8 @@ class StepInstall extends HTMLElement {
     }
 
     this.querySelector('#cancel-module-installation-button').classList.add('ui-state-disabled');
-    assistantController.setInstallDone();
     assistantHelper.unlockDialog('module-settings-assistant-add');
+    assistantController.setInstallDone();
   }
 
   async _installModule(moduleCode, repository) {
@@ -206,6 +208,10 @@ class StepInstall extends HTMLElement {
         await eventController.publishAsync('on-commentary-added', moduleCode);
       }
 
+      if (moduleType == 'DEVOTIONAL') {
+        await eventController.publishAsync('on-devotional-added', moduleCode);
+      }
+
       if (moduleType == 'BIBLE' && swordModule.hasStrongs && !strongsAvailable) {
         await this._installStrongsModules();
       }
@@ -268,7 +274,8 @@ class StepInstall extends HTMLElement {
     }
 
     if (strongsInstallSuccessful) {
-      app_controller.word_study_controller.runAvailabilityCheck();
+      const wordStudyEventHandler = getToolPanel('word-study-panel').wordStudyEventHandler;
+      wordStudyEventHandler.runAvailabilityCheck();
       this._setInstallationInfoStatus();
     } else {
       this._setInstallationInfoStatus("module-install-failed");

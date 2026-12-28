@@ -19,6 +19,8 @@
 const IpcRenderer = require('./ipc_renderer.js');
 const i18nController = require('../controllers/i18n_controller.js');
 
+const INDEX_GENERATION_TIMEOUT_MS = 30000;
+
 class IpcGeneral {
   constructor() {
     this._ipcRenderer = new IpcRenderer();
@@ -56,6 +58,15 @@ class IpcGeneral {
 
   async getMajorOsVersion() {
     return await this._ipcRenderer.call('general_getMajorOsVersion');
+  }
+
+  /**
+   * Detects KDE or GNOME from Linux desktop-session environment variables.
+   * Returns 'unknown' for conflicting or unrecognized values and on other platforms.
+   * @returns {Promise<string>} 'kde', 'gnome', or 'unknown'
+   */
+  async getDesktopEnvironment() {
+    return await this._ipcRenderer.call('general_getDesktopEnvironment');
   }
 
   async getAppVersion() {
@@ -101,12 +112,16 @@ class IpcGeneral {
     return await this._ipcRenderer.call('general_setSendCrashReports', sendCrashReports);
   }
 
-  async dropboxListZipFiles() {
-    return await this._ipcRenderer.callWithTimeout('general_dropboxListZipFiles', 60000);
+  async testNextcloudConnection(serverUrl, username, password) {
+    return await this._ipcRenderer.callWithTimeout('general_testNextcloudConnection', 60000, serverUrl, username, password);
   }
 
-  async dropboxInstallZipModule(filename) {
-    return await this._ipcRenderer.call('general_dropboxInstallZipModule', filename);
+  async cloudListZipFiles() {
+    return await this._ipcRenderer.callWithTimeout('general_cloudListZipFiles', 60000);
+  }
+
+  async cloudInstallZipModule(filename) {
+    return await this._ipcRenderer.call('general_cloudInstallZipModule', filename);
   }
 
   async strongsIndexExists(moduleCode) {
@@ -117,7 +132,7 @@ class IpcGeneral {
     return await this._ipcRenderer.callWithProgressCallback('general_generateStrongsIndex',
                                                             'general_strongsIndexProgress',
                                                             progressCallback,
-                                                            0,
+                                                            INDEX_GENERATION_TIMEOUT_MS,
                                                             moduleCode);
   }
 
@@ -141,7 +156,7 @@ class IpcGeneral {
     return await this._ipcRenderer.callWithProgressCallback('general_buildVinesIndex',
                                                             'general_vinesIndexProgress',
                                                             progressCallback,
-                                                            0);
+                                                            INDEX_GENERATION_TIMEOUT_MS);
   }
 
   async getVinesKeysForStrongs(strongsKey) {

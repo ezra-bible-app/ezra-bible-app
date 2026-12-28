@@ -23,6 +23,7 @@ const IPC = require('./app/backend/ipc/ipc.js');
 const StartupProfiling = require('./app/backend/ipc/startup_profiling.js');
 const PlatformHelper = require('./app/lib/platform_helper.js');
 const appProcessStartTime = new Date();
+let managedWindow = null;
 
 function initGlobals() {
   global.isDev = !app.isPackaged;
@@ -145,10 +146,11 @@ function initIpcHandlers() {
 
     // eslint-disable-next-line no-unused-vars
     ipcMain.on('manageWindowState', async (event, arg) => {
-      // Register listeners on the window, so we can update the state
-      // automatically (the listeners will be removed when the window is closed)
-      // and restore the maximized or full screen state
-      global.mainWindowState.manage(global.mainWindow);
+      if (managedWindow !== global.mainWindow) {
+        // Restore the maximized or full screen state and track the window state.
+        global.mainWindowState.manage(global.mainWindow);
+        managedWindow = global.mainWindow;
+      }
     });
 
     ipcMain.on('log', async (event, message) => {
@@ -211,7 +213,6 @@ function initMainWindow() {
       nodeIntegration: true,
       contextIsolation: false,
       preload: preloadScript,
-      enableRemoteModule: true,
       defaultEncoding: "UTF-8"
     },
     icon: path.join(__dirname, `icons/${platformHelper.isWin() ? 'ezra.ico' : 'ezra.png'}`),
@@ -325,6 +326,11 @@ function initAppEventHandlers() {
   app.on('before-quit', async (event) => {
     if (!global.exitComplete) {
       event.preventDefault();
+      try {
+        await global.ipc.stopBibleSync();
+      } catch (error) {
+        console.error('Could not stop BibleSync during shutdown:', error);
+      }
       await global.ipc.closeDatabase();
       global.exitComplete = true;
       app.quit();

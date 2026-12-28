@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const PlatformHelper = require('../../lib/platform_helper.js');
 const notesHelper = require('../helpers/notes_helper.js');
 const i18nHelper = require('../helpers/i18n_helper.js');
@@ -48,53 +50,84 @@ class TextController {
     return this.textUpdateInProgress;
   }
 
-  async loadBook(bookCode, bookTitle, referenceBookTitle, instantLoad = true, chapter = undefined, explicitChapterNavigation = false) {
+  async loadBook(bookCode, bookTitle, referenceBookTitle, instantLoad = true, chapter = undefined, explicitChapterNavigation = false, targetTab = null, inlineMenu = null) {
+    const translationId = targetTab && targetTab.getBibleTranslationId();
+    const targetIsCurrent = () => !targetTab ||
+      app_controller.book_selection_menu.isInTabMenuValid(targetTab, inlineMenu, translationId);
+    if (!targetIsCurrent()) {
+      return false;
+    }
     if (platformHelper.isCordova()) {
       uiHelper.showTextLoadingIndicator();
     }
 
-    // Store the navigation context for use in on-bible-text-loaded event
-    this._explicitChapterNavigation = explicitChapterNavigation;
-
     app_controller.book_selection_menu.hideBookMenu(true);
     await waitUntilIdle();
 
+    if (!targetIsCurrent()) {
+      return false;
+    }
     app_controller.book_selection_menu.highlightSelectedBookInMenu(bookCode);
     await waitUntilIdle();
 
+    if (!targetIsCurrent()) {
+      return false;
+    }
     var currentTab = app_controller.tab_controller.getTab();
-    currentTab.setTextType('book');
-    app_controller.tab_controller.setCurrentTabBook(bookCode, bookTitle, referenceBookTitle, chapter);
+    const tabController = app_controller.tab_controller;
+    const targetIndex = targetTab ? tabController.getAllTabs().indexOf(targetTab) : undefined;
+    const wasTabOperationsEnabled = tabController.tabOperationsEnabled;
+    if (targetTab) {
+      tabController.disableTabOperations();
+    }
 
-    app_controller.tag_selection_menu.resetTagMenu();
-    app_controller.module_search_controller.resetSearch();
-    await this.prepareForNewText(true, false);
-    await waitUntilIdle();
+    try {
+      currentTab.setTextType('book');
+      tabController.setCurrentTabBook(bookCode, bookTitle, referenceBookTitle, chapter);
 
-    // Set selected tags and search term to null, since we just switched to a book
-    currentTab.setTagIdList(null);
-    currentTab.setSearchTerm(null);
-    currentTab.setXrefs(null);
-    currentTab.setReferenceVerseElementId(null);
+      app_controller.tag_selection_menu.resetTagMenu();
+      app_controller.module_search_controller.resetSearch();
+      await this.prepareForNewText(true, false, targetIndex);
+      await waitUntilIdle();
 
-    var currentVerseList = verseListController.getCurrentVerseList();
-    currentTab.tab_search.setVerseList(currentVerseList);
+      // Set selected tags and search term to null, since we just switched to a book
+      currentTab.setTagIdList(null);
+      currentTab.setSearchTerm(null);
+      currentTab.setXrefs(null);
+      currentTab.setReferenceVerseElementId(null);
 
-    var currentTabId = app_controller.tab_controller.getSelectedTabId();
-    var currentBook = currentTab.getBook();
+      var currentVerseList = verseListController.getCurrentVerseList(targetIndex);
+      currentTab.tab_search.setVerseList(currentVerseList);
 
-    await this.requestTextUpdate(currentTabId,
-                                 currentBook,
-                                 null,
-                                 null,
-                                 null,
-                                 null,
-                                 null,
-                                 chapter,
-                                 instantLoad);
+      var currentTabId = targetTab ? targetTab.elementId : tabController.getSelectedTabId();
+      var currentBook = currentTab.getBook();
 
-    await waitUntilIdle();
-    await tag_assignment_panel.updateTagList(currentBook);
+      await this.requestTextUpdate(currentTabId,
+                                   currentBook,
+                                   null,
+                                   null,
+                                   null,
+                                   null,
+                                   null,
+                                   chapter,
+                                   instantLoad,
+                                   targetIndex,
+                                   -1,
+                                   undefined,
+                                   false,
+                                   explicitChapterNavigation ? { chapter: instantLoad ? chapter : 1 } : null);
+
+      await waitUntilIdle();
+      if (!targetTab || tabController.getTab() === targetTab) {
+        const tagPanel = getToolPanel('tag-panel');
+        await tagPanel.updateTagList(currentBook);
+      }
+      return true;
+    } finally {
+      if (targetTab && wasTabOperationsEnabled) {
+        tabController.enableTabOperations();
+      }
+    }
   }
 
   async prepareForNewText(resetView, isSearch = false, tabIndex = undefined) {
@@ -129,22 +162,24 @@ class TextController {
       resetView = false;
     }
 
-    if (resetView && (tabIndex == 0 || tabIndex == undefined)) {
-      if (tabIndex === undefined) {
-        if (app_controller.verse_selection != null) {
-          app_controller.verse_selection.clearVerseSelection();
-        }
+    const isPrimaryTab = tabIndex == 0 || tabIndex == undefined;
+
+    if (resetView && isPrimaryTab) {
+      if (tabIndex === undefined && app_controller.verse_selection != null) {
+        app_controller.verse_selection.clearVerseSelection();
       }
 
       if (currentTab.hasTextTypeChanged()) {
         app_controller.navigation_pane.resetNavigationPane(tabIndex, true);
       }
-
       verseListController.resetVerseListView();
+      verseListController.resetVerseListView();
+    }
+
+    if (resetView && (isPrimaryTab || isSearch)) {
       let loadingMessage = "";
 
       if (isSearch) {
-        const currentTab = app_controller.tab_controller.getTab(tabIndex);
         const searchTerm = currentTab.getSearchTerm();
         loadingMessage = i18n.t("bible-browser.searching-for") + " <i>" + searchTerm + "</i>";
       } else {
@@ -152,11 +187,12 @@ class TextController {
       }
 
       verseListController.showVerseListLoadingIndicator(tabIndex, loadingMessage, !isSearch /* Only show loader visualization if we are not searching */);
-      uiHelper.showTextLoadingIndicator();
+      uiHelper.showTextLoadingIndicator(tabIndex);
     }
 
     var temporary_help = verseListController.getCurrentVerseListFrame(tabIndex).find('.temporary-help, .help-text');
     temporary_help.hide();
+    verseListController.getCurrentVerseListFrame(tabIndex).find('.inline-book-menu').hide();
   }
 
   async requestTextUpdate(tabId,
@@ -170,7 +206,9 @@ class TextController {
                           instantLoad=true,
                           tabIndex=undefined,
                           searchResultBookId=-1,
-                          target=undefined) {
+                          target=undefined,
+                          renderInTab=false,
+                          chapterNavigation=null) {
 
     this.textUpdateInProgress = true;
     var textType = app_controller.tab_controller.getTab(tabIndex).getTextType();
@@ -182,7 +220,11 @@ class TextController {
     var currentVerseListMenu = app_controller.getCurrentVerseListMenu(tabIndex);
     var buttons = currentVerseListMenu.find('.fg-button');
 
-    const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+    const currentTab = app_controller.tab_controller.getTab(tabIndex);
+    const showSearchResultsInPopup = textType == 'search_results' &&
+      currentTab.getSearchResultsDisplayMode() == 'popup' &&
+      !renderInTab &&
+      !currentTab.getSearchResultsInTab();
     if (!showSearchResultsInPopup) {
       buttons.removeClass('focused-button');
     }
@@ -222,12 +264,12 @@ class TextController {
           await this.requestBookText(
             tabIndex, tabId, book,
             async (htmlVerseList, hasNotes) => {
-              await this.renderVerseList(htmlVerseList, null, 'book', tabIndex, false, false, undefined, true, firstPartHasNotes || hasNotes);
+              await this.renderVerseList(htmlVerseList, null, 'book', tabIndex, false, false, undefined, true, firstPartHasNotes || hasNotes, false, chapterNavigation);
             }, 51, 51, -1
           );
 
         } else { // Load only one chapter
-          await this.loadOneBookChapter(tabIndex, tabId, book, chapter);
+          await this.loadOneBookChapter(tabIndex, tabId, book, chapter, chapterNavigation);
         }
       }
 
@@ -265,7 +307,7 @@ class TextController {
           tabId,
           searchResults,
           async (htmlVerseList) => {
-            await this.renderVerseList(htmlVerseList, null, 'search_results', tabIndex, searchResultBookId <= 0, /* isCache */ false, target);
+            await this.renderVerseList(htmlVerseList, null, 'search_results', tabIndex, searchResultBookId <= 0, /* isCache */ false, target, false, false, renderInTab);
           },
           searchResultBookId
         );
@@ -291,7 +333,7 @@ class TextController {
     this.textUpdateInProgress = false;
   }
 
-  async loadOneBookChapter(tabIndex, tabId, book, chapter) {
+  async loadOneBookChapter(tabIndex, tabId, book, chapter, chapterNavigation=null) {
     const currentBibleTranslationId = app_controller.tab_controller.getTab(tabIndex).getBibleTranslationId();
     const secondBibleTranslationId = app_controller.tab_controller.getTab(tabIndex).getSecondBibleTranslationId();
     const separator = await i18nHelper.getReferenceSeparator(currentBibleTranslationId);
@@ -302,7 +344,7 @@ class TextController {
 
     await this.requestBookText(tabIndex, tabId, book,
                                async (htmlVerseList, hasNotes) => {
-                                 await this.renderVerseList(htmlVerseList, null, 'book', tabIndex, false, false, undefined, false, hasNotes);
+                                 await this.renderVerseList(htmlVerseList, null, 'book', tabIndex, false, false, undefined, false, hasNotes, false, chapterNavigation);
                                }, startVerseNr, startVerseNr2, verseCount
     );
 
@@ -364,7 +406,20 @@ class TextController {
       verses2 = await ipcNsi.getBookText(secondBibleTranslationId, bookShortTitle, startVerseNumber2, numberOfVerses);
     }
 
-    var verseTags = await ipcDb.getBookVerseTags(bibleBook.id, versification);
+    // Only load the tags for the verses that are actually rendered (the range is taken from the loaded verses)
+    let verseTagsStartNr = -1;
+    let verseTagsEndNr = -1;
+
+    if (numberOfVerses > 0 && verses1.length > 0) {
+      const verseNumbers = verses1.map((v) => v.absoluteVerseNr).filter((nr) => Number.isInteger(nr));
+
+      if (verseNumbers.length == verses1.length) {
+        verseTagsStartNr = Math.min(...verseNumbers);
+        verseTagsEndNr = Math.max(...verseNumbers);
+      }
+    }
+
+    var verseTags = await ipcDb.getBookVerseTags(bibleBook.id, versification, verseTagsStartNr, verseTagsEndNr);
     var verseNotes = await ipcDb.getVerseNotesByBook(bibleBook.id, versification);
     var bookIntroduction = null;
     var bookHasHeaders = await swordModuleHelper.bookHasHeaders(currentBibleTranslationId, bookShortTitle, false);
@@ -601,7 +656,8 @@ class TextController {
                                      render_function,
                                      render_type='html',
                                      renderVerseMetaInfo=true) {
-    if (selected_tags == '') {
+
+    if (selected_tags == '' || selected_tags == null) {
       return;
     }
 
@@ -620,12 +676,14 @@ class TextController {
       firstTagId = parseInt(selectedTagList[0]);
       tagNote = await ipcDb.getTagNote(firstTagId);
 
-      const tagObject = await tag_assignment_panel.tag_store.getTag(firstTagId);
+      const tagPanel = getToolPanel('tag-panel');
+      const tagObject = await tagPanel.tag_store.getTag(firstTagId);
       if (tagObject != null && tagObject.noteFileId != null) {
         noteFileId = tagObject.noteFileId;
       }
 
-      await app_controller.noteFilesPanel.setActiveNoteFile(noteFileId, false);
+      const noteFilesPanel = getToolPanel('notes-panel');
+      await noteFilesPanel.setActiveNoteFile(noteFileId, false);
     }
 
     const bibleTranslationId = this.getBibleTranslationId(tab_index);
@@ -848,7 +906,9 @@ class TextController {
                         isCache=false, 
                         target=undefined, 
                         append=false, 
-                        hasNotes=false) {
+                        hasNotes=false,
+                        renderInTab=false,
+                        chapterNavigation=null) {
     
     if (!append) {
       await eventController.publishAsync('on-verse-list-init', tabIndex);
@@ -872,10 +932,13 @@ class TextController {
     }
 
     if (!initialRendering) {
-      const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+      const currentTab = app_controller.tab_controller.getTab(tabIndex);
+      const showSearchResultsInPopup = currentTab.getSearchResultsDisplayMode() == 'popup' &&
+        !renderInTab &&
+        !currentTab.getSearchResultsInTab();
 
       if (listType != 'search_results' || listType == 'search_results' && !showSearchResultsInPopup) {
-        app_controller.tab_controller.getTab().setTextType(listType);
+        currentTab.setTextType(listType);
       }
     }
 
@@ -902,7 +965,8 @@ class TextController {
         const tagIdList = currentTab.getTagIdList().split(',');
         
         const firstTagId = parseInt(tagIdList[0]);
-        const firstTagObject = await tag_assignment_panel.tag_store.getTag(firstTagId);
+        const tagPanel = getToolPanel('tag-panel');
+        const firstTagObject = await tagPanel.tag_store.getTag(firstTagId);
 
         if (tagIdList.length === 1 && firstTagObject != null && firstTagObject.noteFileId != null) {
           app_controller.docxExport.enableExportButton(tabIndex, 'TAGGED_VERSES_WITH_NOTES');
@@ -919,7 +983,7 @@ class TextController {
         selectAllVersesButtonContainer = verseListFrame.find('.reference-verse');
       } else {
         let tagTitleList = currentTab.getTagTitleList();
-        let headerText = `<h2><span i18n="tags.verses-tagged-with">${i18n.t('tags.verses-tagged-with')}</span> <i>${tagTitleList}</i></h2>`;
+        let headerText = `<h2 class="tagging-enabled-label"><span i18n="tags.verses-tagged-with">${i18n.t('tags.verses-tagged-with')}</span> <i>${tagTitleList}</i></h2>`;
         verseListHeader.html(headerText);
         verseListHeader.show();
       }
@@ -981,7 +1045,7 @@ class TextController {
     if (listType == 'search_results') {
       const currentTab = app_controller.tab_controller.getTab(tabIndex);
       const currentSearchTerm = currentTab.getSearchTerm();
-      app_controller.module_search_controller.highlightSearchResults(currentSearchTerm, tabIndex);
+      app_controller.module_search_controller.highlightSearchResults(currentSearchTerm, tabIndex, renderInTab);
     }
 
     if (renderChart && (listType == 'search_results' || listType == 'tagged_verses' || listType == 'xrefs')) {
@@ -1028,20 +1092,20 @@ class TextController {
 
       await waitUntilIdle();
 
-      const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+      const currentTab = app_controller.tab_controller.getTab(tabIndex);
+      const showSearchResultsInPopup = currentTab.getSearchResultsDisplayMode() == 'popup' &&
+        !renderInTab &&
+        !currentTab.getSearchResultsInTab();
 
       if (listType != 'search_results' ||
-          listType == 'search_results' && !showSearchResultsInPopup) {
+          listType == 'search_results' && (!showSearchResultsInPopup || renderInTab)) {
 
         const navigationContext = {
           tabIndex: tabIndex,
-          explicitChapterNavigation: this._explicitChapterNavigation || false
+          chapterNavigation: chapterNavigation
         };
         
         await eventController.publishAsync('on-bible-text-loaded', navigationContext);
-        
-        // Reset the flag after publishing
-        this._explicitChapterNavigation = false;
       }
 
       if (!app_controller.tab_controller.startupLoadingInProgress) {

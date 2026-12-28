@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const { waitUntilIdle } = require('../helpers/ezra_helper.js');
 const i18nHelper = require('../helpers/i18n_helper.js');
 const Verse = require('./verse.js');
@@ -210,14 +212,15 @@ class VerseBox {
     }
 
     let tagGroupFilterOption = app_controller.optionsMenu._tagGroupFilterOption;
-    let tagGroupId = tag_assignment_panel.currentTagGroupId;
+    const tagPanel = getToolPanel('tag-panel');
+    let tagGroupId = tagPanel.currentTagGroupId;
     let filterTags = true;
     let tagGroupMemberIds = [];
 
     if (tagGroupId == null || tagGroupId < 0 || !tagGroupFilterOption.isChecked) {
       filterTags = false;
     } else {
-      tagGroupMemberIds = await tag_assignment_panel.tag_store.getTagGroupMemberIds(tagGroupId);
+      tagGroupMemberIds = await tagPanel.tag_store.getTagGroupMemberIds(tagGroupId);
     }
 
     var tag_box = $(this.verseBoxElement).find('.tag-box');
@@ -229,7 +232,7 @@ class VerseBox {
 
     for (let i = 0; i < tag_title_array.length; i++) {
       let current_tag_title = tag_title_array[i];
-      let current_tag = await tag_assignment_panel.tag_store.getTagByTitle(current_tag_title);
+      let current_tag = await tagPanel.tag_store.getTagByTitle(current_tag_title);
 
       if (current_tag != null) {
         let visible = true;

@@ -268,6 +268,7 @@ customElements.define('step-languages', StepLanguages);
 module.exports = StepLanguages;
 
 async function getAvailableLanguagesFromRepos() {
+  const moduleCatalog = require('./module_catalog.js');
   var appSystemLanguageCodes = new Set([i18nController.getLocale(), i18nController.getSystemLocale(), ...(await getInstalledLanguages())]);
   var bibleLanguages = new Set(['grc', 'hbo']);
   var mostSpeakingLanguages = new Set(['en', 'zh', 'hi', 'es', 'ar', 'bn', 'fr', 'ru', 'pt', 'ur']); // source: https://en.wikipedia.org/wiki/List_of_languages_by_total_number_of_speakers
@@ -290,7 +291,13 @@ async function getAvailableLanguagesFromRepos() {
   const repositories = assistantController.get('allRepositories');
 
   for (const currentRepo of repositories) {
-    var repoLanguages = await ipcNsi.getRepoLanguages(currentRepo, assistantController.get('moduleType'));
+    var repoLanguages;
+    const type = assistantController.get('moduleType');
+    if (type === 'DEVOTIONAL' || type === 'DICT') {
+      repoLanguages = [...new Set((await moduleCatalog.getRepositoryModules(currentRepo, type)).map(module => module.language))];
+    } else {
+      repoLanguages = await ipcNsi.getRepoLanguages(currentRepo, type);
+    }
 
     // Ensure repoLanguages is iterable
     if (!repoLanguages || !Array.isArray(repoLanguages)) {
@@ -370,6 +377,17 @@ async function getInstalledLanguages() {
 
 async function getLanguageCount(allLanguageCodes) {
   const repositories = assistantController.get('allRepositories');
+  const type = assistantController.get('moduleType');
+  if (type === 'DEVOTIONAL' || type === 'DICT') {
+    const moduleCatalog = require('./module_catalog.js');
+    const counts = Object.fromEntries(allLanguageCodes.map(code => [code, 0]));
+    for (const repository of repositories) {
+      for (const module of await moduleCatalog.getRepositoryModules(repository, type)) {
+        if (Object.prototype.hasOwnProperty.call(counts, module.language)) counts[module.language]++;
+      }
+    }
+    return counts;
+  }
 
   return ipcNsi.getAllLanguageModuleCount(repositories, 
                                           allLanguageCodes, 

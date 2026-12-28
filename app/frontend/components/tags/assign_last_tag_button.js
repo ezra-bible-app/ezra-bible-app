@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const { waitUntilIdle } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 
@@ -72,7 +74,8 @@ class AssignLastTagButton {
 
   async handleClick() {
     if (!this._button[0].classList.contains('ui-state-disabled')) {
-      await tag_assignment_panel.assignLastTag();
+      const tagPanel = getToolPanel('tag-panel');
+      await tagPanel.assignLastTag();
     }
   }
 
@@ -96,16 +99,18 @@ class AssignLastTagButton {
   }
 
   async getCurrentTag() {
-    var tagId = tag_assignment_panel.tag_store.latest_tag_id;
-    var currentTag = await tag_assignment_panel.tag_store.getTag(tagId);
+    const tagPanel = getToolPanel('tag-panel');
+    var tagId = tagPanel.tag_store.latest_tag_id;
+    var currentTag = await tagPanel.tag_store.getTag(tagId);
     return currentTag !== null ? currentTag.title : '';
   }
 
   async onLatestUsedTagChanged(tagId=undefined, added=true, currentDbTag=undefined) {
+    const tagPanel = getToolPanel('tag-panel');
     if (currentDbTag != undefined) {
       tagId = currentDbTag.id;
     } else if (tagId == undefined) {
-      tagId = tag_assignment_panel.tag_store.latest_tag_id;
+      tagId = tagPanel.tag_store.latest_tag_id;
     }
 
     var currentTag = null;
@@ -113,7 +118,7 @@ class AssignLastTagButton {
     if (currentDbTag != undefined) {
       currentTag = currentDbTag;
     } else {
-      currentTag = await tag_assignment_panel.tag_store.getTag(tagId);
+      currentTag = await tagPanel.tag_store.getTag(tagId);
     }
 
     if (currentTag != null) {
@@ -138,12 +143,13 @@ class AssignLastTagButton {
     var assignLastTagButtons = document.querySelectorAll('.assign-last-tag-button');
 
     if (versesSelected) {
-      if (tag_assignment_panel.tag_store.latest_tag_id != null) {
+      const tagPanel = getToolPanel('tag-panel');
+      if (tagPanel.tag_store.latest_tag_id != null) {
         var tagFound = false;
 
         for (var i = 0; i < selectedVerseTags.length; i++) {
           var currentTagTitle = selectedVerseTags[i].title;
-          var latestTag = await tag_assignment_panel.tag_store.getTag(tag_assignment_panel.tag_store.latest_tag_id);
+          var latestTag = await tagPanel.tag_store.getTag(tagPanel.tag_store.latest_tag_id);
 
           if (currentTagTitle == latestTag.title) {
             tagFound = true;

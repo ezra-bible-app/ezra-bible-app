@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./components/tool_panel/tool_panels.js').getInstance(id);
+
 const Mousetrap = require('mousetrap');
 const PlatformHelper = require('../lib/platform_helper.js');
 const IpcGeneral = require('./ipc/ipc_general.js');
@@ -24,10 +26,12 @@ const IpcNsi = require('./ipc/ipc_nsi.js');
 const IpcDb = require('./ipc/ipc_db.js');
 const IpcSettings = require('./ipc/ipc_settings.js');
 const i18nController = require('./controllers/i18n_controller.js');
-const dbSyncController = require('./controllers/db_sync_controller.js');
+const cloudSyncController = require('./controllers/cloud_sync/cloud_sync_controller.js');
 const eventController = require('./controllers/event_controller.js');
 const cacheController = require('./controllers/cache_controller.js');
 const verseListController = require('./controllers/verse_list_controller.js');
+const syncAndroidStatusBar = require('./helpers/android_status_bar.js');
+const featureSelectionDialog = require('./components/feature_selection.js');
 const { showDialog } = require('./helpers/ezra_helper.js');
 
 // UI Helper
@@ -53,39 +57,101 @@ class Startup {
     window.reference_separator = ':';
 
     window.app_controller = null;
-    window.tag_assignment_panel = null;
 
     if (window.sendCrashReports == null) {
       window.sendCrashReports = false;
     }
   }
 
+  initFeatureFlags() {
+    const flags = window.featureFlags;
+    if (!flags || typeof flags !== 'object' || Array.isArray(flags) ||
+        typeof flags.ezraTaggingSystem !== 'boolean' ||
+        typeof flags.ezraWordStudy !== 'boolean' ||
+        typeof flags.ezraNoteFiles !== 'boolean' ||
+        typeof flags.ezraDictionaryPanel !== 'boolean' ||
+        typeof flags.ezraCommentaryPanel !== 'boolean' ||
+        typeof flags.ezraCompareTranslationPanel !== 'boolean' ||
+        typeof flags.ezraBibleSync !== 'boolean' ||
+        typeof flags.ezraCloudSync !== 'boolean' ||
+        typeof flags.ezraNoteTaking !== 'boolean' ||
+        typeof flags.ezraCustomRepositories !== 'boolean' ||
+        Object.entries(flags).some(([name, value]) => !/^[a-z][a-zA-Z0-9-]*$/.test(name) || typeof value !== 'boolean')) {
+      const message = 'Invalid or missing feature configuration: feature_flags.js';
+      console.error(message);
+      document.getElementById('startup-loading-indicator').textContent = message;
+      throw new Error(message);
+    }
+
+    Object.entries(flags).forEach(([name, enabled]) => {
+      document.documentElement.classList.toggle(`feature-${name}`, enabled);
+    });
+  }
+
+  async loadFeatureFlagOverrides() {
+    const overrides = await ipcSettings.get('featureFlags', {});
+    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides) ||
+        Object.entries(overrides).some(([name, enabled]) =>
+          !Object.prototype.hasOwnProperty.call(window.featureFlags, name) || typeof enabled !== 'boolean')) {
+      const message = 'Invalid saved feature flag settings';
+      console.error(message);
+      document.getElementById('startup-loading-indicator').textContent = message;
+      throw new Error(message);
+    }
+
+    window.featureFlagOverrides = { ...overrides };
+    Object.entries(window.featureFlags).forEach(([name, defaultValue]) => {
+      const enabled = Object.prototype.hasOwnProperty.call(overrides, name) ? overrides[name] : defaultValue;
+      featureSelectionDialog.toggleFeatureFlag(name, enabled);
+    });
+    await ipcSettings.set('cloudSyncFeatureEnabled', window.featureFlags.ezraCloudSync);
+  }
+
+  async migrateTagNotePreferences() {
+    const migrations = [
+      ['adjustTagsNotesTextSize', 'adjustTagsTextSize', 'adjustNotesTextSize'],
+      ['showUserDataIndicators', 'showTagIndicators', 'showNoteIndicators'],
+      ['userContentTextFontFamily', 'tagTextFontFamily', 'noteTextFontFamily'],
+      ['userContentTextSystemFont', 'tagTextSystemFont', 'noteTextSystemFont']
+    ];
+    for (const [legacy, ...destinations] of migrations) {
+      if (await ipcSettings.has(legacy)) {
+        const value = await ipcSettings.get(legacy);
+        for (const destination of destinations) {
+          if (!await ipcSettings.has(destination)) {
+            await ipcSettings.set(destination, value);
+          }
+        }
+      }
+    }
+  }
+
   async initTest() {
     if (app.commandLine.hasSwitch('install-kjv')) {
-      let repoConfigExisting = await ipcNsi.repositoryConfigExisting();
-
-      if (!repoConfigExisting) {
-        $('#loading-subtitle').text("Updating repository config");
-        await ipcNsi.updateRepositoryConfig();
-      }
-
       var kjvModule = await ipcNsi.getLocalModule('KJV');
       if (kjvModule == null) {
+        let repoConfigExisting = await ipcNsi.repositoryConfigExisting();
+
+        if (!repoConfigExisting) {
+          $('#loading-subtitle').text("Updating repository config");
+          await ipcNsi.updateRepositoryConfig();
+        }
+
         $('#loading-subtitle').text("Installing KJV");
         await ipcNsi.installModule('CrossWire', 'KJV');
       }
     }
 
     if (app.commandLine.hasSwitch('install-asv')) {
-      let repoConfigExisting = await ipcNsi.repositoryConfigExisting();
-
-      if (!repoConfigExisting) {
-        $('#loading-subtitle').text("Updating repository config");
-        await ipcNsi.updateRepositoryConfig();
-      }
-
       var asvModule = await ipcNsi.getLocalModule('ASV');
       if (asvModule == null) {
+        let repoConfigExisting = await ipcNsi.repositoryConfigExisting();
+
+        if (!repoConfigExisting) {
+          $('#loading-subtitle').text("Updating repository config");
+          await ipcNsi.updateRepositoryConfig();
+        }
+
         $('#loading-subtitle').text("Installing ASV");
         await ipcNsi.installModule('CrossWire', 'ASV');
       }
@@ -104,13 +170,24 @@ class Startup {
     });
   }
 
+  async saveMobileOSVersion() {
+    if (!this._platformHelper.isCordovaFrontend()) {
+      return;
+    }
+
+    if (this._platformHelper.isAndroid()) {
+      await ipcSettings.set('lastUsedAndroidVersion', getPlatform().getOSVersion());
+    } else if (this._platformHelper.isIOS()) {
+      await ipcSettings.set('lastUsedIOSVersion', getPlatform().getOSVersion());
+    }
+  }
+
   loadWebComponents() {
     if (this._platformHelper.isIOS()) {
       // Add Polyfill for custom elements on iOS Safari
       require('@ungap/custom-elements');
     }
 
-    require('./components/tool_panel/panel_buttons.js');
     require('./components/tags/tag_list_menu.js');
     require('./components/tags/tag_group_list.js');
     require('./components/tags/tag_group_assignment_list.js');
@@ -133,8 +210,6 @@ class Startup {
 
     var bookSelectionMenu = null;
     var tagSelectionMenu = null;
-    var toolPanel = null;
-    var tagPanel = null;
     var moduleSearchMenu = null;
     var displayOptionsMenu = null;
     var verseListTabs = null;
@@ -149,8 +224,6 @@ class Startup {
 
       bookSelectionMenu = loadFile('html/book_selection_menu.html');
       tagSelectionMenu = loadFile('html/tag_selection_menu.html');
-      toolPanel = loadFile('html/tool_panel.html');
-      tagPanel = loadFile('html/tag_panel.html');
       moduleSearchMenu = loadFile('html/module_search_menu.html');
       displayOptionsMenu = loadFile('html/display_options_menu.html');
       verseListTabs = loadFile('html/verse_list_tabs.html');
@@ -168,8 +241,6 @@ class Startup {
 
       bookSelectionMenu = fs.readFileSync('html/book_selection_menu.html');
       tagSelectionMenu = fs.readFileSync('html/tag_selection_menu.html');
-      toolPanel = fs.readFileSync('html/tool_panel.html');
-      tagPanel = fs.readFileSync('html/tag_panel.html');
       moduleSearchMenu = fs.readFileSync('html/module_search_menu.html');
       displayOptionsMenu = fs.readFileSync('html/display_options_menu.html');
       verseListTabs = fs.readFileSync('html/verse_list_tabs.html');
@@ -178,12 +249,13 @@ class Startup {
   
     document.getElementById('book-selection-menu-book-list').innerHTML = bookSelectionMenu;
     document.getElementById('tag-selection-menu').innerHTML = tagSelectionMenu;
-    document.getElementById('tool-panel').innerHTML = toolPanel;
-    document.getElementById('tag-panel').innerHTML = tagPanel;
     document.getElementById('module-search-menu').innerHTML = moduleSearchMenu;
     document.getElementById('display-options-menu').innerHTML = displayOptionsMenu;
     document.getElementById('verse-list-tabs').innerHTML = verseListTabs;
     document.getElementById('boxes').innerHTML = boxes;
+
+    const toolPanels = require('./components/tool_panel/tool_panels.js');
+    toolPanels.render(document.getElementById('panel-buttons'), document.getElementById('tool-panel'));
   }
 
   async initIpcClients() {
@@ -202,16 +274,16 @@ class Startup {
     if (window.ipcSettings == null) {
       window.ipcSettings = new IpcSettings();
     }
+    const IpcBibleSync = require('./ipc/ipc_bible_sync.js');
+    window.ipcBibleSync = new IpcBibleSync();
   }
 
   async initControllers() {
     const AppController = require('./controllers/app_controller.js');
-    const TagAssignmentPanel = require('./components/tool_panel/tag_assignment_panel/tag_assignment_panel.js');
-
     window.app_controller = new AppController();
     await app_controller.init();
 
-    window.tag_assignment_panel = new TagAssignmentPanel();
+    await require('./components/tool_panel/tool_panels.js').initializePanel('tag-panel', app_controller);
 
     const ThemeController = require('./controllers/theme_controller.js');
     window.theme_controller = new ThemeController();
@@ -220,7 +292,8 @@ class Startup {
   initUi() {
     this._platformHelper.addPlatformCssClass();
 
-    tag_assignment_panel.initTagsUI();
+    const tagPanel = getToolPanel('tag-panel');
+    tagPanel.initTagsUI();
     uiHelper.configureButtonStyles();
     
     if (platformHelper.isElectron()) {
@@ -240,6 +313,8 @@ class Startup {
     if (useNightMode) {
       document.body.classList.add('darkmode--activated');
     }
+
+    syncAndroidStatusBar();
   }
 
   initExternalLinkHandling() {
@@ -343,6 +418,7 @@ class Startup {
 
   async initApplication(initDbResult=0) {
     console.time("application-startup");
+    this.initFeatureFlags();
 
     // Wait for the UI to render
     await waitForRenderedFrame();
@@ -378,9 +454,20 @@ class Startup {
     console.log("Initializing IPC clients ...");
     await this.initIpcClients();
 
+    if (this._platformHelper.isElectron() && window.process.platform === 'linux') {
+      const desktopEnvironment = await ipcGeneral.getDesktopEnvironment();
+      console.log('Desktop environment:', desktopEnvironment);
+    }
+
+    // Cache the desktop environment, so that platform-specific dialogue button
+    // ordering works without an asynchronous IPC call per dialogue (see issue #71).
+    await uiHelper.initDesktopEnvironment();
+
     console.log("Preloading settings ...");
     await ipcSettings.preloadAll();
     await ipcSettings.preloadAll('html-cache');
+    await this.migrateTagNotePreferences();
+    await this.loadFeatureFlagOverrides();
 
     console.log("Initializing i18n ...");
 
@@ -407,6 +494,8 @@ class Startup {
     uiHelper.refreshLoadingSubtitle();
 
     console.log("Loading HTML fragments");
+    await require('./components/tool_panel/tool_panels.js').loadConfiguration();
+    await require('./components/tool_panel/tool_panels.js').loadStylesheets(document.getElementById('tool-panel-styles-anchor'));
     this.loadHTML();
 
     if (this._platformHelper.isCordova()) {
@@ -442,6 +531,10 @@ class Startup {
 
     console.log("Initializing controllers ...");
     await this.initControllers();
+    await require('./components/tool_panel/tool_panels.js').initialize(app_controller);
+    // Restore the active panel only after its subscribers have been initialized.
+    require('./components/tool_panel/panel_buttons.js');
+    await document.getElementById('panel-buttons')._ready;
 
     console.log("Initializing user interface ...");
     this.initUi();
@@ -478,6 +571,8 @@ class Startup {
     app_controller.tab_controller.restoreScrollPosition(0);
     // FIXME: Also highlight the last navigation element in the navigation pane and scroll to it
 
+    await cloudSyncController.init();
+
     // Wait for the first fully settled and correctly-scrolled frame before recording T2.
     await waitForRenderedFrame();
     await this.recordStartupMilestone('t2FirstMeaningfulContentVisible');
@@ -496,17 +591,13 @@ class Startup {
     dbSyncController.init();
 
     setTimeout(() => {
-      dbSyncController.showSyncResultMessage();
+      cloudSyncController.showSyncResultMessage();
     }, 3000);
 
     // Save some meta data about versions used
     cacheController.saveLastUsedVersion();
 
-    if (platformHelper.isAndroid()) {
-      ipcSettings.set('lastUsedAndroidVersion', getPlatform().getOSVersion());
-    } else if (platformHelper.isIOS()) {
-      ipcSettings.set('lastUsedIOSVersion', getPlatform().getOSVersion());
-    }
+    await this.saveMobileOSVersion();
 
     // Confirm privacy options at first startup
     const firstStartDone = await ipcSettings.get('firstStartDone', false);
@@ -535,6 +626,8 @@ class Startup {
     await this.showDropboxAccessUpgradeDialogIfNeeded();
 
     this.showDatabaseErrorsIfAny(initDbResult);
+
+    await require('./controllers/bible_sync_controller.js').init();
 
     if (this._platformHelper.isElectron()) {
       const { ipcRenderer } = require('electron');

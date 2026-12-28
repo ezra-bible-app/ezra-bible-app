@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const eventController = require('./event_controller.js');
 const {waitUntilIdle} = require('../helpers/ezra_helper.js');
 const VerseSearch = require('../components/tab_search/verse_search.js');
@@ -40,6 +42,15 @@ class ModuleSearchController {
     this.isSearchInProgress = false;
     this.skipNextSearchCancellation = false;
 
+    eventController.subscribe('on-fullscreen-changed', (isFullScreen) => {
+      const button = $('#open-search-results-in-new-tab-button');
+      if (isFullScreen) {
+        button.addClass('ui-state-disabled');
+      } else {
+        button.removeClass('ui-state-disabled');
+      }
+    });
+
     eventController.subscribe('on-tab-selected', async (tabIndex) => {
       await waitUntilIdle();
 
@@ -63,6 +74,18 @@ class ModuleSearchController {
   }
 
   initModuleSearch(tabIndex=undefined) {
+    const openSearchResultsInNewTabButton = $('#open-search-results-in-new-tab-button');
+    openSearchResultsInNewTabButton.unbind('mousedown').bind('mousedown', (event) => {
+      if (event.target.classList.contains('ui-state-disabled')) {
+        return;
+      }
+
+      this.openSearchResultsInNewTab();
+    });
+
+    openSearchResultsInNewTabButton.removeClass('ui-state-active');
+    uiHelper.configureButtonStyles('#open-search-results-in-new-tab-button');
+
     var currentVerseListMenu = app_controller.getCurrentVerseListMenu(tabIndex);
     currentVerseListMenu.find('.module-search-button').unbind('click').bind('click', (event) => { this.handleSearchMenuClick(event); });
     
@@ -127,6 +150,12 @@ class ModuleSearchController {
 
     var searchScopeField = document.getElementById('module-search-menu').querySelector('#search-scope');
     $(searchScopeField).on("change", () => {
+      this.updateCurrentBookSearchScopeDisplay();
+      this.validateSearchTerm();
+    });
+
+    var searchResultsDisplayModeField = document.getElementById('module-search-menu').querySelector('#search-results-display-mode');
+    $(searchResultsDisplayModeField).on('change', () => {
       this.validateSearchTerm();
     });
 
@@ -165,7 +194,7 @@ class ModuleSearchController {
     }
 
     const tab = app_controller.tab_controller.getTab(tabIndex);
-    const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+    const showSearchResultsInPopup = tab != null && tab.getSearchResultsDisplayMode() == 'popup';
 
     if (tab != null && !showSearchResultsInPopup) {
       tab.setSearchCancelled(true);
@@ -276,18 +305,20 @@ class ModuleSearchController {
   }
 
   resetSearch(tabIndex=undefined) {
+    var tab = app_controller.tab_controller.getTab(tabIndex);
     $('#module-search-input').val('');
     $('#search-type')[0].value = "phrase";
-    $('#search-scope')[0].value = "BIBLE";
+    $('#search-scope')[0].value = tab != null && tab.getTextType() == 'book' ? 'CURRENT_BOOK' : 'BIBLE';
     $('#search-is-case-sensitive').prop("checked", false);
     $('#search-word-boundaries').prop("checked", false);
     $('#search-extended-verse-boundaries').prop("checked", false);
+    this.updateCurrentBookSearchScope(tabIndex);
+    this.updateCurrentBookSearchScopeDisplay(tabIndex);
     this.clearModuleSearchHeader(tabIndex);
     this.hideModuleSearchHeader(tabIndex);
     app_controller.verse_statistics_chart.resetChart(tabIndex);
     this.currentSearchCancelled = false;
 
-    var tab = app_controller.tab_controller.getTab(tabIndex);
     if (tab != null) {
       tab.setSearchCancelled(false);
     }
@@ -311,14 +342,67 @@ class ModuleSearchController {
       var useWordBoundaries = currentTab.getSearchOptions()['wordBoundaries'];
       var useExtendedVerseBoundaries = currentTab.getSearchOptions()['extendedVerseBoundaries'];
       var searchTerm = currentTab.getSearchTerm();
+      var searchResultsDisplayMode = currentTab.getSearchResultsDisplayMode();
 
+      if (searchScope == null && currentTab.getTextType() == 'book') {
+        searchScope = 'CURRENT_BOOK';
+      }
+
+      if (searchScope == 'CURRENT_BOOK' &&
+          currentTab.getTextType() != 'book' &&
+          currentTab.getSearchScopeBookCode() == null) {
+        searchScope = 'BIBLE';
+      }
+
+      this.updateCurrentBookSearchScope(tabIndex);
       $('#search-type').val(searchType);
       $('#search-scope').val(searchScope);
       $('#search-is-case-sensitive').prop("checked", isCaseSensitive);
       $('#search-word-boundaries').prop("checked", useWordBoundaries);
       $('#search-extended-verse-boundaries').prop("checked", useExtendedVerseBoundaries);
+      $('#search-results-display-mode').val(searchResultsDisplayMode);
       $('#module-search-input').val(searchTerm);
+      this.updateCurrentBookSearchScopeDisplay(tabIndex);
     }
+  }
+
+  updateCurrentBookSearchScope(tabIndex=undefined) {
+    const currentTab = app_controller.tab_controller.getTab(tabIndex);
+    const searchScopeField = document.getElementById('module-search-menu').querySelector('#search-scope');
+    const currentBookOption = searchScopeField.querySelector('option[value="CURRENT_BOOK"]');
+    const isBookTab = currentTab != null && currentTab.getTextType() == 'book';
+    const isCurrentBookSearch = currentTab != null &&
+      currentTab.getTextType() == 'search_results' &&
+      currentTab.getSearchOptions()['searchScope'] == 'CURRENT_BOOK' &&
+      currentTab.getSearchScopeBookCode() != null;
+    const isCurrentBookAvailable = isBookTab || isCurrentBookSearch;
+
+    currentBookOption.hidden = !isCurrentBookAvailable;
+    currentBookOption.disabled = !isCurrentBookAvailable;
+
+    if (!isCurrentBookAvailable && searchScopeField.value == 'CURRENT_BOOK') {
+      searchScopeField.value = 'BIBLE';
+    }
+  }
+
+  updateCurrentBookSearchScopeDisplay(tabIndex=undefined) {
+    const currentTab = app_controller.tab_controller.getTab(tabIndex);
+    const searchScope = this.getSearchScope();
+    const currentBookScopeContainer = document.getElementById('current-book-search-scope-container');
+    const currentBookScopeField = document.getElementById('current-book-search-scope');
+
+    if (searchScope != 'CURRENT_BOOK' || currentTab == null) {
+      currentBookScopeContainer.style.display = 'none';
+      currentBookScopeField.textContent = '';
+      return;
+    }
+
+    if (currentTab.getTextType() == 'book') {
+      currentTab.setSearchScopeBook(currentTab.getBook(), currentTab.getBookTitle());
+    }
+
+    currentBookScopeField.textContent = currentTab.getSearchScopeBookTitle() || '';
+    currentBookScopeContainer.style.display = 'block';
   }
 
   handleSearchMenuClick(event) {
@@ -333,6 +417,8 @@ class ModuleSearchController {
       app_controller.handleBodyClick();
     } else {
       app_controller.hideAllMenus();
+      this.updateCurrentBookSearchScope();
+      this.updateCurrentBookSearchScopeDisplay();
 
       moduleSearchButton.addClass('ui-state-active');
 
@@ -381,8 +467,12 @@ class ModuleSearchController {
     return document.getElementById('search-word-boundaries').checked;
   }
 
-  getModuleSearchHeader(tabIndex=undefined) {
-    const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+  getModuleSearchHeader(tabIndex=undefined, renderInTab=false) {
+    const currentTab = app_controller.tab_controller.getTab(tabIndex);
+    const showSearchResultsInPopup = currentTab != null &&
+      currentTab.getSearchResultsDisplayMode() == 'popup' &&
+      !renderInTab &&
+      !currentTab.getSearchResultsInTab();
     let verseListHeader = null;
 
     if (showSearchResultsInPopup) {
@@ -411,7 +501,8 @@ class ModuleSearchController {
   }
 
   validateStrongsKey() {
-    if (!app_controller.word_study_controller.isValidStrongsKey(this.getSearchTerm())) {
+    const wordStudyEventHandler = getToolPanel('word-study-panel').wordStudyEventHandler;
+    if (!wordStudyEventHandler.isValidStrongsKey(this.getSearchTerm())) {
       $('#module-search-validation-message').css('visibility', 'visible');
       $('#module-search-validation-message').prop('title', i18n.t('bible-browser.strongs-number-not-valid'));
       $('#start-module-search-button').addClass('ui-state-disabled');
@@ -455,28 +546,83 @@ class ModuleSearchController {
         return;
       }
 
+      this.currentSearchCancelled = false;
+      let sourceTab = app_controller.tab_controller.getTab();
+      let searchDisplayMode = tabIndex === undefined ?
+        ($('#search-results-display-mode').val() || 'current-tab') :
+        sourceTab.getSearchResultsDisplayMode();
+      const searchOptions = {
+        searchType: this.getSearchType(),
+        searchScope: this.getSearchScope(),
+        caseSensitive: this.isCaseSensitive(),
+        wordBoundaries: this.useWordBoundaries(),
+        extendedVerseBoundaries: this.useExtendedVerseBoundaries()
+      };
+
+      if (searchOptions.searchScope == 'CURRENT_BOOK' && sourceTab.getTextType() != 'book' &&
+          sourceTab.getSearchScopeBookCode() == null) {
+        searchOptions.searchScope = 'BIBLE';
+      }
+
       this.currentSearchTabIndex = app_controller.tab_controller.getSelectedTabIndex();
+
+      if (tabIndex === undefined && searchDisplayMode == 'new-tab') {
+        if (searchOptions.searchScope == 'CURRENT_BOOK' && sourceTab.getTextType() == 'book') {
+          sourceTab.setSearchScopeBook(sourceTab.getBook(), sourceTab.getBookTitle());
+        }
+
+        const newTab = await app_controller.tab_controller.addTab(undefined, false, sourceTab.getBibleTranslationId());
+        if (newTab == null) {
+          this.isSearchInProgress = false;
+          return;
+        }
+
+        tabIndex = app_controller.tab_controller.getSelectedTabIndex();
+        await app_controller.translation_controller.initTranslationsMenu(-1, tabIndex);
+        newTab.setTextType('search_results');
+        newTab.setSearchResultsDisplayMode('current-tab');
+        newTab.setSearchOptions(searchOptions.searchType,
+                                searchOptions.searchScope,
+                                searchOptions.caseSensitive,
+                                searchOptions.wordBoundaries,
+                                searchOptions.extendedVerseBoundaries);
+        newTab.setSearchScopeBook(sourceTab.getSearchScopeBookCode(), sourceTab.getSearchScopeBookTitle());
+        newTab.setSearchCancelled(false);
+        app_controller.tab_controller.setTabTitle(
+          app_controller.tab_controller.getSearchTabTitle(this.currentSearchTerm),
+          sourceTab.getBibleTranslationId(),
+          tabIndex
+        );
+      }
 
       // Do not allow another concurrent search, disable the search menu button
       $('.module-search-button').addClass('ui-state-disabled');
 
       this.disableOtherFunctionsDuringSearch();
 
-      const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+      this.currentSearchTabIndex = tabIndex === undefined ?
+        app_controller.tab_controller.getSelectedTabIndex() : tabIndex;
+      const showSearchResultsInPopup = searchDisplayMode == 'popup';
+      $('#open-search-results-in-new-tab-button').hide();
 
       if (tabIndex === undefined) {
         var tab = app_controller.tab_controller.getTab();
+        let searchScope = searchOptions.searchScope;
 
-        tab.setSearchOptions(this.getSearchType(),
-                            this.getSearchScope(),
-                            this.isCaseSensitive(),
-                            this.useWordBoundaries(),
-                            this.useExtendedVerseBoundaries());
-        
-        if (!showSearchResultsInPopup) {
-          tab.setTextType('search_results');
-          tab.setSearchCancelled(false);
+        if (tab.getTextType() != 'book' && searchScope == 'CURRENT_BOOK') {
+          searchScope = 'BIBLE';
         }
+
+        if (tab.getTextType() == 'book' && searchScope == 'CURRENT_BOOK') {
+          tab.setSearchScopeBook(tab.getBook(), tab.getBookTitle());
+        }
+
+        tab.setSearchOptions(searchOptions.searchType,
+                             searchScope,
+                             searchOptions.caseSensitive,
+                             searchOptions.wordBoundaries,
+                             searchOptions.extendedVerseBoundaries);
+        tab.setSearchResultsDisplayMode(searchDisplayMode);
       }
 
       await eventController.publishAsync('on-module-search-started', tabIndex);
@@ -485,6 +631,12 @@ class ModuleSearchController {
       var currentTab = app_controller.tab_controller.getTab(tabIndex);
 
       if (currentTab != null) {
+        if (tabIndex !== undefined &&
+            currentTab.getTextType() == 'book' &&
+            currentTab.getSearchOptions()['searchScope'] == 'CURRENT_BOOK') {
+          currentTab.setSearchScopeBook(currentTab.getBook(), currentTab.getBookTitle());
+        }
+
         var currentBibleTranslationId = currentTab.getBibleTranslationId();
         var searchType = currentTab.getSearchOptions()['searchType'];
 
@@ -492,21 +644,24 @@ class ModuleSearchController {
         if (searchScope == null) {
           searchScope = "BIBLE";
         }
+        const isCurrentBookScope = searchScope == 'CURRENT_BOOK';
+        if (isCurrentBookScope) {
+          searchScope = currentTab.getSearchScopeBookCode();
+        }
 
         const isCaseSensitive = currentTab.getSearchOptions()['caseSensitive'];
         const useWordBoundaries = currentTab.getSearchOptions()['wordBoundaries'];
         const useExtendedVerseBoundaries = currentTab.getSearchOptions()['extendedVerseBoundaries'];
 
         if (searchType == "strongsNumber" && event != null) {
-          if (!app_controller.word_study_controller.isValidStrongsKey(this.currentSearchTerm)) {
+          const wordStudyEventHandler = getToolPanel('word-study-panel').wordStudyEventHandler;
+          if (!wordStudyEventHandler.isValidStrongsKey(this.currentSearchTerm)) {
             this.isSearchInProgress = false;
             return;
           }
 
-          app_controller.word_study_controller.showWordInfo(this.currentSearchTerm, false /* do not show strongs box */);
+          wordStudyEventHandler.showWordInfo(this.currentSearchTerm, false /* do not show strongs box */);
         }
-
-        app_controller.tab_controller.setTabSearch(this.currentSearchTerm, tabIndex);
 
         if (!showSearchResultsInPopup) {
           // Set book, tagIdList and xrefs to null, since we just switched to search content
@@ -515,6 +670,16 @@ class ModuleSearchController {
           currentTab.setXrefs(null);
           currentTab.setReferenceVerseElementId(null);
           app_controller.tag_selection_menu.resetTagMenu();
+        }
+
+        if (!showSearchResultsInPopup) {
+          if (currentTab.getTextType() != 'search_results') {
+            currentTab.setTextType('search_results');
+          }
+          currentTab.setSearchCancelled(false);
+          app_controller.tab_controller.setTabSearch(this.currentSearchTerm, tabIndex);
+        } else {
+          currentTab.setSearchTerm(this.currentSearchTerm);
         }
 
         this.hideSearchMenu();
@@ -536,6 +701,7 @@ class ModuleSearchController {
           dialogOptions.dialogClass = 'ezra-dialog search-results-box';
           
           const $dialogBox = $('#search-results-box');
+
           $dialogBox.dialog(dialogOptions);
           uiHelper.fixDialogCloseIconOnCordova('search-results-box');
         }
@@ -558,6 +724,10 @@ class ModuleSearchController {
         }
 
         try {
+          if (isCurrentBookScope && searchScope == null) {
+            throw new Error('Current book search scope is missing its book code');
+          }
+
           if (window.Sentry != null) {
             Sentry.addBreadcrumb({category: "app",
                                   message: `Performing module search in ${currentBibleTranslationId}`,
@@ -608,8 +778,12 @@ class ModuleSearchController {
     }, 50); // Short delay to debounce multiple events
   }
 
-  highlightSearchResults(searchTerm, tabIndex=undefined) {
-    const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+  highlightSearchResults(searchTerm, tabIndex=undefined, renderInTab=false) {
+    const currentTab = app_controller.tab_controller.getTab(tabIndex);
+    const showSearchResultsInPopup = currentTab != null &&
+      currentTab.getSearchResultsDisplayMode() == 'popup' &&
+      !renderInTab &&
+      !currentTab.getSearchResultsInTab();
     var currentVerseList = null;
 
     if (showSearchResultsInPopup) {
@@ -621,10 +795,11 @@ class ModuleSearchController {
 
     var verses = currentVerseList[0].querySelectorAll('.verse-text');
 
-    var searchType = this.getSearchType();
-    var isCaseSensitive = this.isCaseSensitive();
-    var useExtendedVerseBoundaries = this.useExtendedVerseBoundaries();
-    var useWordBoundaries = this.useWordBoundaries();
+    const searchOptions = renderInTab ? app_controller.tab_controller.getTab(tabIndex).getSearchOptions() : null;
+    var searchType = searchOptions != null ? searchOptions.searchType : this.getSearchType();
+    var isCaseSensitive = searchOptions != null ? searchOptions.caseSensitive : this.isCaseSensitive();
+    var useExtendedVerseBoundaries = searchOptions != null ? searchOptions.extendedVerseBoundaries : this.useExtendedVerseBoundaries();
+    var useWordBoundaries = searchOptions != null ? searchOptions.wordBoundaries : this.useWordBoundaries();
 
     for (var i = 0; i < verses.length; i++) {
       var currentVerse = verses[i];
@@ -638,12 +813,13 @@ class ModuleSearchController {
     uiHelper.hideTextLoadingIndicator();
   }
 
-  async renderCurrentSearchResults(searchResultBookId=-1, tabIndex=undefined, target=undefined, cachedText=null) {
+  async renderCurrentSearchResults(searchResultBookId=-1, tabIndex=undefined, target=undefined, cachedText=null, renderInTab=false) {
     //console.log("Rendering search results on tab " + tabIndex);
 
-    const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
-
     const currentTab = app_controller.tab_controller.getTab(tabIndex);
+    renderInTab = renderInTab || currentTab.getSearchResultsInTab();
+    const showSearchResultsInPopup = currentTab.getSearchResultsDisplayMode() == 'popup' && !renderInTab;
+
     const currentTabId = app_controller.tab_controller.getSelectedTabId(tabIndex);
     const currentSearchTerm = currentTab.getSearchTerm();
     const currentSearchResults = currentTab.getSearchResults();
@@ -660,7 +836,8 @@ class ModuleSearchController {
                                                              true,
                                                              tabIndex,
                                                              searchResultBookId,
-                                                             target);
+                                                             target,
+                                                             renderInTab);
       
     } else {
       verseListController.hideVerseListLoadingIndicator(this.currentSearchTabIndex);
@@ -698,7 +875,7 @@ class ModuleSearchController {
       header += `<div style="margin-left: 0.6em; margin-top: 1em;" i18n="bible-browser.search-performance-hint">${i18n.t("bible-browser.search-performance-hint")}</div>`;
     }
 
-    var moduleSearchHeader = this.getModuleSearchHeader(tabIndex);
+    var moduleSearchHeader = this.getModuleSearchHeader(tabIndex, renderInTab);
     moduleSearchHeader.html(header);
 
     if (!showSearchResultsInPopup && currentSearchResults != null && currentSearchResults.length > 0) {
@@ -713,12 +890,80 @@ class ModuleSearchController {
                           true); // insert button after module search header
       }
 
-      uiHelper.configureButtonStyles('.verse-list-header');
+      uiHelper.configureButtonStyles(moduleSearchHeader[0]);
     }
 
     moduleSearchHeader.show();
 
+    if (showSearchResultsInPopup &&
+        currentSearchResults != null && currentSearchResults.length > 0) {
+      $('#open-search-results-in-new-tab-button').show();
+    }
+
     this.enableOtherFunctionsAfterSearch();
+  }
+
+  async openSearchResultsInNewTab() {
+    if (this.isSearchInProgress || $('#open-search-results-in-new-tab-button').hasClass('ui-state-disabled')) {
+      return;
+    }
+
+    const sourceTab = app_controller.tab_controller.getTab(this.currentSearchTabIndex);
+    if (sourceTab == null || sourceTab.getSearchResults() == null || sourceTab.getSearchResults().length == 0) {
+      return;
+    }
+
+    const searchTerm = sourceTab.getSearchTerm();
+    const searchOptions = sourceTab.getSearchOptions();
+    const searchResults = sourceTab.getSearchResults();
+    const translationId = sourceTab.getBibleTranslationId();
+
+    $('#search-results-box').dialog('close');
+    const commentaryPanel = getToolPanel('commentary-panel');
+    commentaryPanel.setRefreshBlocked(true);
+    app_controller.tab_controller.saveTabScrollPosition();
+
+    try {
+      const newTab = await app_controller.tab_controller.addTab(undefined, false, translationId);
+      if (newTab == null) {
+        return;
+      }
+
+      const tabIndex = app_controller.tab_controller.getSelectedTabIndex();
+      await app_controller.translation_controller.initTranslationsMenu(-1, tabIndex);
+      newTab.setTextType('search_results');
+      newTab.setSearchTerm(searchTerm);
+      newTab.setSearchResults(searchResults);
+      newTab.setSearchResultsInTab(true);
+      newTab.setSearchOptions(
+        searchOptions.searchType,
+        searchOptions.searchScope,
+        searchOptions.caseSensitive,
+        searchOptions.wordBoundaries,
+        searchOptions.extendedVerseBoundaries
+      );
+      newTab.setSearchScopeBook(sourceTab.getSearchScopeBookCode(), sourceTab.getSearchScopeBookTitle());
+      newTab.setSearchCancelled(false);
+
+      app_controller.tab_controller.setTabTitle(
+        app_controller.tab_controller.getSearchTabTitle(searchTerm),
+        translationId,
+        tabIndex
+      );
+
+      this.currentSearchTabIndex = tabIndex;
+      this.currentSearchResultBookId = this.searchResultsExceedPerformanceLimit(tabIndex) ? 0 : -1;
+      await this.renderCurrentSearchResults(
+        this.currentSearchResultBookId,
+        tabIndex,
+        verseListController.getCurrentVerseList(tabIndex),
+        null,
+        true
+      );
+      await eventController.publishAsync('on-tab-selected', tabIndex);
+    } finally {
+      commentaryPanel.setRefreshBlocked(false);
+    }
   }
 
   selectAllSearchResults() {
@@ -744,7 +989,9 @@ class ModuleSearchController {
   }
 
   loadBookResults(bookId) {
-    const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+    const currentTab = app_controller.tab_controller.getTab();
+    const showSearchResultsInPopup = currentTab.getSearchResultsDisplayMode() == 'popup' &&
+      !currentTab.getSearchResultsInTab();
     const currentTabId = app_controller.tab_controller.getSelectedTabId();
     let parentElement = null;
 
@@ -756,7 +1003,7 @@ class ModuleSearchController {
 
     const bookSection = parentElement.find('#' + currentTabId + '-book-section-' + bookId);
 
-    this.renderCurrentSearchResults(bookId, undefined, bookSection);
+    this.renderCurrentSearchResults(bookId, undefined, bookSection, null, currentTab.getSearchResultsInTab());
   }
 }
 

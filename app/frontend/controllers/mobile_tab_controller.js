@@ -279,7 +279,7 @@ class MobileTabController {
           iconElement.className = 'fas fa-search';
           break;
         case 'tagged_verses':
-          iconElement.className = 'fas fa-tags';
+          iconElement.className = 'fas fa-tags tagging-enabled-label';
           break;
         case 'xrefs':
           // Using chain links icon for cross-references
@@ -299,7 +299,11 @@ class MobileTabController {
     
     const titleDiv = document.createElement('div');
     titleDiv.className = 'mobile-tab-tile-title';
-    titleDiv.innerHTML = title;
+    if (tab && tab.getTextType() === 'tagged_verses') {
+      titleDiv.innerHTML = `<span class="tagging-enabled-label">${title}</span><span class="tagging-disabled-label" i18n="bible-browser.selection">${i18n.t('bible-browser.selection')}</span>`;
+    } else {
+      titleDiv.innerHTML = title;
+    }
     tileDiv.appendChild(titleDiv);
     
     if (translationId) {

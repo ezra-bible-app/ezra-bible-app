@@ -18,6 +18,8 @@
 
 const TabSearch = require('../components/tab_search/tab_search.js');
 const verseListController = require('../controllers/verse_list_controller.js');
+const PlatformHelper = require('../../lib/platform_helper.js');
+const platformHelper = new PlatformHelper();
 
 class Tab {
   constructor(defaultBibleTranslationId, interactive=true) {
@@ -32,7 +34,12 @@ class Tab {
     this.taggedVersesTitle = null;
     this.searchTerm = null;
     this.searchResults = null;
+    this.searchResultsInTab = false;
+    this.searchResultsDisplayMode = platformHelper.isCordova() ? 'popup' :
+      (platformHelper.isElectron() ? 'new-tab' : 'current-tab');
     this.searchOptions = {};
+    this.searchScopeBookCode = null;
+    this.searchScopeBookTitle = null;
     this.searchCancelled = false;
     this.xrefs = null;
     this.referenceVerseElementId = null;
@@ -184,10 +191,27 @@ class Tab {
 
   setSearchResults(searchResults) {
     this.searchResults = searchResults;
+    this.searchResultsInTab = false;
   }
 
   getSearchResults() {
     return this.searchResults;
+  }
+
+  setSearchResultsInTab(searchResultsInTab) {
+    this.searchResultsInTab = searchResultsInTab;
+  }
+
+  getSearchResultsInTab() {
+    return this.searchResultsInTab;
+  }
+
+  setSearchResultsDisplayMode(displayMode) {
+    this.searchResultsDisplayMode = displayMode;
+  }
+
+  getSearchResultsDisplayMode() {
+    return this.searchResultsDisplayMode || 'current-tab';
   }
 
   setSearchOptions(searchType, searchScope, caseSensitive, wordBoundaries, extendedVerseBoundaries) {
@@ -200,6 +224,19 @@ class Tab {
 
   getSearchOptions() {
     return this.searchOptions;
+  }
+
+  setSearchScopeBook(bookCode, bookTitle) {
+    this.searchScopeBookCode = bookCode;
+    this.searchScopeBookTitle = bookTitle;
+  }
+
+  getSearchScopeBookCode() {
+    return this.searchScopeBookCode;
+  }
+
+  getSearchScopeBookTitle() {
+    return this.searchScopeBookTitle;
   }
 
   setSearchCancelled(searchCancelled) {

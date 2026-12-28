@@ -186,16 +186,17 @@ class CustomRepositoryHelper {
       return null;
     }
 
-    if (!normalizedPath.startsWith('/')) {
-      normalizedPath = '/' + normalizedPath;
-    }
-
+    normalizedPath = this._ensureLeadingSlash(normalizedPath);
     normalizedPath = normalizedPath.replace(/\/+$/, '');
     if (!normalizedPath) {
       normalizedPath = '/';
     }
 
     return `${normalizedHost}|${normalizedPath}`;
+  }
+
+  _ensureLeadingSlash(repoPath) {
+    return repoPath && !repoPath.startsWith('/') ? '/' + repoPath : repoPath;
   }
 
   _readInstallMgrConf() {
@@ -216,7 +217,7 @@ class CustomRepositoryHelper {
     const pad = (n) => String(n).padStart(2, '0');
     const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
     const protocolPrefix = protocol.toUpperCase() + 'Source';
-    return `${protocolPrefix}=${name}|${host}|${repoPath}|||${date}`;
+    return `${protocolPrefix}=${name}|${host}|${this._ensureLeadingSlash(repoPath)}|||${date}`;
   }
 
   _removeEntryFromConf(content, repoName) {

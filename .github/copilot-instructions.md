@@ -59,7 +59,9 @@ Ezra Bible App is a cross-platform Bible study application focusing on topical s
 - **Always** use single quotes for strings
 - Use 2 spaces for indentation (not tabs)
 - **Do not** use optional chaining operator (`?.`) in code
+- Do not chain `require()` directly into a function or method call. Assign the required module to a `const` first, then call functions through that variable.
 - Add semicolons at end of statements
+- Insert blank lines before and after larger logical blocks, such as loops, multi-statement `if` blocks, and `try`/`catch` blocks, and substantial function calls that span multiple lines. Do not insert a blank line after a block when the next line is the closing brace of its surrounding block. Insert a blank line after every `return` statement unless it is immediately followed by the closing brace of its block. Omit the leading blank line when the block is the first statement in a function
 - Follow ESLint configuration in `.eslintrc.json`
 
 ### Examples
@@ -78,6 +80,26 @@ if (obj?.property) {  // Don't use optional chaining
 ```
 
 ## General Guidelines
+
+### License Headers
+Add the project-standard GPL license header to every new source file, matching the
+header format used by nearby files of the same type. Do not update or reformat
+license headers in existing files when making changes.
+
+### Tool Panel Controls
+Use the existing dictionary panel's jQuery selectmenu for module selectors and
+its shared module-info button styling for module information controls. Preserve
+the app's desktop and mobile sizing conventions and accessible labels.
+
+### Tool Panel Corners
+Match existing tool panels' rounded bottom corners. When an inline reference box
+is open, keep the adjoining panel edges square and round the outer bottom corners.
+
+### Options Menu Buttons
+When adding an options-menu button, match the styling and full-width sizing of
+the existing buttons in `html/display_options_menu.html` and the shared
+button rules in `css/main.css`. Verify the rendered result alongside neighboring
+buttons in desktop and mobile layouts.
 
 ### License Headers
 **Do not** update or reformat license headers in existing files when making changes.
@@ -99,10 +121,12 @@ When working with translations or documentation, **do not translate**:
 
 ### Prerequisites
 - Node.js v18.x (compatibility with other versions not guaranteed)
-- Platform-specific build tools (see `BUILD.md` for details)
+- Platform-specific build tools (see the [build instructions](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions) for details)
 
 ### Testing Philosophy
 - **Prefer manual testing**: Changes should be verified manually by running the application
+- Run automated tests headlessly by default; on Linux, use `xvfb-run -a` for Electron tests.
+- Do not add new Jest tests.
 - Automated tests (Jest, Cucumber) exist but are not required for every change
 - Focus on ensuring changes work correctly through hands-on verification
 
@@ -137,7 +161,7 @@ npm run full-test      # All Cucumber tests
 - Linux: `npm run build-linux`, `npm run package-linux`
 - macOS: `npm run build-mac-x64` / `npm run build-mac-arm64`
 
-See `BUILD.md` for detailed platform-specific build instructions.
+See the [build instructions](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions) for detailed platform-specific guidance.
 
 ## Key Technologies and Libraries
 
@@ -163,9 +187,9 @@ The project includes automated testing frameworks, but manual verification is pr
 - **Jest**: Unit testing
 - **Cucumber.js**: Behavior-driven development (BDD)
 - **Chai**: Assertion library
-- **Spectron**: Electron testing
+- **WebdriverIO** with **WDIO Electron Service**: Electron end-to-end testing
 
-See `TECH.md` for complete technology stack details.
+See the [Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Ezra-Bible-App-Technology) for complete technology stack details.
 
 ## Development Workflow
 
@@ -218,16 +242,16 @@ See `TECH.md` for complete technology stack details.
 ## Documentation
 
 - **README.md**: General project overview and user information
-- **TECH.md**: Complete technology stack details
-- **BUILD.md**: Platform-specific build instructions
-- **DESIGN.md**: Architecture and design documentation
-- **CONTRIBUTING.md**: Contribution guidelines
-- **API Documentation**: https://apidocs.ezrabibleapp.net (generated with JSDoc)
+- **[Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Ezra-Bible-App-Technology)**: Complete technology stack details
+- **[Build instructions](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions)**: Platform-specific build instructions
+- **[Design wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Design)**: Architecture and design documentation
+- **[Contributing wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Contributing)**: Full contribution guidelines
+- **API Documentation**: Generated with JSDoc using `npm run doc`
 
 ## Additional Notes
 
 - The app supports multiple Bible translations via SWORD modules
 - Database file can be synced with Dropbox
 - The app is licensed under GPL-2.0+
-- See `CONTRIBUTING.md` for pull request guidelines
-- Join discussions at https://github.com/ezra-bible-app/ezra-bible-app/discussions
+- See the [Contributing wiki page](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Contributing) for pull request guidelines
+- Do not run the browserify command. It is only needed for the Cordova build process.

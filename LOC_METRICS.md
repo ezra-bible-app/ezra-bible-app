@@ -1,21 +1,22 @@
 # Ezra Bible App LOC Metrics
 Language|files|blank|comment|code
 :-------|-------:|-------:|-------:|-------:
-JavaScript|200|8965|5344|32708
-JSON|18|16|0|6631
-CSS|17|1074|517|5454
-C++|18|976|463|3747
-Markdown|10|807|0|2224
-HTML|9|177|29|956
-C/C++ Header|21|336|283|881
-Bourne Shell|17|96|131|347
+JavaScript|233|10051|6188|38162
+JSON|21|0|0|8674
+CSS|18|1213|547|6090
+C++|21|1087|517|4215
+Markdown|7|684|0|2054
+HTML|9|192|29|1087
+C/C++ Header|25|402|377|1016
+Bourne Shell|20|105|154|464
 Pug|1|51|11|245
+XML|2|0|0|28
 DOS Batch|3|0|4|13
-XML|1|0|0|10
 PowerShell|1|2|6|7
+Dockerfile|1|1|0|4
 --------|--------|--------|--------|--------
-SUM:|316|12500|6788|53223
+SUM:|362|13788|7833|62059
 
 The above metrics include both the frontend (mostly JavaScript) and the [backend](https://github.com/ezra-bible-app/node-sword-interface) (mostly C++).
 
-Generated on So 15. Mär 20:36:58 CET 2026 using [cloc](https://github.com/AlDanial/cloc).
+Generated on Di 22. Dez 08:41:05 CET 2026 using [cloc](https://github.com/AlDanial/cloc).

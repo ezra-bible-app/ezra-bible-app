@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const IpcRenderer = require('./ipc_renderer.js');
 const VerseBox = require('../ui_models/verse_box.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
@@ -34,6 +36,7 @@ class IpcDb {
     this._cachedTagList = [];
     this._getAllTagsLock = new Mutex();
     this._dbStartupCacheHelper = new DbStartupCacheHelper(this._ipcRenderer, this._isCordova);
+    this._warnedNoTagBackend = false;
   }
 
   async initDbStartupCacheRefresh() {
@@ -45,14 +48,14 @@ class IpcDb {
     return await this._ipcRenderer.call('db_close');
   }
 
-  async syncDropbox() {
+  async syncCloudStorage() {
     let connectionType = undefined;
 
     if (this._platformHelper.isCordova()) {
       connectionType = navigator.connection.type;
     }
 
-    return await this._ipcRenderer.call('db_syncDropbox', connectionType);
+    return await this._ipcRenderer.call('db_syncCloudStorage', connectionType);
   }
 
   async isDropboxAccessUpgradeNeeded() {
@@ -92,7 +95,8 @@ class IpcDb {
 
   async updateTagsOnVerses(tagId, verseBoxes, action) {
     var increment = (action == "add" ? true : false);
-    tag_assignment_panel.updateTagVerseCount(tagId, verseBoxes, increment);
+    const tagPanel = getToolPanel('tag-panel');
+    tagPanel.updateTagVerseCount(tagId, verseBoxes, increment);
 
     var bibleTranslationId = app_controller.tab_controller.getTab().getBibleTranslationId();
     var referenceSeparator = await i18nHelper.getReferenceSeparator(bibleTranslationId);
@@ -124,6 +128,14 @@ class IpcDb {
   }
 
   async getAllTags(bibleBookId=0, lastUsed=false, onlyStats=false) {
+    if (!this._platformHelper.isSupportedPlatform()) {
+      if (!this._warnedNoTagBackend) {
+        console.warn('Tags are unavailable without a database backend.');
+        this._warnedNoTagBackend = true;
+      }
+      return [];
+    }
+
     // Fast path: serve from persistent cache when DB has not yet been initialized (Cordova deferred startup).
     if (this._isCordova && !window.dbInitialized && bibleBookId === 0 && !lastUsed && !onlyStats) {
       const cachedList = this._dbStartupCacheHelper.getCachedTagList();
@@ -173,11 +185,15 @@ class IpcDb {
     return this._cachedTagList;
   }
 
-  async getBookVerseTags(bibleBookId, versification) {
+  async getBookVerseTags(bibleBookId, versification, startVerseNr=-1, endVerseNr=-1) {
     if (this._isCordova && !window.dbInitialized) {
       return [];
     }
-    return await this._ipcRenderer.call('db_getBookVerseTags', bibleBookId, versification);
+    return await this._ipcRenderer.call('db_getBookVerseTags', bibleBookId, versification, startVerseNr, endVerseNr);
+  }
+
+  async getBookTaggedChapters(bibleBookId, tagIds=null) {
+    return await this._ipcRenderer.call('db_getBookTaggedChapters', bibleBookId, tagIds);
   }
 
   async getVerseTagsByVerseReferenceIds(verseReferenceIds, versification) {
@@ -261,6 +277,10 @@ class IpcDb {
       this._dbStartupCacheHelper.cacheBibleBook(shortTitle, result);
     }
     return result;
+  }
+
+  async getBibleBookBySwordReference(bookReference) {
+    return await this._ipcRenderer.call('db_getBibleBookBySwordReference', bookReference);
   }
 
   async getBibleBooksFromSearchResults(searchResults) {

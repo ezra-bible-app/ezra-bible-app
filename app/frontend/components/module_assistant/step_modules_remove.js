@@ -21,17 +21,25 @@ const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
 require('../generic/loading_indicator.js');
+require('../generic/text_field.js');
 
 const template = html`
 <style>
   step-modules-remove .intro {
     margin: 0 5em 1em 0em;
   }
+  step-modules-remove .module-name-filter {
+    width: 100%;
+    max-width: 20em;
+    margin-bottom: 1em;
+  }
 </style>
 
 <loading-indicator></loading-indicator>
 <p class="intro" i18n="module-assistant.remove.select-module-to-be-removed"></p>
+<text-field class="module-name-filter"></text-field>
 <div id="remove-module-list"></div>
 `;
 
@@ -49,6 +57,11 @@ class StepModulesRemove extends HTMLElement {
     assistantHelper.localizeContainer(this, assistantController.get('moduleType'));
 
     this.addEventListener('itemChanged', (e) => this._handleCheckboxClick(e));
+    const filter = this.querySelector('.module-name-filter');
+    filter.setAttribute('placeholder', i18n.t('dictionary-panel.filter-placeholder'));
+    const applyFilter = () => assistantHelper.filterModuleList(this.querySelector('#remove-module-list'), filter.value);
+    filter.addEventListener('input', applyFilter);
+    filter.addEventListener('keyup', applyFilter);
   }
 
   async listModules() {
@@ -69,6 +82,7 @@ class StepModulesRemove extends HTMLElement {
                                                                     { columns: 1, rowGap: '1.5em', extraIndent: true });
       moduleList.append(langModuleSection);
     }
+    assistantHelper.filterModuleList(moduleList, this.querySelector('.module-name-filter').value);
   }
 
   _handleCheckboxClick(event) {
@@ -88,7 +102,7 @@ module.exports = StepModulesRemove;
 
 async function getInstalledModulesByLanguage() {
   const moduleType = assistantController.get('moduleType');
-  const modules = await ipcNsi.getAllLocalModules(moduleType);
+  const modules = await moduleCatalog.getInstalledModules(moduleType);
 
   var moduleList = {};
   const fixedDictionaries = [ "StrongsHebrew", "StrongsGreek" ];

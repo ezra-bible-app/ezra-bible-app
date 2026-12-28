@@ -69,6 +69,9 @@ function initPanelFullscreen() {
     event.stopPropagation();
 
     const isFullscreen = document.body.classList.toggle('tool-panel-fullscreen');
+    if (isFullscreen && event.currentTarget.id === 'word-study-panel-fullscreen-button') {
+      eventController.publish('on-word-study-panel-fullscreen-entered');
+    }
 
     document.querySelectorAll('.panel-fullscreen-button').forEach((button) => {
       button.setAttribute('title', isFullscreen ? i18n.t('menu.exit-fullscreen') : i18n.t('menu.fullscreen'));

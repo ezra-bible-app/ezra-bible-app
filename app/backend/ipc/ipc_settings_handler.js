@@ -21,6 +21,7 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 const Conf = require('conf');
 const fs = require('fs-extra');
 const path = require('path');
+const { enableCloudSyncSettingsCompatibility } = require('../../lib/cloud_sync_settings.js');
 
 class IpcSettingsHandler {
   constructor(androidVersion=undefined) {
@@ -53,11 +54,16 @@ class IpcSettingsHandler {
       configOptions['cwd'] = userDataPath;
 
       try {
-        this._configurations[configName] = new Conf(configOptions);
-        console.log('Using settings file ' + this._configurations[configName].path);
+        const config = new Conf(configOptions);
+        if (configName === 'config') {
+          enableCloudSyncSettingsCompatibility(config);
+        }
+        this._configurations[configName] = config;
+        console.log('Using settings file ' + config.path);
 
       } catch (exception) {
         console.warn(`Got an exception when trying to set up configuration: ${exception}`);
+        throw exception;
       }
 
     }

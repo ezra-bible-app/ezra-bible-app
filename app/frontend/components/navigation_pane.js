@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('./tool_panel/tool_panels.js').getInstance(id);
+
 const VerseBoxHelper = require('../helpers/verse_box_helper.js');
 const VerseBox = require('../ui_models/verse_box.js');
 const i18nHelper = require('../helpers/i18n_helper.js');
@@ -23,6 +25,7 @@ const eventController = require('../controllers/event_controller.js');
 const VerseReferenceHelper = require('../helpers/verse_reference_helper.js');
 const verseListController = require('../controllers/verse_list_controller.js');
 const swordModuleHelper = require('../helpers/sword_module_helper.js');
+const PlatformHelper = require('../../lib/platform_helper.js');
 
 /**
  * The NavigationPane class implements the update and event handling of the
@@ -36,14 +39,18 @@ class NavigationPane {
     this.verse_box_helper = new VerseBoxHelper();
     this.verse_reference_helper = new VerseReferenceHelper();
     this.verseListFrameNoChapterNavCss = 'no-chapter-nav';
+    this.platformHelper = new PlatformHelper();
+    this.deferredTagIndicatorPanes = new WeakSet();
+    this.deferredChapterPanes = new WeakSet();
 
     eventController.subscribe('on-bible-text-loaded', async (context) => {
-      await this.updateNavigation(context.tabIndex);
+      await this.updateNavigation(context.tabIndex, false, !!context.chapterNavigation);
 
       var currentTab = app_controller.tab_controller.getTab(context.tabIndex);
 
       if (currentTab != null && currentTab.getTextType() != 'search_results') {
-        this.scrollToTop(context.tabIndex);
+        const chapter = context.chapterNavigation ? context.chapterNavigation.chapter : 1;
+        this.scrollToTop(context.tabIndex, chapter);
       }
     });
 
@@ -60,7 +67,9 @@ class NavigationPane {
     });
 
     eventController.subscribe('on-module-search-started', (tabIndex) => {
-      const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
+      const currentTab = app_controller.tab_controller.getTab(tabIndex);
+      const showSearchResultsInPopup = currentTab != null &&
+        currentTab.getSearchResultsDisplayMode() == 'popup';
 
       if (!showSearchResultsInPopup) {
         this.resetNavigationPane(tabIndex);
@@ -94,7 +103,75 @@ class NavigationPane {
   show(tabIndex) {
     var verseListFrame = verseListController.getCurrentVerseListFrame(tabIndex);
     verseListFrame.removeClass(this.verseListFrameNoChapterNavCss);
-    this.getCurrentNavigationPane(tabIndex).show();
+    const navigationPane = this.getCurrentNavigationPane(tabIndex);
+    const element = navigationPane[0];
+    const rebuildChapters = element != null && this.deferredChapterPanes.has(element);
+    const refreshIndicators = element != null && this.deferredTagIndicatorPanes.has(element);
+    if (refreshIndicators) {
+      element.querySelectorAll('.tag-indicator').forEach(indicator => {
+        indicator.style.visibility = 'hidden';
+      });
+      this.deferredTagIndicatorPanes.delete(element);
+    }
+    if (rebuildChapters) {
+      this.deferredChapterPanes.delete(element);
+    }
+    navigationPane.show();
+
+    if (rebuildChapters) {
+      return this.restoreDeferredChapterPane(tabIndex, element).catch(error => {
+        this.deferredChapterPanes.add(element);
+        console.error('Failed to restore navigation pane', error);
+      });
+    }
+
+    if (refreshIndicators) {
+      return this.updateChapterTagIndicators(tabIndex, true).catch(error => {
+        this.deferredTagIndicatorPanes.add(element);
+        console.error('Failed to refresh navigation pane tag indicators', error);
+      });
+    }
+  }
+
+  isMobileNavigationDisabled() {
+    const navigationOption = app_controller.optionsMenu._bookChapterNavOption;
+    return this.platformHelper.isMobile() && navigationOption != null && !navigationOption.isChecked;
+  }
+
+  async restoreDeferredChapterPane(tabIndex, element) {
+    const currentTab = app_controller.tab_controller.getTab(tabIndex);
+    if (currentTab == null || currentTab.getTextType() !== 'book' ||
+        currentTab.getBibleTranslationId() == null || currentTab.getBook() == null) {
+      return;
+    }
+
+    const translation = currentTab.getBibleTranslationId();
+    const book = currentTab.getBook();
+    const viewChanged = () => app_controller.tab_controller.getTab(tabIndex) !== currentTab ||
+      currentTab.getTextType() !== 'book' || currentTab.getBibleTranslationId() !== translation ||
+      currentTab.getBook() !== book;
+    const restartIfNeeded = () => {
+      if (!app_controller.optionsMenu._bookChapterNavOption.isChecked) {
+        this.deferredChapterPanes.add(element);
+        return 'deferred';
+      }
+      if (viewChanged()) {
+        this.deferredChapterPanes.add(element);
+        return 'restart';
+      }
+      return null;
+    };
+
+    await this.initNavigationPaneForCurrentView(tabIndex);
+    let action = restartIfNeeded();
+    if (action) return action === 'restart' ? this.show(tabIndex) : undefined;
+    await this.updateChapterNavigation(tabIndex, true);
+    action = restartIfNeeded();
+    if (action) return action === 'restart' ? this.show(tabIndex) : undefined;
+    await this.updateChapterTagIndicators(tabIndex, true);
+    action = restartIfNeeded();
+    if (action) return action === 'restart' ? this.show(tabIndex) : undefined;
+    this.highlightNavElement(tabIndex, currentTab.getChapter(), false);
   }
 
   hide(tabIndex) {
@@ -114,6 +191,10 @@ class NavigationPane {
     var headerNavOption = app_controller.optionsMenu._headerNavOption;
 
     if (currentTextType == 'book' && currentBook != null) { // Book text mode
+      if (this.isMobileNavigationDisabled() && navigationPane[0] != null) {
+        this.deferredChapterPanes.add(navigationPane[0]);
+        return;
+      }
 
       navigationPane.removeClass('navigation-pane-books');
       var bookHasHeaders = await swordModuleHelper.bookHasHeaders(currentTranslationId, currentBook, false);
@@ -190,7 +271,7 @@ class NavigationPane {
     }
     
     var scrollToNavElement = allNavElements[scrollToNavElementIndex];
-    scrollToNavElement.scrollIntoView(false);
+    uiHelper.scrollElementToBottom(scrollToNavElement.parentElement.closest('.navigation-pane') || scrollToNavElement.parentElement, scrollToNavElement);
   }
   
   highlightLastNavElement() {
@@ -262,34 +343,17 @@ class NavigationPane {
     }
   }
 
-  chapterHasVerseTags(chapter, bookVerseTags, tagGroupMembers) {
-    for (let verseTagKey in bookVerseTags) {
-      let verseTagList = bookVerseTags[verseTagKey];
-
-      for (let i = 0; i < verseTagList.length; i++) {
-        let verseTag = verseTagList[i];
-
-        if (tagGroupMembers != null) {
-          if (!tagGroupMembers.includes(verseTag.tagId)) {
-            continue;
-          }
-        }
-
-        if (verseTag.chapter == chapter) {
-          return true;
-        }
-      }
-    }
-
-    return false;
-  }
-
   // FIXME: This function is slow with long lists of chapters. It can be optimized by using the vanilla js append function.
   async updateChapterNavigation(tabIndex, force=false) {
     var $navigationPane = this.getCurrentNavigationPane(tabIndex);
     const currentTab = app_controller.tab_controller.getTab(tabIndex);
 
     if (currentTab == null) {
+      return;
+    }
+
+    if (this.isMobileNavigationDisabled() && $navigationPane[0] != null) {
+      this.deferredChapterPanes.add($navigationPane[0]);
       return;
     }
 
@@ -355,30 +419,37 @@ class NavigationPane {
       return;
     }
 
+    const navigationPane = this.getCurrentNavigationPane(tabIndex);
+    const navigationPaneElement = navigationPane[0];
+    if (this.isMobileNavigationDisabled() && navigationPaneElement != null) {
+      this.deferredTagIndicatorPanes.add(navigationPaneElement);
+      return;
+    }
+
     if (!force) {
       if (currentTab.isBookUnchanged()) {
         return;
       }
     }
 
-    var $navigationPane = this.getCurrentNavigationPane(tabIndex);
-    const versification = await swordModuleHelper.getThreeLetterVersification(currentTranslation);
     const dbBook = await ipcDb.getBibleBook(currentBook);
     const chapterCount = await ipcNsi.getBookChapterCount(currentTranslation, currentBook);
-    const verseTags = dbBook != null ? await ipcDb.getBookVerseTags(dbBook.id, versification) : [];
     const tagGroupFilterOption = app_controller.optionsMenu._tagGroupFilterOption;
 
     let tagGroupMembers = null;
 
-    if (tag_assignment_panel.tagGroupUsed() && tagGroupFilterOption.isChecked) {
-      tagGroupMembers = await tag_assignment_panel.tag_store.getTagGroupMemberIds(tag_assignment_panel.currentTagGroupId);
+    const tagPanel = getToolPanel('tag-panel');
+    if (tagPanel.tagGroupUsed() && tagGroupFilterOption.isChecked) {
+      tagGroupMembers = await tagPanel.tag_store.getTagGroupMemberIds(tagPanel.currentTagGroupId);
     }
+    const taggedChapters = dbBook != null ? await ipcDb.getBookTaggedChapters(dbBook.id, tagGroupMembers) : [];
+    const taggedChapterSet = new Set(taggedChapters.map(Number));
 
     for (let i = 1; i <= chapterCount; i++) {
-      let chapterHasTags = this.chapterHasVerseTags(i, verseTags, tagGroupMembers);
+      let chapterHasTags = taggedChapterSet.has(i);
 
-      if ($navigationPane[0] !== undefined) {
-        let tagIndicator = $navigationPane[0].querySelector('#tag-indicator-chapter-' + i);
+      if (navigationPaneElement !== undefined) {
+        let tagIndicator = navigationPaneElement.querySelector('#tag-indicator-chapter-' + i);
 
         if (tagIndicator != null) {
           if (chapterHasTags) {
@@ -487,7 +558,7 @@ class NavigationPane {
     }
   }
 
-  async updateNavigation(tabIndex=undefined, force=false) {
+  async updateNavigation(tabIndex=undefined, force=false, explicitChapterNavigation=false) {
     if (tabIndex === undefined) {
       tabIndex = app_controller.tab_controller.getSelectedTabIndex();
     }
@@ -519,8 +590,8 @@ class NavigationPane {
       const isInstantLoadingBook = await app_controller.translation_controller.isInstantLoadingBook(currentTranslationId, secondBibleTranslationId, currentTab.getBook());
       const selectChapterBeforeLoadingOption = app_controller.optionsMenu._selectChapterBeforeLoadingOption;
 
-      if (isInstantLoadingBook && selectChapterBeforeLoadingOption.isChecked) {
-        this.goToChapter(currentTab.getChapter(), true);
+      if (isInstantLoadingBook && selectChapterBeforeLoadingOption.isChecked && !explicitChapterNavigation) {
+        this.goToChapter(currentTab.getChapter(), true, false);
       } else {
         this.highlightNavElement(tabIndex, currentTab.getChapter(), currentTab.isBookChanged());
       }
@@ -571,11 +642,13 @@ class NavigationPane {
     return highlightedChapter;
   }
 
-  async goToChapter(chapter, scrollIntoView=false) {
-    var previouslyHighlightedChapter = this.getHighlightedChapter();
-    
-    this.highlightNavElement(undefined, chapter, scrollIntoView);
+  async goToChapter(chapter, scrollIntoView=false, broadcast=true) {
     const currentTab = app_controller.tab_controller.getTab();
+    const navigationPane = this.getCurrentNavigationPane();
+    const paneIsDeferred = navigationPane[0] != null && this.deferredChapterPanes.has(navigationPane[0]);
+    var previouslyHighlightedChapter = paneIsDeferred ? currentTab.getChapter() : this.getHighlightedChapter();
+
+    this.highlightNavElement(undefined, chapter, scrollIntoView);
     const isInstantLoadingBook = await app_controller.translation_controller.isInstantLoadingBook(
       currentTab.getBibleTranslationId(),
       currentTab.getSecondBibleTranslationId(),
@@ -587,26 +660,33 @@ class NavigationPane {
                                                     currentTab.getBookTitle(),
                                                     currentTab.getReferenceBookTitle(),
                                                     false,
-                                                    chapter);
+                                                    chapter,
+                                                    true);
 
       // Update recent passages
       const bookSelectionMenu = app_controller.book_selection_menu;
       await bookSelectionMenu.updateRecentPassages(currentTab.getBook(), chapter);
     } else {
-      this.scrollToTop(undefined, chapter);
+      if (broadcast) {
+        currentTab.setLocation(null);
+      }
+      this.scrollToTop(undefined, isInstantLoadingBook ? chapter : 1);
+    }
+    if (broadcast) {
+      await require('../controllers/bible_sync_controller.js').sendNavigation(
+        currentTab.getBook(), chapter, null, currentTab.getBibleTranslationId()
+      );
     }
   }
 
   scrollToTop(tabIndex=undefined, chapter=1) {
-    let reference = '#top';
-
+    const currentVerseListFrame = verseListController.getCurrentVerseListFrame(tabIndex)[0];
     if (chapter > 1) {
       const cachedVerseListTabId = this.getCachedVerseListTabId(tabIndex);
-      reference = '#' + cachedVerseListTabId + ' ' + chapter;
-      window.location = reference;
+      const reference = cachedVerseListTabId + ' ' + chapter;
+      uiHelper.scrollToAnchor(currentVerseListFrame, reference);
     } else {
-      const currentVerseListFrame = verseListController.getCurrentVerseListFrame(tabIndex);
-      currentVerseListFrame[0].scrollTop = 0;
+      currentVerseListFrame.scrollTop = 0;
     }
   }
 
@@ -631,15 +711,13 @@ class NavigationPane {
     this.highlightNavElement(undefined, chapter, scrollNavElementIntoView);
     this.highlightNavElement(undefined, sectionHeaderNumber, scrollNavElementIntoView, "HEADER");
 
-    var reference = '#' + sectionHeaderId;
-    window.location = reference;
+    uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame()[0], sectionHeaderId);
   }
 
   goToBook(book, bookNr) {
     this.highlightNavElement(undefined, bookNr, true, "OTHER");
     var cachedVerseListTabId = this.getCachedVerseListTabId();
-    var reference = '#' + cachedVerseListTabId + ' ' + book;
-    window.location = reference;
+    uiHelper.scrollToAnchor(verseListController.getCurrentVerseListFrame()[0], cachedVerseListTabId + ' ' + book);
   }
 
   async updateNavigationFromVerseBox(focussedElement, verseBox=undefined) {
@@ -724,4 +802,3 @@ class NavigationPane {
 }
 
 module.exports = NavigationPane;
-

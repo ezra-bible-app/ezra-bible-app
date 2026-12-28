@@ -3,26 +3,10 @@ name: Ezra Bible App test suite
 on: push
 
 jobs:
-    #unit-test:
-    #    name: Run jest tests
-    #    runs-on: ubuntu-24.04
-    #    timeout-minutes: 10
-    #    steps:
-    #    - uses: actions/checkout@v2
-    #    - uses: actions/setup-node@v2
-    #      with:
-    #        node-version: '14'
-    #
-    #    - name: Install package.json dependencies (except node-sword-interface)
-    #      run: npm uninstall node-sword-interface
-    #    
-    #    - name: Run test
-    #      run: npm run test
-
-    e2e-test:
-        name: Run Cucumber tests
+    unit-test:
+        name: Run Jest tests
         runs-on: ubuntu-22.04
-        timeout-minutes: 12
+        timeout-minutes: 20
         env:
           JOBS: MAX
 
@@ -30,29 +14,45 @@ jobs:
         - uses: actions/checkout@v4
         - uses: actions/setup-node@v4
           with:
-            node-version: '14'
+            node-version-file: .nvmrc
+
+        - name: Install apt dependencies
+          run: sudo apt update && sudo apt install -y libcurl4-gnutls-dev subversion
+
+        - name: Install node dependencies and build native modules
+          run: npm install
+
+        - name: Run Jest tests
+          run: npm test
+
+    e2e-test:
+        name: Run WebdriverIO tests
+        runs-on: ubuntu-22.04
+        timeout-minutes: 20
+        env:
+          JOBS: MAX
+
+        steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with:
+            node-version-file: .nvmrc
 
         - name: Install apt dependencies
           run: sudo apt update && sudo apt install -y libcurl4-gnutls-dev xvfb subversion
         
         - name: Install node dependencies and build native modules
           run: npm install
-        
-        - name: Install electron v17.1.0 for compatibility with Spectron
-          run: npm install electron@17.1.0
-
-        - name: Install spectron
-          run: npm install spectron@19.0.0
 
         - name: Compile templates
-          run: npm run compile-pug 
+          run: npm run compile-pug
 
         - name: Run startup profiling scenario
           uses: nick-fields/retry@v2
           with:
-            timeout_minutes: 3
+            timeout_minutes: 5
             max_attempts: 3
-            command: npm run headless-test-startup-profile
+            command: xvfb-run -a npm run wdio:startup-profile
 
         - name: Print startup IPC profile
           if: always()
@@ -69,13 +69,14 @@ jobs:
         - name: Run test
           uses: nick-fields/retry@v2
           with:
-            timeout_minutes: 5
+            timeout_minutes: 10
             max_attempts: 3
-            command: npm run headless-test
+            command: xvfb-run -a npm run wdio
 
-        - name: Archive screenshot (in case of an error)
+        - name: Archive screenshots (in case of an error)
           uses: actions/upload-artifact@v4.4.0
           if: failure()
           with:
-            name: screenshot.png
-            path: ./test_screenshot.png
+            name: test-screenshots
+            path: ./test_screenshots
+            if-no-files-found: ignore

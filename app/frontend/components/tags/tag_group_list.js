@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const { html, showDialog } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 const TagGroupManager = require('./tag_group_manager.js');
@@ -51,6 +53,8 @@ const template = html`
   border: 1px solid var(--border-color);
   height: 100%;
   overflow-y: scroll;
+  /* Do not use vertical overscroll animations */
+  overscroll-behavior-y: none;
 }
 
 #tag-group-list-content.rounded-bottom-corners {
@@ -259,8 +263,9 @@ class TagGroupList extends HTMLElement {
         if (currentBook != null) {
           let tagGroupUsedInBook = true;
 
-          if (tag_assignment_panel.tagGroupUsed()) {
-            const currentTagGroupId = tag_assignment_panel.currentTagGroupId;
+          const tagPanel = getToolPanel('tag-panel');
+          if (tagPanel.tagGroupUsed()) {
+            const currentTagGroupId = tagPanel.currentTagGroupId;
 
             const dbBibleBook = await ipcDb.getBibleBook(currentBook);
             const bibleBookId = dbBibleBook.id;
@@ -427,20 +432,22 @@ class TagGroupList extends HTMLElement {
 
       let dialogOptions = uiHelper.getDialogOptions(width, height, draggable, position);
       dialogOptions.title = i18n.t('tags.rename-tag-group');
-      dialogOptions.buttons = {};
       dialogOptions.dialogClass = 'ezra-dialog rename-tag-group-dialog';
 
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $(this).dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('general.save')] = {
-        text: i18n.t('general.save'),
-        id: 'edit-tag-group-save-button',
-        click: () => {
-          this.renameTagGroupAndCloseDialog(itemId, $dialogBox);
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          $(this).dialog('close');
+        },
+        i18n.t('general.save'),
+        {
+          text: i18n.t('general.save'),
+          id: 'edit-tag-group-save-button',
+          click: () => {
+            this.renameTagGroupAndCloseDialog(itemId, $dialogBox);
+          }
         }
-      };
+      );
 
       dialogOptions.close = () => {
         $dialogBox.dialog('destroy');
@@ -518,20 +525,22 @@ class TagGroupList extends HTMLElement {
       let dialogOptions = uiHelper.getDialogOptions(width, height, draggable, position);
       dialogOptions.title = i18n.t('tags.delete-tag-group');
       dialogOptions.dialogClass = 'ezra-dialog delete-tag-group-confirmation-dialog';
-      dialogOptions.buttons = {};
 
-      dialogOptions.buttons[i18n.t('general.cancel')] = function() {
-        $(this).dialog('close');
-      };
-
-      dialogOptions.buttons[i18n.t('tags.delete-tag-group')] = {
-        id: 'delete-tag-group-button',
-        text: i18n.t('tags.delete-tag-group'),
-        click: () => {
-          this.deleteTagGroupInDb(tagGroupId);
-          $dialogBox.dialog('close');
+      dialogOptions.buttons = uiHelper.getDialogButtons(
+        i18n.t('general.cancel'),
+        function() {
+          $(this).dialog('close');
+        },
+        i18n.t('tags.delete-tag-group'),
+        {
+          id: 'delete-tag-group-button',
+          text: i18n.t('tags.delete-tag-group'),
+          click: () => {
+            this.deleteTagGroupInDb(tagGroupId);
+            $dialogBox.dialog('close');
+          }
         }
-      };
+      );
 
       dialogOptions.close = () => {
         $dialogBox.dialog('destroy');

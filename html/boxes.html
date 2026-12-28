@@ -23,6 +23,50 @@
 
 <div id="privacy-options-box"></div>
 
+<div id="bible-sync-box" style="display: none;">
+  <p i18n="bible-sync.description"></p>
+  <div id="bible-sync-controls">
+    <button id="bible-sync-toggle" type="button" class="bible-sync-toggle" role="switch" aria-checked="false">
+      <span class="bible-sync-toggle-track" aria-hidden="true"><span></span></span>
+      <span id="bible-sync-toggle-label"></span>
+    </button>
+    <p id="bible-sync-status" class="bible-sync-status bible-sync-status-stopped" role="status"></p>
+  </div>
+
+  <p i18n="bible-sync.startup-note"></p>
+  <label for="bible-sync-mode" i18n="bible-sync.mode"></label>
+  <select id="bible-sync-mode">
+    <option value="speaker" i18n="bible-sync.speaker"></option>
+    <option value="audience" i18n="bible-sync.audience"></option>
+    <option value="personal" i18n="bible-sync.personal"></option>
+  </select>
+  <p><label for="bible-sync-user" i18n="bible-sync.name"></label>
+    <input id="bible-sync-user" type="text"></p>
+  <p><label for="bible-sync-passphrase" i18n="bible-sync.conversation"></label>
+    <input id="bible-sync-passphrase" type="text" placeholder="BibleSync"></p>
+  <p><label for="bible-sync-new-book-tab" i18n="bible-sync.new-book-tab"></label>
+    <select id="bible-sync-new-book-tab">
+      <option value="current" i18n="bible-sync.current-tab"></option>
+      <option value="new" i18n="bible-sync.new-tab"></option>
+    </select></p>
+  <p><label><input id="bible-sync-show-navigation-message" type="checkbox">
+    <span i18n="bible-sync.show-navigation-message"></span></label></p>
+  <p><label for="bible-sync-navigation-delay" i18n="bible-sync.navigation-delay"></label>
+    <input id="bible-sync-navigation-delay" type="number" min="1" max="60" step="1"></p>
+  <p i18n="bible-sync.existing-book-tab"></p>
+  <p i18n="bible-sync.privacy"></p>
+    <div id="bible-sync-speaker-section">
+      <h4><span i18n="bible-sync.speakers"></span> <span id="bible-sync-speaker-count"></span></h4>
+      <p i18n="bible-sync.speaker-instructions"></p>
+      <p id="bible-sync-no-speakers" i18n="bible-sync.no-speakers"></p>
+      <div id="bible-sync-speakers"></div>
+    </div>
+</div>
+<div id="bible-sync-speaker-confirm" style="display: none;">
+  <p i18n="bible-sync.follow-question"></p>
+  <div id="bible-sync-speaker-details"></div>
+</div>
+
 <div id="new-release-info-box">
   <div id="new-release-info-box-content">
   </div>
@@ -35,11 +79,11 @@
 
 <div id="config-typeface-box">
   <div id="config-typeface-box-content">
-    <!-- Bible Content Row -->
-    <div class="typeface-row" style="display: flex;">
+    <!-- Module Content Row -->
+    <div class="typeface-row note-taking-option" style="display: flex;">
       <!-- Content Font Settings -->
       <div class="typeface-settings" style="flex: 1; padding-right: 1em;">
-        <h3 i18n="general.type-face.content-heading">Bible Content</h3>
+        <h3 i18n="general.type-face.content-heading">Module Content</h3>
         
         <label for="font-family-select"
                style="width: 18em; display: inline-block; position: relative; top: -0.3em; left: 1.2em;"
@@ -75,7 +119,7 @@
         </div>
       </div>
 
-      <!-- Bible Content Preview -->
+      <!-- Module Content Preview -->
       <div class="typeface-preview" style="flex: 1;">
         <div id="bible-font-sample-text"
              style="margin-top: 3em;
@@ -91,7 +135,7 @@
     <div class="typeface-row" style="display: flex;">
       <!-- User Content Settings -->
       <div class="typeface-settings" style="flex: 1; padding-right: 1em;">
-        <h3 i18n="general.type-face.user-content-heading">Tags & Notes</h3>
+        <h3 i18n="general.type-face.notes-heading">Notes</h3>
         
         <label for="user-content-font-family-select"
                style="width: 18em; display: inline-block; position: relative; top: -0.3em; left: 1.2em;"
@@ -100,7 +144,7 @@
         
         <select is="select-option"
                 id="user-content-font-family-select"
-                settingsKey="userContentTextFontFamily"
+                settingsKey="noteTextFontFamily"
                 width="20em">
           <option value="sans-serif" label="general.type-face.sans-serif"></option>
           <option value="serif" label="general.type-face.serif"></option>
@@ -117,7 +161,7 @@
 
           <select is="select-option"
                   id="user-content-system-font-select"
-                  settingsKey="userContentTextSystemFont"
+                  settingsKey="noteTextSystemFont"
                   autoLoad="false"
                   autoSave="false"
                   width="20em"
@@ -138,38 +182,119 @@
         </div>
       </div>
     </div>
+
+    <div class="typeface-row tagging-option" style="display: flex;">
+      <div class="typeface-settings" style="flex: 1; padding-right: 1em;">
+        <h3 i18n="general.type-face.tags-heading">Tags</h3>
+        <label for="tag-font-family-select"
+               style="width: 18em; display: inline-block; position: relative; top: -0.3em; left: 1.2em;"
+               i18n="general.type-face.content-font-family"></label>
+        <select is="select-option" id="tag-font-family-select" settingsKey="tagTextFontFamily" width="20em">
+          <option value="sans-serif" label="general.type-face.sans-serif"></option>
+          <option value="serif" label="general.type-face.serif"></option>
+          <option id="custom-tag-font-family-option" value="custom" label="general.type-face.custom"></option>
+          <option value="same-as-content" label="general.type-face.same-as-content"></option>
+        </select>
+        <br/>
+        <div id="tag-system-font-select-box">
+          <label for="tag-system-font-select"
+                 style="width: 18em; display: inline-block; position: relative; top: -0.3em; left: 1.2em;"
+                 i18n="general.type-face.custom-content-font"></label>
+          <select is="select-option" id="tag-system-font-select" settingsKey="tagTextSystemFont"
+                  autoLoad="false" autoSave="false" width="20em" disabled="disabled"></select>
+        </div>
+      </div>
+      <div class="typeface-preview" style="flex: 1;">
+        <div id="tag-sample-text"
+             style="margin-top: 3.5em; padding: 1em; border: 1px solid lightgray;
+                    border-radius: 3px; background-color: var(--background-color-lighter); font-size: 110%;">
+          <span i18n="menu.tags">Tags</span>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
-<div id="db-sync-box">
-  <div id="db-sync-box-content">
-    <p i18n="[html]dropbox.dropbox-sync-explanation-part1"></p>
-    <p i18n="dropbox.dropbox-sync-explanation-part2" style="margin-bottom: 0;"></p>
-    <ul style="display: block !important; margin-top: 0;">
-      <li i18n="dropbox.dropbox-sync-explanation-part3a"></li>
-      <li i18n="dropbox.dropbox-sync-explanation-part3b"></li>
-      <li i18n="dropbox.dropbox-sync-explanation-part3c"></li>
-      <li i18n="dropbox.dropbox-sync-explanation-part3d"></li>
-      <li i18n="dropbox.dropbox-sync-explanation-part3e"></li>
-    </ul>
-    <p i18n="dropbox.dropbox-sync-explanation-part4"></p>
+<div id="cloud-sync-box">
+  <div id="cloud-sync-box-content">
+    <p i18n="[html]cloud-sync.cloud-sync-explanation"></p>
 
-    <div style="display: flex; flex-direction: row;">
-      <button id="link-dropbox-account"
-              style="width: fit-content; padding: 0.5em; margin-top: 0.5em;"
-              class="fg-button ui-corner-all ui-state-default"
-              i18n="dropbox.link-dropbox-account"></button>
+    <div id="cloud-sync-provider-selection" style="margin-bottom: 1em;">
+      <span i18n="cloud-sync.provider" style="margin-right: 1em;"></span>
+      <label style="margin-right: 1.5em;">
+        <input type="radio" name="cloud-sync-provider" id="cloud-sync-provider-dropbox" value="dropbox" checked/>
+        <span i18n="cloud-sync.provider-dropbox"></span>
+      </label>
+      <label>
+        <input type="radio" name="cloud-sync-provider" id="cloud-sync-provider-nextcloud" value="nextcloud"/>
+        <span i18n="cloud-sync.provider-nextcloud"></span>
+      </label>
+    </div>
 
-      <button id="reset-dropbox-account-link"
-              style="width: fit-content; padding: 0.5em; margin-left: 2em; margin-top: 0.5em;"
-              class="fg-button ui-corner-all ui-state-default"
-              i18n="dropbox.reset-dropbox-account-link"></button>
+    <div id="dropbox-cloud-sync-settings" class="cloud-sync-provider-settings">
+      <p i18n="[html]dropbox.dropbox-sync-explanation-part1"></p>
+      <p i18n="dropbox.dropbox-sync-explanation-part2" style="margin-bottom: 0;"></p>
+      <ul style="display: block !important; margin-top: 0;">
+        <li i18n="dropbox.dropbox-sync-explanation-part3a"></li>
+        <li i18n="dropbox.dropbox-sync-explanation-part3b"></li>
+        <li i18n="dropbox.dropbox-sync-explanation-part3c"></li>
+        <li i18n="dropbox.dropbox-sync-explanation-part3d"></li>
+        <li i18n="dropbox.dropbox-sync-explanation-part3e"></li>
+      </ul>
+      <p i18n="dropbox.dropbox-sync-explanation-part4"></p>
+
+      <div style="display: flex; flex-direction: row;">
+        <button id="link-dropbox-account"
+                style="width: fit-content; padding: 0.5em; margin-top: 0.5em;"
+                class="fg-button ui-corner-all ui-state-default"
+                i18n="dropbox.link-dropbox-account"></button>
+
+        <button id="reset-dropbox-account-link"
+                style="width: fit-content; padding: 0.5em; margin-left: 2em; margin-top: 0.5em;"
+                class="fg-button ui-corner-all ui-state-default"
+                i18n="dropbox.reset-dropbox-account-link"></button>
+      </div>
+
+      <div style="margin-top: 1em;">
+        <span i18n="dropbox.dropbox-link-status"></span>
+        <span id="dropbox-link-status" i18n="dropbox.dropbox-link-status-not-linked"></span>
+      </div>
     </div>
-   
-    <div style="margin-top: 1em;">
-      <span i18n="dropbox.dropbox-link-status"></span>
-      <span id="dropbox-link-status" i18n="dropbox.dropbox-link-status-not-linked"></span>
+
+    <div id="nextcloud-cloud-sync-settings" class="cloud-sync-provider-settings" style="display: none;">
+      <p i18n="cloud-sync.nextcloud-explanation"></p>
+
+      <div class="nextcloud-field">
+        <label for="nextcloud-url" i18n="cloud-sync.nextcloud-url"></label>
+        <input id="nextcloud-url" type="url" autocomplete="off" spellcheck="false"
+               placeholder="https://cloud.example.org"/>
+        <div id="nextcloud-url-error" class="nextcloud-field-error"></div>
+      </div>
+
+      <div class="nextcloud-field">
+        <label for="nextcloud-username" i18n="cloud-sync.nextcloud-username"></label>
+        <input id="nextcloud-username" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+        <div id="nextcloud-username-error" class="nextcloud-field-error"></div>
+      </div>
+
+      <div class="nextcloud-field">
+        <label for="nextcloud-password" i18n="cloud-sync.nextcloud-password"></label>
+        <input id="nextcloud-password" type="password" autocomplete="off"/>
+        <div id="nextcloud-password-error" class="nextcloud-field-error"></div>
+      </div>
+
+      <div style="display: flex; align-items: center; margin-top: 0.5em;">
+        <button id="test-nextcloud-connection"
+                class="fg-button ui-corner-all ui-state-default"
+                style="padding: 0.5em; white-space: nowrap;"
+                i18n="cloud-sync.nextcloud-test-connection"></button>
+        <loading-indicator id="nextcloud-connection-loading" style="display: none; width: 5em; margin-left: 1em;"></loading-indicator>
+      </div>
+
+      <div id="nextcloud-connection-status" style="margin-top: 0.5em; min-height: 1.5em;"></div>
     </div>
+
+    <h3 i18n="cloud-sync.sync-options" style="margin-bottom: 0.3em;"></h3>
 
     <div>
       <label for="database-sync" i18n="dropbox.database-sync"></label>
@@ -177,8 +302,8 @@
     </div>
 
     <div>
-      <label for="sync-dropbox-after-changes" i18n="dropbox.sync-after-changes"></label>
-      <input id="sync-dropbox-after-changes" type="checkbox"></input>
+      <label for="sync-cloud-after-changes" i18n="dropbox.sync-after-changes"></label>
+      <input id="sync-cloud-after-changes" type="checkbox"></input>
     </div>
 
     <div id="only-sync-on-wifi-option">
@@ -186,22 +311,25 @@
       <input id="only-sync-on-wifi" type="checkbox"></input><br/>
     </div>
 
+    <h3 i18n="cloud-sync.custom-module-repo" style="margin-bottom: 0.3em;"></h3>
+    <p i18n="cloud-sync.custom-module-repo-explanation"></p>
+
     <div>
-      <label for="use-custom-module-repo" i18n="dropbox.use-custom-module-repo"></label>
+      <label for="use-custom-module-repo" i18n="cloud-sync.use-custom-module-repo"></label>
       <input id="use-custom-module-repo" type="checkbox"></input>
     </div>
 
     <div id="custom-module-repo-settings" style="margin-left: 2em;">
-      <label for="custom-module-repo-folder" i18n="dropbox.custom-module-repo-folder"></label>
+      <label for="custom-module-repo-folder" i18n="cloud-sync.custom-module-repo-folder"></label>
       <div style="display: flex; align-items: center; margin-bottom: 0.5em;">
         <text-field id="custom-module-repo-folder" type="text" style="flex: 1; max-width: 20em;"></text-field>
-        <button id="validate-custom-repo-button" 
-                class="fg-button ui-corner-all ui-state-default" 
+        <button id="validate-custom-repo-button"
+                class="fg-button ui-corner-all ui-state-default"
                 style="padding: 0.3em 0.8em; white-space: nowrap;"
-                i18n="dropbox.validate-repo"></button>
+                i18n="cloud-sync.validate-repo"></button>
         <loading-indicator id="custom-repo-validation-loading" style="display: none; width: 5em; margin-left: 1em;"></loading-indicator>
       </div>
-      
+
       <div id="custom-repo-validation-status" style="visibility: hidden; margin-bottom: 1em; min-height: 1.5em;">
         <span id="custom-repo-validation-message"></span>
       </div>
@@ -210,6 +338,11 @@
 </div>
 
 <div id="search-results-box">
+  <div style="margin-top: 0.5em; margin-bottom: 0.5em;">
+    <button id="open-search-results-in-new-tab-button" class="fg-button ui-corner-all ui-state-default" i18n="bible-browser.open-verselist-in-new-tab" style="display: none;">
+    </button>
+  </div>
+
   <div class="verse-list-header verse-list-content">
   </div>
     

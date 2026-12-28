@@ -133,7 +133,7 @@ module.exports.publish = async function (event, payload=undefined, waitAsync=fal
  * This function calls all callbacks that subscribed to the specific event and awaits for all callbacks to finish
  * @param {EzraEvent} event Event key to be notified
  * @param {*} payload 
- * @returns {Promise<[]>} Promise that resolves to array of callback results
+ * @returns {Promise<Array<*>>} Promise that resolves to array of callback results
  */
 module.exports.publishAsync = async function (event, payload=undefined) {
 

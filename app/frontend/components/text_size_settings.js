@@ -37,7 +37,8 @@ const SETTINGS_KEY = 'verse-text-size';
 class TextSizeSettings {
   constructor() {
     this._textSizeValue = this.DEFAULT_TEXT_SIZE;
-    this._shouldTagsNotesResize = true;
+    this._shouldTagsResize = true;
+    this._shouldNotesResize = true;
     this._shouldSidePanelResize = false;
     this.openMenuButton = '.text-size-settings-button';
     this.menuContainer = '.text-size-menu';
@@ -94,7 +95,8 @@ class TextSizeSettings {
 
       if (window.ipcSettings) {
         this._textSizeValue = await window.ipcSettings.get(SETTINGS_KEY, DEFAULT_TEXT_SIZE);
-        this._shouldTagsNotesResize = await window.ipcSettings.get('adjustTagsNotesTextSize', this._shouldTagsNotesResize);
+        this._shouldTagsResize = await window.ipcSettings.get('adjustTagsTextSize', this._shouldTagsResize);
+        this._shouldNotesResize = await window.ipcSettings.get('adjustNotesTextSize', this._shouldNotesResize);
         this._shouldSidePanelResize = await window.ipcSettings.get('adjustSidePanelTextSize', this._shouldSidePanelResize);
       }
 
@@ -175,8 +177,13 @@ class TextSizeSettings {
     this.saveConfig();
   }
 
-  updateTagsNotes(shouldTagsNotesResize=true) {
-    this._shouldTagsNotesResize = shouldTagsNotesResize;
+  updateTags(shouldTagsResize=true) {
+    this._shouldTagsResize = shouldTagsResize;
+    this.updateStyle();
+  }
+
+  updateNotes(shouldNotesResize=true) {
+    this._shouldNotesResize = shouldNotesResize;
     this.updateStyle();
   }
 
@@ -192,16 +199,23 @@ class TextSizeSettings {
   }
 
   updateStyle() {
-    let cssRules = `.verse-list-content ${this._shouldTagsNotesResize ? '' : '.verse-text '} ${this._shouldSidePanelResize ? ', .panel-content' : ''} {
+    const selectors = this._shouldTagsResize && this._shouldNotesResize
+      ? ['.verse-list-content']
+      : [
+        '.verse-list-content .verse-text',
+        ...(this._shouldTagsResize ? ['.verse-list-content .tag-box', '.verse-list-content .tag-notes'] : []),
+        ...(this._shouldNotesResize ? ['.verse-list-content .verse-notes:not(.tag-notes)'] : [])
+      ];
+    if (this._shouldSidePanelResize) selectors.push('.panel-content');
+    let cssRules = `${selectors.join(', ')} {
         font-size: ${this._textSizeValue * 0.1}em 
       }
     `;
 
-    this.stylesheet.insertRule(cssRules, this.stylesheet.cssRules.length);
-
-    if (this.stylesheet.cssRules.length > 1) {
+    while (this.stylesheet.cssRules.length) {
       this.stylesheet.deleteRule(0);
     }
+    this.stylesheet.insertRule(cssRules, this.stylesheet.cssRules.length);
 
     if (this._textSizeValue == DEFAULT_TEXT_SIZE) {
       $('#app-container').find('.text-size-reset').addClass('ui-state-disabled');

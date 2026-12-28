@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panels.js').getInstance(id);
+
 const { waitUntilIdle, sleep } = require('../../../helpers/ezra_helper.js');
 const eventController = require('../../../controllers/event_controller.js');
 
@@ -74,7 +76,8 @@ class TagListFilter {
       }
     } else {
       // Make sure the loading indicator is hidden in any case
-      tag_assignment_panel.hideTagListLoadingIndicator();
+      const tagPanel = getToolPanel('tag-panel');
+      tagPanel.hideTagListLoadingIndicator();
     }
   }
 
@@ -124,16 +127,17 @@ class TagListFilter {
 
   async handleTagFilterTypeClick(e) {
     await waitUntilIdle();
-    tag_assignment_panel.tag_list_filter.showTagSelectionFilterLoadingIndicator();
+    const tagPanel = getToolPanel('tag-panel');
+    tagPanel.tag_list_filter.showTagSelectionFilterLoadingIndicator();
     await sleep(500);
 
     var selected_type = $(e.target)[0].value;
     var tags_content_global = $('#tags-content-global');
 
     if (selected_type != "all") {
-      tag_assignment_panel.tag_list_filter.hideAllCheckboxTags();
+      tagPanel.tag_list_filter.hideAllCheckboxTags();
     } else {
-      tag_assignment_panel.tag_list_filter.showAllCheckboxTags();
+      tagPanel.tag_list_filter.showAllCheckboxTags();
     }
 
     $('#tag-list-filter-button-active').hide();
@@ -143,7 +147,7 @@ class TagListFilter {
     switch (selected_type) {
       case "assigned":
         tags_content_global.find('.checkbox-tag[book-assignment-count!="' + 0 + '"]').each((index, checkboxTag) => {
-          visibleCounter = tag_assignment_panel.tag_list_filter.addAlternatingClassAndIncrementCounter(checkboxTag, visibleCounter);
+          visibleCounter = tagPanel.tag_list_filter.addAlternatingClassAndIncrementCounter(checkboxTag, visibleCounter);
         });
 
         $('#tag-list-filter-button-active').show();
@@ -151,7 +155,7 @@ class TagListFilter {
 
       case "unassigned":
         tags_content_global.find('.checkbox-tag[book-assignment-count="' + 0 + '"]').each((index, checkboxTag) => {
-          visibleCounter = tag_assignment_panel.tag_list_filter.addAlternatingClassAndIncrementCounter(checkboxTag, visibleCounter);
+          visibleCounter = tagPanel.tag_list_filter.addAlternatingClassAndIncrementCounter(checkboxTag, visibleCounter);
         });
 
         $('#tag-list-filter-button-active').show();
@@ -159,9 +163,9 @@ class TagListFilter {
       
       case "recently-used":
         tags_content_global.find('.checkbox-tag').filter((index, element) => {
-          return !tag_assignment_panel.tag_store.filterRecentlyUsedTags(element);
+          return !tagPanel.tag_store.filterRecentlyUsedTags(element);
         }).each((index, checkboxTag) => {
-          visibleCounter = tag_assignment_panel.tag_list_filter.addAlternatingClassAndIncrementCounter(checkboxTag, visibleCounter);
+          visibleCounter = tagPanel.tag_list_filter.addAlternatingClassAndIncrementCounter(checkboxTag, visibleCounter);
         });
 
         $('#tag-list-filter-button-active').show();
@@ -172,16 +176,16 @@ class TagListFilter {
         break;
     }
 
-    tag_assignment_panel.tag_list_filter.hideTagSelectionFilterLoadingIndicator();
+    tagPanel.tag_list_filter.hideTagSelectionFilterLoadingIndicator();
     
     // Make sure the main loading indicator is hidden
-    tag_assignment_panel.hideTagListLoadingIndicator();
+    tagPanel.hideTagListLoadingIndicator();
     
     // Update the virtual height container to match visible tags
-    tag_assignment_panel.updateVirtualContainerSize();
+    tagPanel.updateVirtualContainerSize();
 
     setTimeout(() => {
-      tag_assignment_panel.tag_list_filter.hideTagFilterMenuIfInToolBar();
+      tagPanel.tag_list_filter.hideTagFilterMenuIfInToolBar();
     }, 500);
   }
 
@@ -276,15 +280,16 @@ class TagListFilter {
     }
     
     // Update the scrollbar after filtering
-    if (tag_assignment_panel && tag_assignment_panel.ps) {
-      tag_assignment_panel.ps.update();
+    const tagPanel = getToolPanel('tag-panel');
+    if (tagPanel.ps) {
+      tagPanel.ps.update();
     }
     
     // Make sure the loading indicator is hidden
-    tag_assignment_panel.hideTagListLoadingIndicator();
+    tagPanel.hideTagListLoadingIndicator();
     
     // Update the virtual height container to match visible tags
-    tag_assignment_panel.updateVirtualContainerSize();
+    tagPanel.updateVirtualContainerSize();
   }
   
   performFullTagSearch(searchString) {
@@ -297,8 +302,9 @@ class TagListFilter {
     let matchedTags = [];
     
     // Search through the full tag list to find matches
-    if (tag_assignment_panel && tag_assignment_panel.tag_list_renderer.fullTagList) {
-      tag_assignment_panel.tag_list_renderer.fullTagList.forEach(tag => {
+    const tagPanel = getToolPanel('tag-panel');
+    if (tagPanel.tag_list_renderer.fullTagList) {
+      tagPanel.tag_list_renderer.fullTagList.forEach(tag => {
         if (this.tagTitleMatchesFilter(tag.title, searchString)) {
           matchedTags.push(tag.id);
         }
@@ -335,15 +341,16 @@ class TagListFilter {
     }
     
     // Update the scrollbar after filtering, with a small delay to allow DOM updates
-    if (tag_assignment_panel && tag_assignment_panel.ps) {
+    if (tagPanel.ps) {
       setTimeout(() => {
-        tag_assignment_panel.ps.update();
+        tagPanel.ps.update();
       }, 50);
     }
   }
   
   async loadMatchingTags(tagIds) {
-    if (!tag_assignment_panel || !tag_assignment_panel.tag_list_renderer.fullTagList) return;
+    const tagPanel = getToolPanel('tag-panel');
+    if (!tagPanel.tag_list_renderer.fullTagList) return;
 
     const tagsPanel = document.getElementById('tags-content-global');
     if (!tagsPanel) return;
@@ -355,12 +362,12 @@ class TagListFilter {
 
     if (uniqueTagIds.length === 0) return;
 
-    const tagsToLoad = tag_assignment_panel.tag_list_renderer.fullTagList.filter(tag => uniqueTagIds.includes(tag.id));
+    const tagsToLoad = tagPanel.tag_list_renderer.fullTagList.filter(tag => uniqueTagIds.includes(tag.id));
     if (tagsToLoad.length === 0) return;
 
-    const tagListHtml = tag_assignment_panel.generateTagListHtml(
+    const tagListHtml = tagPanel.generateTagListHtml(
       tagsToLoad,
-      tag_assignment_panel.tag_list_renderer.fullTagStatistics
+      tagPanel.tag_list_renderer.fullTagStatistics
     );
 
     const tempContainer = document.createElement('div');
@@ -381,8 +388,8 @@ class TagListFilter {
         // Register the tag ID as rendered to avoid lazy loader duplicating it
         const tagIdAttr = addedTag.getAttribute('tag-id');
         const tagId = tagIdAttr ? parseInt(tagIdAttr) : null;
-        if (tagId !== null && tag_assignment_panel.tag_list_renderer && tag_assignment_panel.tag_list_renderer.renderedTagIds) {
-          tag_assignment_panel.tag_list_renderer.renderedTagIds.add(tagId);
+        if (tagId !== null && tagPanel.tag_list_renderer && tagPanel.tag_list_renderer.renderedTagIds) {
+          tagPanel.tag_list_renderer.renderedTagIds.add(tagId);
         }
       }
     }

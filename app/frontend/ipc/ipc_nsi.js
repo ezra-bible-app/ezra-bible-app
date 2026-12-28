@@ -26,6 +26,9 @@ class IpcNsi {
     this._ipcRenderer = new IpcRenderer();
     var platformHelper = new PlatformHelper();
     this._isCordova = platformHelper.isCordova();
+    this._hasNativeBackend = platformHelper.isSupportedPlatform();
+    this._warnedNoModuleBackend = false;
+    this._moduleOperationInProgress = false;
     this._bookChapterCountCache = new HierarchicalObjectCache();
     this._chapterVerseCountCache = new HierarchicalObjectCache();
     this._bookVerseCountCache = new HierarchicalObjectCache();
@@ -54,11 +57,22 @@ class IpcNsi {
   }
 
   async updateRepositoryConfig(progressCallback=undefined) {
-    var repoUpdateStatus = await this._ipcRenderer.callWithProgressCallback('nsi_updateRepositoryConfig',
-                                                                            'nsi_updateRepoConfigProgress',
-                                                                            progressCallback,
-                                                                            120000);
-    return repoUpdateStatus;
+    if (this._moduleOperationInProgress) throw new Error('A module operation is already in progress');
+    this._moduleOperationInProgress = true;
+    let responseReceived = true;
+    try {
+      const result = await this._ipcRenderer.callWithProgressCallback(
+        'nsi_updateRepositoryConfig', 'nsi_updateRepoConfigProgress', progressCallback, 120000);
+      responseReceived = result != null;
+      return result;
+    } finally {
+      if (responseReceived) this._moduleOperationInProgress = false;
+      else console.error('Repository update response was lost; restart before starting another module operation.');
+    }
+  }
+
+  isModuleOperationInProgress() {
+    return this._moduleOperationInProgress;
   }
 
   async getRepoNames() {
@@ -76,6 +90,10 @@ class IpcNsi {
     var timeoutMs = 60000;
     var returnValue = this._ipcRenderer.callWithTimeout('nsi_getAllRepoModules', timeoutMs, repositoryName, moduleType);
     return returnValue;
+  }
+
+  async ensureCustomRepositoryModuleMetadataIsCurrent(repositoryName) {
+    return this._ipcRenderer.call('nsi_ensureCustomRepositoryModuleMetadataIsCurrent', repositoryName);
   }
 
   async getRepoModulesByLang(repositoryName,
@@ -127,6 +145,11 @@ class IpcNsi {
   }
 
   async getAllLocalModules(moduleType='BIBLE') {
+    if (!this._hasNativeBackend) {
+      this.warnNoModuleBackend();
+      return [];
+    }
+
     const cachedModules = this._localModuleSnapshotHelper.getCachedLocalModules(moduleType);
 
     if (cachedModules !== undefined) {
@@ -145,11 +168,21 @@ class IpcNsi {
   }
 
   getAllLocalModulesSync(moduleType='BIBLE') {
+    if (!this._hasNativeBackend) {
+      this.warnNoModuleBackend();
+      return [];
+    }
+
     var returnValue = this._ipcRenderer.callSync('nsi_getAllLocalModulesSync', moduleType);
     return returnValue;
   }
 
   async getAllLocalModuleIds(moduleType='BIBLE') {
+    if (!this._hasNativeBackend) {
+      this.warnNoModuleBackend();
+      return [];
+    }
+
     const cachedModuleIds = this._localModuleSnapshotHelper.getCachedLocalModuleIds(moduleType);
 
     if (cachedModuleIds !== undefined) {
@@ -167,19 +200,31 @@ class IpcNsi {
     return moduleIds;
   }
 
+  warnNoModuleBackend() {
+    if (!this._warnedNoModuleBackend) {
+      console.warn('SWORD modules are unavailable without a native backend.');
+      this._warnedNoModuleBackend = true;
+    }
+  }
+
   async getAllLanguageModuleCount(selectedRepos, languageCodeArray, moduleType='BIBLE') {
     var returnValue = this._ipcRenderer.call('nsi_getAllLanguageModuleCount', selectedRepos, languageCodeArray, moduleType);
     return returnValue;
   }
 
   async installModule(repositoryName, moduleCode, progressCallback=undefined) {
-    var returnValue = this._ipcRenderer.callWithProgressCallback('nsi_installModule',
-                                                                 'nsi_updateInstallProgress',
-                                                                 progressCallback,
-                                                                 300000,
-                                                                 repositoryName,
-                                                                 moduleCode);
-    return returnValue;
+    if (this._moduleOperationInProgress) throw new Error('A module operation is already in progress');
+    this._moduleOperationInProgress = true;
+    let responseReceived = true;
+    try {
+      const result = await this._ipcRenderer.callWithProgressCallback(
+        'nsi_installModule', 'nsi_updateInstallProgress', progressCallback, 300000, repositoryName, moduleCode);
+      responseReceived = result != null;
+      return result;
+    } finally {
+      if (responseReceived) this._moduleOperationInProgress = false;
+      else console.error('Installation response was lost; restart before starting another module operation.');
+    }
   }
 
   installModuleSync(repositoryName, moduleCode) {
@@ -410,6 +455,14 @@ class IpcNsi {
     return module;
   }
 
+  async getLocalModuleChecked(moduleCode) {
+    const result = await this._ipcRenderer.call('nsi_getLocalModuleChecked', moduleCode);
+    if (!result || !Object.prototype.hasOwnProperty.call(result, 'module')) {
+      throw new Error(`Unable to check local module ${moduleCode}`);
+    }
+    return result.module;
+  }
+
   async isModuleInUserDir(moduleCode) {
     var returnValue = this._ipcRenderer.call('nsi_isModuleInUserDir', moduleCode);
     return returnValue;
@@ -435,9 +488,9 @@ class IpcNsi {
     return returnValue;
   }
 
-  async validateCustomModuleRepo(customModuleRepo) {
+  async validateCustomModuleRepo(customModuleRepo, settingsOverride={}) {
     var timeoutMs = 60000;
-    var returnValue = this._ipcRenderer.callWithTimeout('nsi_validateCustomModuleRepo', timeoutMs, customModuleRepo);
+    var returnValue = this._ipcRenderer.callWithTimeout('nsi_validateCustomModuleRepo', timeoutMs, customModuleRepo, settingsOverride);
     return returnValue;
   }
 
@@ -447,7 +500,7 @@ class IpcNsi {
   }
 
   async addCustomRepository(protocol, name, host, repoPath) {
-    var returnValue = this._ipcRenderer.call('nsi_addCustomRepository', protocol, name, host, repoPath);
+    var returnValue = this._ipcRenderer.callWithTimeout('nsi_addCustomRepository', 180000, protocol, name, host, repoPath);
     return returnValue;
   }
 

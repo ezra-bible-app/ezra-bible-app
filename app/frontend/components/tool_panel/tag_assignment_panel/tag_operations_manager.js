@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panels.js').getInstance(id);
+
 const VerseBoxHelper = require('../../../helpers/verse_box_helper.js');
 const VerseBox = require('../../../ui_models/verse_box.js');
 const { waitUntilIdle, showDialog } = require('../../../helpers/ezra_helper.js');
@@ -594,7 +596,8 @@ class TagOperationsManager {
 
       this.tagsController.lastContentId = contentId;
     } else {
-      app_controller.tag_statistics.highlightFrequentlyUsedTags();
+      const tagStatisticsPanel = getToolPanel('tag-statistics-panel');
+      tagStatisticsPanel.highlightFrequentlyUsedTags();
     }
   }
 

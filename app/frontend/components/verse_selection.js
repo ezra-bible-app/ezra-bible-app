@@ -19,6 +19,7 @@
 const VerseBox = require("../ui_models/verse_box.js");
 const i18nHelper = require('../helpers/i18n_helper.js');
 const eventController = require('../controllers/event_controller.js');
+const longPressController = require('../controllers/longpress_controller.js');
 const { getPlatform } = require('../helpers/ezra_helper.js');
 const verseListController = require('../controllers/verse_list_controller.js');
 const VerseBoxHelper = require('../helpers/verse_box_helper.js');
@@ -40,6 +41,7 @@ class VerseSelection {
     this.verseReferenceHelper = null;
     this.previousSelectionIndex = -1;
     this.verseBoxHelper = new VerseBoxHelper();
+    this.longPressUnsubscribeByVerseList = new WeakMap();
 
     eventController.subscribe('on-locale-changed', async () => {
       let currentTab = app_controller.tab_controller.getTab();
@@ -94,13 +96,19 @@ class VerseSelection {
   }
 
   initSelectable(verseList) {
+    const verseListElement = verseList[0];
+    const previousLongPressUnsubscribe = this.longPressUnsubscribeByVerseList.get(verseListElement);
+    if (previousLongPressUnsubscribe) {
+      previousLongPressUnsubscribe();
+    }
+
     if (verseList.hasClass('ui-selectable')) {
       verseList.selectable('destroy');
     }
 
     verseList.selectable({
       filter: '.verse-text-container',
-      cancel: '.ui-selected, .verse-reference-content, .sword-xref-marker, .verse-notes, .tag-box, .tag, .load-book-results, .select-all-verses-button, tag-distribution-matrix',
+      cancel: '.verse-reference-content, .sword-xref-marker, .verse-notes, .tag-box, .tag, .load-book-results, .select-all-verses-button, tag-distribution-matrix',
 
       // eslint-disable-next-line no-unused-vars
       start: (event, ui) => {
@@ -120,6 +128,9 @@ class VerseSelection {
         this.updateSelected(verseList);
         this.updateViewsAfterVerseSelection();
         this.publishVersesSelected();
+        if (this.selectedVerseBoxElements.length === 1) {
+          this.broadcastSelectedVerse(this.selectedVerseBoxElements[0]);
+        }
 
         if (this.selectedVerseBoxElements.length > 0) {
           this.previousVerseCount = this.selectedVerseBoxElements.length;
@@ -163,6 +174,58 @@ class VerseSelection {
         // Not needed anymore!
       }
     });
+
+    if (!platformHelper.isCordova()) {
+      return;
+    }
+
+    const longPressUnsubscribe = longPressController.subscribe(
+      verseListElement,
+      (target) => {
+        const verseTextContainer = target.closest('.verse-text-container');
+        if (verseTextContainer != null) {
+          this.addVerseToSelection(verseTextContainer, verseList);
+        }
+      },
+      (event) => {
+        const target = event.target;
+        const verseTextContainer = target.closest('.verse-text-container');
+        const cancelledTarget = target.closest(
+          '.verse-reference-content, .sword-xref-marker, .verse-notes, .tag-box, .tag, .load-book-results, .select-all-verses-button, tag-distribution-matrix'
+        );
+
+        return verseTextContainer != null &&
+          cancelledTarget == null &&
+          !verseTextContainer.classList.contains('ui-selected') &&
+          verseListElement.contains(verseTextContainer);
+      }
+    );
+    this.longPressUnsubscribeByVerseList.set(verseListElement, longPressUnsubscribe);
+  }
+
+  async addVerseToSelection(verseTextContainer, verseList) {
+    verseTextContainer.classList.add('ui-selectee');
+    verseTextContainer.classList.add('ui-selected');
+
+    this.previousSelectionIndex = $(verseTextContainer.tagName, verseList[0]).index(verseTextContainer);
+    this.updateSelected(verseList);
+    this.previousVerseCount = this.selectedVerseBoxElements.length;
+    await this.updateViewsAfterVerseSelection();
+    await this.publishVersesSelected();
+    if (this.selectedVerseBoxElements.length === 1) {
+      await this.broadcastSelectedVerse(this.selectedVerseBoxElements[0]);
+    }
+  }
+
+  async broadcastSelectedVerse(element) {
+    const tab = app_controller.tab_controller.getTab();
+    if (!tab || tab.getTextType() !== 'book') return;
+    const box = new VerseBox(element);
+    const translation = tab.getBibleTranslationId();
+    const separator = await i18nHelper.getReferenceSeparator(translation);
+    await require('../controllers/bible_sync_controller.js').sendNavigation(
+      box.getBibleBookShortTitle(), box.getChapter(separator), box.getVerseNumber(separator), translation
+    );
   }
 
   getFirstSelectedVerseBox() {

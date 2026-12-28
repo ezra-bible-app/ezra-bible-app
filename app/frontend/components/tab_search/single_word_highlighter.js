@@ -57,7 +57,7 @@ class SingleWordHighlighter {
       if (this.isOccuranceValid(match, offset, string)) {
         if (wordBoundaries) {
           // If using word boundaries, we need to preserve the boundary characters
-          return p1 + this.highlightFunction(searchString) + p2;
+          return p1 + this.highlightFunction(match.slice(p1.length, match.length - p2.length)) + p2;
         } else {
           return this.highlightFunction(match);
         }

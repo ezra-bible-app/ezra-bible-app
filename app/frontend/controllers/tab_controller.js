@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../components/tool_panel/tool_panels.js').getInstance(id);
+
 const Mousetrap = require('mousetrap');
 const Tab = require('../ui_models/tab.js');
 const i18nHelper = require('../helpers/i18n_helper.js');
@@ -49,6 +51,9 @@ class TabController {
     this.lastSelectedTabIndex = null;
     this.verseBoxHelper = new VerseBoxHelper();
     this.tabOperationsEnabled = true;
+    this.tabShowPromises = new WeakMap();
+    this.tabSelectionSequence = 0;
+    this.broadcastTabSelection = true;
     this._platformHelper = new PlatformHelper();
   }
 
@@ -112,11 +117,10 @@ class TabController {
       let bibleTranslationId = this.getTab().getBibleTranslationId();
       this.setBibleTranslationId(bibleTranslationId);
       
-      // Skip scroll restoration when user explicitly selects a chapter
-      // to ensure we scroll to verse 1 instead
-      const explicitChapterNavigation = context && context.explicitChapterNavigation;
-      if (!explicitChapterNavigation) {
-        this.restoreScrollPosition();
+      if (context && context.chapterNavigation) {
+        this.getTab(context.tabIndex).setLocation(null);
+      } else {
+        this.restoreScrollPosition(context && context.tabIndex);
       }
 
       if (this.persistanceEnabled) {
@@ -181,6 +185,11 @@ class TabController {
             verseListController.resetVerseListView();
             await this.populateFromMetaTabs(true);
           }
+
+          // Show verse list after database refresh completes
+          $('.verse-list').show();
+          verseListController.hideVerseListLoadingIndicator();
+          uiHelper.hideTextLoadingIndicator();
         } else {
           // Initial loading during startup
           verseListController.resetVerseListView();
@@ -213,8 +222,22 @@ class TabController {
   getTabHtml(tabIndex) {
     var tabId = this.getSelectedTabId(tabIndex);
     var tabElement = document.getElementById(tabId);
-    var html = tabElement.querySelector('.verse-list').innerHTML;
-    return html;
+    var verseList = tabElement.querySelector('.verse-list');
+    var tabSearch = this.metaTabs[tabIndex].tab_search;
+
+    if (tabSearch != null && verseList.querySelector('.search-hl, .current-hl') != null) {
+      // Search highlighting is temporary and should not be restored from the cache.
+      // Clean a clone so saving does not reset or hide the user's active search.
+      var cachedVerseList = verseList.cloneNode(true);
+      var highlightedVerses = Array.from(cachedVerseList.querySelectorAll('.verse-text')).filter((verse) => {
+        return verse.querySelector('.search-hl, .current-hl') != null;
+      });
+      tabSearch.removeHighlightingFromVerses(highlightedVerses);
+      return cachedVerseList.innerHTML;
+    } else {
+      // Without search highlights, the live HTML can be cached directly.
+      return verseList.innerHTML;
+    }
   }
 
   getReferenceVerseHtml(tabIndex) {
@@ -229,10 +252,6 @@ class TabController {
     var savedMetaTabs = [];
 
     for (var i = 0; i < this.metaTabs.length; i++) {
-      if (this.metaTabs[i].tab_search != null) {
-        this.metaTabs[i].tab_search.resetSearch();
-      }
-
       var copiedMetaTab = Object.assign({}, this.metaTabs[i]);
       copiedMetaTab.cachedText = this.getTabHtml(i);
       copiedMetaTab.previousBook = null;
@@ -519,6 +538,9 @@ class TabController {
       select: (event, ui) => {
         var index = this.getCorrectedIndex(ui);
         var metaTab = this.getTab(index);
+        const changed = this.getTab() !== metaTab;
+        const sequence = changed ? ++this.tabSelectionSequence : this.tabSelectionSequence;
+        const broadcast = changed && this.loadingCompleted && this.broadcastTabSelection;
         metaTab.selectCount += 1;
 
         if (metaTab.addedInteractively || metaTab.selectCount > 1) { // We only run the on-tab-selected callbacks
@@ -571,12 +593,20 @@ class TabController {
           
           eventController.publish('on-tab-selected', ui.index);
         }
+        if (broadcast && metaTab.getTextType() != null) {
+          Promise.resolve().then(async () => {
+            await this.waitForTabShow(metaTab);
+            await waitForRenderedFrame();
+            if (sequence !== this.tabSelectionSequence || this.getTab() !== metaTab) return;
+            await require('./bible_sync_controller.js').sendTabNavigation(metaTab);
+          }).catch((error) => console.error('Failed to send tab navigation:', error));
+        }
       },
       show: (event, ui) => {
         var index = this.getCorrectedIndex(ui);
         var metaTab = this.getTab(index);
 
-        (async () => { // We use an async IIFE, because JQuery UI cannot deal with an async function
+        const showPromise = (async () => { // We use an async IIFE, because JQuery UI cannot deal with an async function
 
           if (metaTab.addedInteractively || metaTab.selectCount > 1) { // see above
             if (metaTab.getTextType() != null) {
@@ -610,10 +640,14 @@ class TabController {
 
               verseListController.hideVerseListLoadingIndicator(index);
               uiHelper.hideTextLoadingIndicator(index);
-              this.restoreScrollPosition(index);
+              if (this.getTab() === metaTab && this.getTab(index) === metaTab) {
+                this.restoreScrollPosition(index);
+              }
             }
           }
         })();
+        this.tabShowPromises.set(metaTab, showPromise);
+        showPromise.catch((error) => console.error('Failed to show tab:', error));
       }
     });
 
@@ -633,6 +667,24 @@ class TabController {
     });
 
     uiHelper.configureButtonStyles('.ui-tabs-nav');
+  }
+
+  waitForTabShow(tab) {
+    return this.tabShowPromises.get(tab) || Promise.resolve();
+  }
+
+  cancelPendingTabNavigation() {
+    this.tabSelectionSequence++;
+  }
+
+  selectTab(index, broadcast = true) {
+    const previous = this.broadcastTabSelection;
+    this.broadcastTabSelection = broadcast;
+    try {
+      this.tabs.tabs('select', index);
+    } finally {
+      this.broadcastTabSelection = previous;
+    }
   }
 
   saveTabScrollPosition(tabIndex=undefined) {
@@ -661,6 +713,7 @@ class TabController {
   }
 
   restoreScrollPosition(tabIndex=undefined) {
+
     var metaTab = this.getTab(tabIndex);
 
     if (metaTab != null) {
@@ -671,7 +724,9 @@ class TabController {
 
         if (savedScrollTop != null) {
           // console.log("Setting location to " + savedScrollTop);
-          window.location = "#" + savedScrollTop;
+          // Only scroll the verse list frame itself. Using window.location or scrollIntoView
+          // may scroll ancestor containers (the whole app UI) on Android.
+          uiHelper.scrollToAnchor(currentVerseListFrame[0], savedScrollTop);
         }
       }
     }
@@ -810,6 +865,8 @@ class TabController {
       tab.setTagIdList("");
       tab.setXrefs(null);
       tab.setReferenceVerseElementId(null);
+      tab.setSearchTerm(null);
+      tab.setTextType(null);
     }
 
     this.setCurrentTabBook(null, "", "", null);
@@ -862,7 +919,12 @@ class TabController {
     var tabsElement = $('#' + this.tabsElement);
     var tab = $(tabsElement.find('li')[index]);
     var link = $(tab.find('a')[0]);
-    var tabTitle = title;
+    const metaTab = this.getTab(index);
+    const isTaggedView = metaTab && metaTab.getTextType() === 'tagged_verses';
+    const displayTitle = isTaggedView
+      ? `<span class="tagging-enabled-label">${title}</span><span class="tagging-disabled-label" i18n="bible-browser.selection">${i18n.t('bible-browser.selection')}</span>`
+      : title;
+    var tabTitle = displayTitle;
     if (bibleTranslationId !== undefined) {
       tabTitle += ' [' + bibleTranslationId + ']';
     }
@@ -875,7 +937,7 @@ class TabController {
     // Only update the current tab title label if this is the currently selected tab
     if (index === this.getSelectedTabIndex()) {
       var currentTabTitleLabel = tabsElement.find('.current-tab-title-label');
-      currentTabTitleLabel.html(title);
+      currentTabTitleLabel.html(displayTitle);
     }
   }
 
@@ -884,6 +946,8 @@ class TabController {
     var tabsElement = $('#' + this.tabsElement);
     var tab = $(tabsElement.find('li')[index]);
     var link = $(tab.find('a')[0]);
+    var taggedTitle = link.find('.tagging-enabled-label');
+    if (taggedTitle.length) return taggedTitle.html();
     var linkText = link.html().split(" ");
     linkText.pop();
     return linkText.join(" ");
@@ -955,16 +1019,12 @@ class TabController {
 
   setTabSearch(searchTerm, index = undefined) {
     this.getTab(index).setSearchTerm(searchTerm);
-    
-    const showSearchResultsInPopup = app_controller.optionsMenu._showSearchResultsInPopupOption.isChecked;
 
-    if (!showSearchResultsInPopup) {
-      var currentTranslationId = this.getTab(index).getBibleTranslationId();
+    var currentTranslationId = this.getTab(index).getBibleTranslationId();
 
-      if (searchTerm != undefined && searchTerm != null) {
-        var searchTabTitle = this.getSearchTabTitle(searchTerm);
-        this.setTabTitle(searchTabTitle, currentTranslationId, index);
-      }
+    if (searchTerm != undefined && searchTerm != null) {
+      var searchTabTitle = this.getSearchTabTitle(searchTerm);
+      this.setTabTitle(searchTabTitle, currentTranslationId, index);
     }
   }
 
@@ -1052,7 +1112,8 @@ class TabController {
 
       if (tagIds.length > 0) {
         const firstTagId = parseInt(tagIds[0]);
-        const tagObject = await tag_assignment_panel.tag_store.getTag(firstTagId);
+        const tagPanel = getToolPanel('tag-panel');
+        const tagObject = await tagPanel.tag_store.getTag(firstTagId);
 
         if (tagObject != null) {
           noteFileId = tagObject.noteFileId;
@@ -1173,7 +1234,8 @@ class TabController {
       isInstantLoadingBook = await app_controller.translation_controller.isInstantLoadingBook(newBibleTranslationId, currentTab.getSecondBibleTranslationId(), currentTab.getBook());
     }
 
-    app_controller.commentaryPanel.setRefreshBlocked(true);
+    const commentaryPanel = getToolPanel('commentary-panel');
+    commentaryPanel.setRefreshBlocked(true);
 
     if (currentTab.getTextType() == 'search_results') {
       if (!isSecondBible) {
@@ -1209,14 +1271,15 @@ class TabController {
         }
 
         if (currentTab.getTextType() == 'book') {
-          app_controller.tag_statistics.highlightFrequentlyUsedTags();
+          const tagStatisticsPanel = getToolPanel('tag-statistics-panel');
+          tagStatisticsPanel.highlightFrequentlyUsedTags();
         }
 
         app_controller.verse_selection.applySelectionFromVerseObjects(selectedVerses);
       }
     }
 
-    app_controller.commentaryPanel.setRefreshBlocked(false);
+    commentaryPanel.setRefreshBlocked(false);
   }
 
   onTranslationRemoved(translationId, translationList) {
@@ -1276,4 +1339,3 @@ class TabController {
 }
 
 module.exports = TabController;
-

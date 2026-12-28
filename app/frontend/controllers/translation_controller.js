@@ -35,12 +35,13 @@ const INSTANT_LOADING_CHAPTER_LIMIT = 15;
 class TranslationController {
   constructor() {
     this.translationCount = null;
+    this.navigationButtons = new WeakSet();
 
     eventController.subscribe('on-bible-text-loaded', async (context) => {
       if (app_controller.isStartupCompleted()) {
         const currentVerseListMenu = app_controller.getCurrentVerseListMenu(context.tabIndex);
-        const bibleSelect1 = currentVerseListMenu.find('#bible-select1');
-        const bibleSelect2 = currentVerseListMenu.find('#bible-select2');
+        const bibleSelect1 = currentVerseListMenu.find('.bible-select1');
+        const bibleSelect2 = currentVerseListMenu.find('.bible-select2');
 
         await this.toggleTranslationsBasedOnCurrentBook(bibleSelect1, context.tabIndex, true);
         await this.toggleTranslationsBasedOnCurrentBook(bibleSelect2, context.tabIndex, true);
@@ -198,6 +199,32 @@ class TranslationController {
         }, 50);
       }
     });
+
+    // After selecting a translation, the closed menu button retains focus.
+    // Route Left/Right to chapter navigation instead of changing the translation (#1437).
+    if (platformHelper.isElectron()) {
+      const selectMenu = bibleSelect.data('selectmenu');
+      const button = selectMenu.newelement[0];
+
+      if (!this.navigationButtons.has(button)) {
+        this.navigationButtons.add(button);
+        // Capture before selectmenu consumes the keys; leave open-menu navigation unchanged.
+        button.addEventListener('keydown', (event) => {
+          if (selectMenu.isOpen || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+              (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) {
+            return;
+          }
+
+          event.preventDefault();
+          event.stopImmediatePropagation();
+
+          const currentTab = app_controller.tab_controller.getTab();
+          if (currentTab && currentTab.getTextType() === 'book' && currentTab.getBook() != null) {
+            verseListController.handleNavigation(event.key === 'ArrowLeft' ? 'left' : 'right');
+          }
+        }, true);
+      }
+    }
   }
 
   async initTranslationsMenu(previousTabIndex=-1, tabIndex=undefined, force=false) {
@@ -210,8 +237,8 @@ class TranslationController {
     const isInitialized = tabElement.classList.contains('translations-menu-initialized');
 
     const currentVerseListMenu = app_controller.getCurrentVerseListMenu(tabIndex);
-    const bibleSelect1 = currentVerseListMenu.find('#bible-select1');
-    const bibleSelect2 = currentVerseListMenu.find('#bible-select2');
+    const bibleSelect1 = currentVerseListMenu.find('.bible-select1');
+    const bibleSelect2 = currentVerseListMenu.find('.bible-select2');
     const parallelBibleButton = currentVerseListMenu[0].querySelector('.parallel-bible-button');
 
     // Check if the translations menu for this tab has already been initialized
@@ -228,9 +255,9 @@ class TranslationController {
     }
 
     var modules = await ipcNsi.getAllLocalModules('BIBLE');
-    modules.sort(swordModuleHelper.sortModules);
-
     if (modules == null) modules = [];
+
+    modules.sort(swordModuleHelper.sortModules);
 
     this.previousTranslationCount = this.translationCount;
     this.translationCount = modules.length;

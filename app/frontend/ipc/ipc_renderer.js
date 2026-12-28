@@ -25,6 +25,8 @@ class IpcRenderer {
     var platformHelper = new PlatformHelper();
     this._isElectron = platformHelper.isElectron();
     this._isCordova = platformHelper.isCordova();
+    this._progressCallbacks = new Map();
+    this._progressChannels = new Set();
 
     if (this._isElectron) {
       const { ipcRenderer } = require('electron');
@@ -55,17 +57,32 @@ class IpcRenderer {
 
   async callWithProgressCallback(functionName, callbackChannel, callbackFunction, timeoutMs, ...args) {
     if (callbackFunction !== undefined) {
-      if (this._isElectron) {
-        this.addElectronListenerWithCallback(callbackChannel, callbackFunction);
-      } else if (this._isCordova) {
-        this.addCordovaListenerWithCallback(callbackChannel, callbackFunction);
+      if (this._progressCallbacks.has(callbackChannel)) {
+        throw new Error(`Progress channel ${callbackChannel} is already in use`);
+      }
+      this._progressCallbacks.set(callbackChannel, callbackFunction);
+      if (!this._progressChannels.has(callbackChannel)) {
+        const dispatch = (message) => {
+          const callback = this._progressCallbacks.get(callbackChannel);
+          if (callback) callback(message);
+        };
+        if (this._isElectron) {
+          this.addElectronListenerWithCallback(callbackChannel, dispatch);
+        } else if (this._isCordova) {
+          this.addCordovaListenerWithCallback(callbackChannel, dispatch);
+        }
+        this._progressChannels.add(callbackChannel);
       }
     }
 
-    if (this._isElectron) {
-      return this.electronIpcCall(functionName, ...args);
-    } else if (this._isCordova) {
-      return this.cordovaIpcCall(functionName, timeoutMs, ...args);
+    try {
+      if (this._isElectron) {
+        return await this.electronIpcCall(functionName, ...args);
+      } else if (this._isCordova) {
+        return await this.cordovaIpcCall(functionName, timeoutMs, ...args);
+      }
+    } finally {
+      if (callbackFunction !== undefined) this._progressCallbacks.delete(callbackChannel);
     }
   }
 
@@ -86,7 +103,7 @@ class IpcRenderer {
    * Mutex is used per function name.
    */
   getFunctionLock(functionName) {
-    if (!this.ipcLocks.hasOwnProperty(functionName)) {
+    if (!Object.prototype.hasOwnProperty.call(this.ipcLocks, functionName)) {
       const { Mutex } = require('async-mutex');
       this.ipcLocks[functionName] = new Mutex();
     }
@@ -104,7 +121,7 @@ class IpcRenderer {
     const ipcLock = this.getFunctionLock(functionName);
     const releaseIpcLock = await ipcLock.acquire();
 
-    if (!this.returnValues.hasOwnProperty(functionName)) {
+    if (!Object.prototype.hasOwnProperty.call(this.returnValues, functionName)) {
       this.registerNodeCallback(functionName);
     }
 

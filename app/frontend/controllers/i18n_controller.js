@@ -72,6 +72,8 @@ const i18nextOptions = {
         value = "module-assistant.module-type-dict";
       } else if (value == 'COMMENTARY') {
         value = "module-assistant.module-type-commentary";
+      } else if (value == 'DEVOTIONAL') {
+        value = 'module-assistant.module-type-devotional';
       }
 
       value = i18n.t(value, {context});
@@ -87,7 +89,7 @@ const i18nextOptions = {
   },
   saveMissing: false,
   fallbackLng: locales.fallback,
-  whitelist: locales.available,
+  supportedLngs: locales.available,
   react: {
     wait: false
   }
@@ -192,7 +194,7 @@ module.exports.changeLocale = async function(newLocale, saveSettings=true) {
   }
 
   window.reference_separator = i18n.t('general.chapter-verse-separator');
-  await eventController.publishAsync('on-locale-changed', newLocale);
+  await eventController.publishAsync('on-locale-changed', this.getLocale());
 
   if (platformHelper.isMac()) {
     await this.localizeMenu();
@@ -216,9 +218,7 @@ module.exports.detectLocale = async function() {
 
 /** returns current app locale (2-letter language code or 2-letter language - 2-letter region) */
 module.exports.getLocale = function() {
-  var locale = i18n.language; // FIXME: case when the language comes with the region code (i.e "en-US") we want only the language code ("en") from available locales
-  //console.log('getting 2 code locale:', locale);
-  return locale; 
+  return i18n.resolvedLanguage;
 };
 
 module.exports.getSystemLocale = () => systemLocale;

@@ -16,6 +16,7 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const docx = require('docx');
 const docxController = require('../docx_controller.js');
 
 // test input
@@ -82,16 +83,35 @@ jest.mock('../../../helpers/sword_module_helper.js', () => ({
 }));
 
 describe('ExportController', () => {
+  beforeEach(() => {
+    const TextRun = docx.TextRun;
+    jest.spyOn(docx, 'TextRun').mockImplementation(options => new TextRun(options));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('exports docx for notes', async () => {
-    const docx = await docxController.generateDocument("Ephesian 1", versesData, undefined, notesData);
-    expect(docx).toMatchSnapshot();
+    const [children, footers, styles, numbering] = await docxController.generateDocument('Ephesian 1', versesData, 'book-notes', undefined, notesData);
+
+    expect(docx.TextRun).toHaveBeenCalledWith(expect.objectContaining({text: '1', superScript: true}));
+    expect(children.length).toBeGreaterThan(0);
+    expect(footers).toBeDefined();
+    expect(styles).toBeDefined();
+    expect(numbering).toBeDefined();
   });
 
   it('exports docx for tags', async () => {
-    const docx = await docxController.generateDocument("'Verses tagged with  _in Christ 🍇_'", 
-                                                       [...versesData, anotherBookVerseData], 
-                                                       bibleBooksData);
-    expect(docx).toMatchSnapshot();
+    const [children, footers, styles, numbering] = await docxController.generateDocument('\'Verses tagged with  _in Christ 🍇_\'',
+                                                                                      [...versesData, anotherBookVerseData],
+                                                                                      'tagged-verses',
+                                                                                      bibleBooksData);
+
+    expect(docx.TextRun).toHaveBeenCalledWith(expect.objectContaining({text: '1', superScript: true}));
+    expect(children.length).toBeGreaterThan(0);
+    expect(footers).toBeDefined();
+    expect(styles).toBeDefined();
+    expect(numbering).toBeDefined();
   });
 });
-

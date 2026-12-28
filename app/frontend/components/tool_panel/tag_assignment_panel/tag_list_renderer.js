@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panels.js').getInstance(id);
+
 /**
  * The TagListRenderer handles rendering tag lists with lazy loading for improved performance.
  * 
@@ -56,6 +58,8 @@ class TagListRenderer {
    * @returns {Promise<void>}
    */
   async renderTags(tagList, tagStatistics, isBook=false) {
+    if (!Array.isArray(tagList)) return;
+
     const globalTagsBoxEl = document.getElementById('tags-content-global');
     
     // Store the full tag list and statistics for lazy loading
@@ -78,7 +82,8 @@ class TagListRenderer {
     await this.loadMoreTags();
     
     // Update UI elements
-    await app_controller.tag_statistics.refreshBookTagStatistics(
+    const tagStatisticsPanel = getToolPanel('tag-statistics-panel');
+    await tagStatisticsPanel.refreshBookTagStatistics(
       tagList, 
       tagStatistics, 
       app_controller.tab_controller.getTab().getBook()

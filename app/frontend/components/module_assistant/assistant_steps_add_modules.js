@@ -20,6 +20,7 @@
 const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
 require('./step_languages.js');
 require('./step_repositories.js');
 require('./step_modules.js');
@@ -168,7 +169,8 @@ class AssistantStepsAddModules extends HTMLElement {
 
   async _stepsFinished() {
     $('#module-settings-assistant').dialog('close');
-    assistantController.init('installedModules', await app_controller.translation_controller.getInstalledModules());
+    const modules = await moduleCatalog.getInstalledModules(assistantController.get('moduleType'));
+    assistantController.init('installedModules', modules.map(module => ({ name: module.name, repository: module.repository || '' })));
   }
 
   _setupSteps(container) {
@@ -189,7 +191,7 @@ class AssistantStepsAddModules extends HTMLElement {
     // this.installStep = container.querySelector('step-install');
     this.installStep = document.createElement('step-install');
 
-    /** @type {import('./unlock_dialog')*/
+    /** @type {import('./unlock_dialog')} */
     this.unlockDialog = this.querySelector('unlock-dialog');
 
     this.modulesStep.unlockDialog = this.unlockDialog;

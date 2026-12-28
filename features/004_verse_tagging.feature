@@ -21,7 +21,7 @@
 Feature: Verse tagging
   In order to categorize verses I can assign tags to each individual verse.
 
-  @remove-last-tag-after-scenario
+  @remove-last-tag-after-scenario @tagged-view-layout
   Scenario: Creating and assigning a tag to one verse
     Given I open the book selection menu
     And I select the book Ephesians
@@ -30,3 +30,5 @@ Feature: Verse tagging
     When I assign the tag "God's love" to the current verse selection
     Then the tag "God's love" is assigned to "Ephesians 2:4" in the database
     And the tag "God's love" is visible in the bible browser at the selected verse
+    And the tagged verse tab retains the normal tab layout
+    And disabling tagging keeps the tagged verses visible without tagging labels

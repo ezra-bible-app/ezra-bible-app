@@ -20,6 +20,7 @@ const Mousetrap = require('mousetrap');
 const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const assistantHelper = require('./assistant_helper.js');
+const eventController = require('../../controllers/event_controller.js');
 require('./assistant_steps_add_modules.js');
 require('./assistant_steps_remove_modules.js');
 require('./assistant_checkbox.js');
@@ -49,7 +50,7 @@ const template = html`
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  padding-right: 0;
+  padding-right: 0.5em;
 }
 #module-settings-assistant section.scrollable {
   border-radius: 5px;
@@ -58,6 +59,8 @@ const template = html`
   overflow-y: auto;
   background: var(--widget-bg-color);
   padding: 1.5em;
+  /* Do not use vertical overscroll animations */
+  overscroll-behavior-y: none;
 }
 
 </style>
@@ -113,6 +116,19 @@ class ModuleAssistant extends HTMLElement{
     /** @type {import('./assistant_steps_remove_modules')} */
     this._assistantRemove = document.querySelector('assistant-steps-remove-modules');
 
+    const closeDisabledDevotionalAssistant = () => {
+      if (assistantController.get('moduleType') === 'DEVOTIONAL' &&
+          !document.documentElement.classList.contains('feature-ezraDailyDevotional') &&
+          assistantController.isInstallCompleted() &&
+          !assistantController.isRepositoryUpdateInProgress() &&
+          $('#module-settings-assistant').hasClass('ui-dialog-content')) {
+        $('#module-settings-assistant').dialog('close');
+      }
+    };
+    this._featureObserver = new MutationObserver(closeDisabledDevotionalAssistant);
+    this._featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    eventController.subscribe('on-module-assistant-action-finished', closeDisabledDevotionalAssistant);
+
     this._initialized = true;
   }
 
@@ -121,7 +137,9 @@ class ModuleAssistant extends HTMLElement{
   }
 
   async openAssistant(moduleType) {
+    if (moduleType === 'DEVOTIONAL' && !document.documentElement.classList.contains('feature-ezraDailyDevotional')) return;
     await assistantController.initState(moduleType);
+    if (moduleType === 'DEVOTIONAL' && !document.documentElement.classList.contains('feature-ezraDailyDevotional')) return;
 
     const appContainerWidth = $(window).width() - 10;
     var dialogWidth = null;

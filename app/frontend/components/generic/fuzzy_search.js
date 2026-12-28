@@ -100,7 +100,6 @@ const template = html`
 `;
 
 /**
- * @module FuzzySearch
  * component displays search input field; when initialized with data by init method 
  * it will trigger custom 'searchResultsReady' event with "fuzzy" (approximate) search results.
  * Component internally uses fuse.js (https://fusejs.io) and 
@@ -110,6 +109,7 @@ const template = html`
  * <fuzzy-search></fuzzy-search> will generate only search input field. Providing data to search in and getting results of 
  * the search should be done with 'init' method and handling of 'searchResultsReady' event respectively
  * 
+ * @module FuzzySearch
  * @example
  * <fuzzy-search max-result="10" distance="30"></fuzzy-search>
  * 

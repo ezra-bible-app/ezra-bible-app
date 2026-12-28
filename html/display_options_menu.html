@@ -24,55 +24,23 @@
     <button id="show-commentary-settings-button" class="fg-button ui-corner-all ui-state-default" i18n="general.configure-commentaries"></button>
   </div>
 
+  <div class="switch-box devotional-option">
+    <button id="show-devotional-settings-button" class="fg-button ui-corner-all ui-state-default" i18n="devotional-panel.configure"></button>
+  </div>
+
   <div class="switch-box">
-    <button id="show-custom-repos-button" class="fg-button ui-corner-all ui-state-default" i18n="general.configure-custom-repositories"></button>
+    <button id="show-custom-repos-button" class="custom-repositories-option fg-button ui-corner-all ui-state-default" i18n="general.configure-custom-repositories"></button>
   </div>
 
   <div class="switch-box">
       <button id="show-module-update-button" class="fg-button ui-corner-all ui-state-default" i18n="general.update-modules"></button>
   </div>
 
-  <div class="switch-box">
-      <button id="install-dropbox-zip-button" class="fg-button ui-corner-all ui-state-default" i18n="dropbox.install-from-zip"></button>
+  <div class="switch-box cloud-sync-option">
+      <button id="install-cloud-zip-button" class="fg-button ui-corner-all ui-state-default" i18n="cloud-sync.install-from-zip"></button>
   </div>
 
   <locale-switch id="localeSwitchOption" settingsKey="appLocale" label="general.app-language"></locale-switch>
-</div>
-
-<div class="options-group">
-  <div class="options-header" i18n="bible-browser.tags-and-notes-options"></div>
-
-  <config-option id="showTagsOption" settingsKey="showTags" label="bible-browser.show-tags" checkedByDefault="true"></config-option>
-  <config-option id="useTagsColumnOption" settingsKey="useTagsColumn" label="bible-browser.use-tags-column" checkedByDefault="false"></config-option>
-  <config-option id="useTagGroupFilterOption" settingsKey="useTagGroupFilter" label="bible-browser.use-tag-group-filter" checkedByDefault="false"></config-option>
-  <config-option id="showNotesOption" settingsKey="showNotes" label="bible-browser.show-notes" checkedByDefault="false"></config-option>
-  <config-option id="useNotesColumnOption" settingsKey="useNotesColumn" label="bible-browser.use-notes-column" checkedByDefault="true"></config-option>
-  <config-option id="hideEmptyNotesOption" settingsKey="hideEmptyNotes" label="bible-browser.hide-empty-verse-notes" checkedByDefault="false"></config-option>
-  <config-option id="fixNotesHeightOption" settingsKey="fixNotesHeight" label="bible-browser.limit-notes-display-size" checkedByDefault="false"></config-option>
-  <config-option id="adjustTagsNotesTextSizeOption" settingsKey="adjustTagsNotesTextSize" label="bible-browser.adjust-font-size-tags-notes" checkedByDefault="true"></config-option>
-</div>
-
-<div class="options-group" style="clear: both;">
-  <div class="options-header" i18n="bible-browser.display"></div>
-
-  <config-option id="useSystemTheme" settingsKey="useSystemTheme" label="bible-browser.use-system-theme" checkedByDefault="true" autoLoad="false"></config-option>
-  <config-option id="useNightModeOption" settingsKey="useNightMode" label="bible-browser.use-night-mode" checkedByDefault="false" autoLoad="false"></config-option>
-  <config-option id="keepScreenAwakeOption" settingsKey="keepScreenAwake" label="bible-browser.keep-screen-on" checkedByDefault="false"></config-option>
-  <config-option id="selectChapterBeforeLoadingOption" settingsKey="selectChapterBeforeLoading" label="bible-browser.select-chapter-before-loading" checkedByDefault="false"></config-option>
-
-  <select is="select-option" id="bookLoadingModeOption" settingsKey="bookLoadingMode" width="19em">
-    <option value="open-complete-book" label="bible-browser.open-complete-book" selected="selected"></option>
-    <option value="open-chapters-large-books" label="bible-browser.open-chapters-large-books"></option>
-    <option value="open-chapters-all-books" label="bible-browser.open-chapters-all-books"></option>
-  </select>
-
-  <config-option id="openVerseListsInNewTabOption" settingsKey="openVerseListsInNewTab" label="bible-browser.open-verse-lists-in-new-tab" checkedByDefault="false"></config-option>
-  <config-option id="showSearchResultsInPopupOption" settingsKey="showSearchResultsInPopup" label="bible-browser.show-search-results-in-popup" checkedByDefault="false"></config-option>
-  <config-option id="adjustSidePanelTextSizeOption" settingsKey="adjustSidePanelTextSize" label="bible-browser.adjust-font-size-side-panel" checkedByDefault="false"></config-option>
-
-  <div class="switch-box">
-    <button id="show-typeface-settings-button" class="fg-button ui-corner-all ui-state-default" i18n="general.type-face.configure-typeface"></button>
-  </div>
 </div>
 
 <div class="options-group">
@@ -95,8 +63,15 @@
   <config-option id="sendCrashReportsOption" settingsKey="sendCrashReports" label="general.send-crash-reports" checkedByDefault="true"></config-option>
   <config-option id="copyVerseReferenceBeforeTextOption" settingsKey="copyVerseReferenceBeforeText" label="general.copy-verse-reference-before-text" checkedByDefault="false"></config-option>
 
+  <div class="switch-box cloud-sync-option">
+    <button id="setup-cloud-sync-button" class="fg-button ui-corner-all ui-state-default" i18n="cloud-sync.setup-cloud-sync"></button>
+  </div>
+  <config-option id="bibleSyncEnabledOption" class="bible-sync-option" label="bible-sync.toggle" autoLoad="false"></config-option>
+  <div class="switch-box bible-sync-option">
+    <button id="setup-bible-sync-button" class="fg-button ui-corner-all ui-state-default" i18n="bible-sync.setup"></button>
+  </div>
   <div class="switch-box">
-    <button id="setup-db-sync-button" class="fg-button ui-corner-all ui-state-default" i18n="dropbox.setup-dropbox"></button>
+    <button id="select-app-features-button" class="fg-button ui-corner-all ui-state-default" i18n="feature-flags.menu-button"></button>
   </div>
 </div>
 
@@ -107,5 +82,47 @@
   <config-option id="showHeaderNavigationOption" settingsKey="showHeaderNavigation" label="bible-browser.show-header-navigation" checkedByDefault="false"></config-option>
   <config-option id="showChapterNavOption" settingsKey="showChapterNav" label="bible-browser.show-chapter-headings" checkedByDefault="true"></config-option>
   <config-option id="showTabSearchOption" settingsKey="showTabSearch" label="bible-browser.show-tab-search" checkedByDefault="false"></config-option>
-  <config-option id="showUserDataIndicatorOption" settingsKey="showUserDataIndicators" label="bible-browser.show-notes-tags-indicators" checkedByDefault="false"></config-option>
+  <config-option id="showBookMenuInEmptyTabsOption" settingsKey="showBookMenuInEmptyTabs" label="bible-browser.show-book-menu-in-empty-tabs" checkedByDefault="false"></config-option>
+  <config-option id="showTagIndicatorOption" class="tagging-option" settingsKey="showTagIndicators" label="bible-browser.show-tag-indicators" checkedByDefault="false"></config-option>
+  <config-option id="showNoteIndicatorOption" class="note-taking-option" settingsKey="showNoteIndicators" label="bible-browser.show-note-indicators" checkedByDefault="false"></config-option>
+</div>
+
+<div class="options-group" style="clear: both;">
+  <div class="options-header" i18n="bible-browser.display"></div>
+
+  <config-option id="useSystemTheme" settingsKey="useSystemTheme" label="bible-browser.use-system-theme" checkedByDefault="true" autoLoad="false"></config-option>
+  <config-option id="useNightModeOption" settingsKey="useNightMode" label="bible-browser.use-night-mode" checkedByDefault="false" autoLoad="false"></config-option>
+  <config-option id="keepScreenAwakeOption" settingsKey="keepScreenAwake" label="bible-browser.keep-screen-on" checkedByDefault="false"></config-option>
+  <config-option id="selectChapterBeforeLoadingOption" settingsKey="selectChapterBeforeLoading" label="bible-browser.select-chapter-before-loading" checkedByDefault="false"></config-option>
+
+  <select is="select-option" id="bookLoadingModeOption" settingsKey="bookLoadingMode" width="19em">
+    <option value="open-complete-book" label="bible-browser.open-complete-book" selected="selected"></option>
+    <option value="open-chapters-large-books" label="bible-browser.open-chapters-large-books"></option>
+    <option value="open-chapters-all-books" label="bible-browser.open-chapters-all-books"></option>
+  </select>
+
+  <config-option id="openVerseListsInNewTabOption" settingsKey="openVerseListsInNewTab" label="bible-browser.open-verse-lists-in-new-tab" checkedByDefault="false"></config-option>
+  <config-option id="adjustSidePanelTextSizeOption" settingsKey="adjustSidePanelTextSize" label="bible-browser.adjust-font-size-side-panel" checkedByDefault="false"></config-option>
+
+  <div class="switch-box">
+    <button id="show-typeface-settings-button" class="fg-button ui-corner-all ui-state-default" i18n="general.type-face.configure-typeface"></button>
+  </div>
+</div>
+
+<div class="options-group user-data-options-group">
+  <div class="options-header user-data-options-header">
+    <span class="tagging-enabled-label" i18n="bible-browser.tags-and-notes-options"></span>
+    <span class="tagging-only-label" i18n="bible-browser.tags-options"></span>
+    <span class="tagging-disabled-label" i18n="bible-browser.notes-options"></span>
+  </div>
+
+  <config-option id="showTagsOption" settingsKey="showTags" label="bible-browser.show-tags" checkedByDefault="true"></config-option>
+  <config-option id="useTagsColumnOption" settingsKey="useTagsColumn" label="bible-browser.use-tags-column" checkedByDefault="false"></config-option>
+  <config-option id="useTagGroupFilterOption" settingsKey="useTagGroupFilter" label="bible-browser.use-tag-group-filter" checkedByDefault="false"></config-option>
+  <config-option id="showNotesOption" class="note-taking-option" settingsKey="showNotes" label="bible-browser.show-notes" checkedByDefault="false"></config-option>
+  <config-option id="useNotesColumnOption" class="note-taking-option" settingsKey="useNotesColumn" label="bible-browser.use-notes-column" checkedByDefault="true"></config-option>
+  <config-option id="hideEmptyNotesOption" class="note-taking-option" settingsKey="hideEmptyNotes" label="bible-browser.hide-empty-verse-notes" checkedByDefault="false"></config-option>
+  <config-option id="fixNotesHeightOption" class="note-taking-option" settingsKey="fixNotesHeight" label="bible-browser.limit-notes-display-size" checkedByDefault="false"></config-option>
+  <config-option id="adjustTagsTextSizeOption" class="tagging-option" settingsKey="adjustTagsTextSize" label="bible-browser.adjust-font-size-tags" checkedByDefault="true"></config-option>
+  <config-option id="adjustNotesTextSizeOption" class="note-taking-option" settingsKey="adjustNotesTextSize" label="bible-browser.adjust-font-size-notes" checkedByDefault="true"></config-option>
 </div>

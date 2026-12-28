@@ -17,11 +17,15 @@
    If not, see <http://www.gnu.org/licenses/>. */
 
 
+/* global iziToast */
 const { html } = require('../../helpers/ezra_helper.js');
 const assistantController = require('./assistant_controller.js');
 const i18nHelper = require('../../helpers/i18n_helper.js');
 const assistantHelper = require('./assistant_helper.js');
+const moduleCatalog = require('./module_catalog.js');
+const swordModuleHelper = require('../../helpers/sword_module_helper.js');
 require('../generic/loading_indicator.js');
+require('../generic/text_field.js');
 
 
 const ICON_INFO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- Font Awesome Free 5.15.3 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) --><path d="M256 8C119.043 8 8 119.083 8 256c0 136.997 111.043 248 248 248s248-111.003 248-248C504 119.083 392.957 8 256 8zm0 110c23.196 0 42 18.804 42 42s-18.804 42-42 42-42-18.804-42-42 18.804-42 42-42zm56 254c0 6.627-5.373 12-12 12h-88c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h12v-64h-12c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h64c6.627 0 12 5.373 12 12v100h12c6.627 0 12 5.373 12 12v24z"/></svg>`;
@@ -59,7 +63,9 @@ const template = html`
     position: relative;
     z-index: 10;
     color: #696969;
-    width: 100%;
+    width: 100%; 
+    /* Do not use vertical overscroll animations */
+    overscroll-behavior-y: none;
   }
   .darkmode--activated #module-info, .darkmode--activated #module-info p {
     color: #929292;
@@ -76,6 +82,11 @@ const template = html`
 
   #dict-feature-select {
     border-radius: 3px;
+  }
+  step-modules .module-name-filter {
+    width: 100%;
+    max-width: 20em;
+    margin-bottom: 1em;
   }
 </style>
 
@@ -105,6 +116,7 @@ const template = html`
       </select>
     </div>
 
+    <text-field class="module-name-filter"></text-field>
     <div id="filtered-module-list"></div>
   </div>  
 
@@ -149,6 +161,11 @@ class StepModules extends HTMLElement {
     
     const filteredModuleList = this.querySelector('#filtered-module-list');
     filteredModuleList.addEventListener('itemChanged', (e) => this._handleCheckboxClick(e));
+    const filter = this.querySelector('.module-name-filter');
+    filter.setAttribute('placeholder', i18n.t('dictionary-panel.filter-placeholder'));
+    const applyFilter = () => assistantHelper.filterModuleList(filteredModuleList, filter.value);
+    filter.addEventListener('input', applyFilter);
+    filter.addEventListener('keyup', applyFilter);
   }
   
   async listModules() {
@@ -188,7 +205,7 @@ class StepModules extends HTMLElement {
     const repositories = [...assistantController.get('selectedRepositories')];
 
     // Convert installedModules array to Map for efficient lookup (moduleCode -> repository)
-    const installedModulesArray = assistantController.get('installedModules');
+    const installedModulesArray = assistantController.get('installedModules').concat(assistantController.get('otherDictionaryModules'));
     const installedModules = new Map();
     for (const mod of installedModulesArray) {
       installedModules.set(mod.name, mod.repository || '');
@@ -248,11 +265,16 @@ class StepModules extends HTMLElement {
           }
         }
 
+        for (const [modName, repo] of assistantController.get('selectedModules')) {
+          installedModuleKeys.add(`${modName}:${repo}`);
+        }
+
         const langModuleSection = assistantHelper.listCheckboxSection(modules,
                                                                       installedModuleKeys,
                                                                       renderHeader ? i18nHelper.getLanguageName(language) : undefined,
                                                                       sectionOptions);
         filteredModuleList.append(langModuleSection);
+        assistantHelper.filterModuleList(filteredModuleList, this.querySelector('.module-name-filter').value);
         filteredModuleList.querySelectorAll('.module-info-button').forEach(element => {
           element.addEventListener('click', (e) => this._handleInfoClick(e));
         });
@@ -267,7 +289,7 @@ class StepModules extends HTMLElement {
     const repository = checkbox.getAttribute('repository');
 
     // Early return if module is already installed (from any repo)
-    const installedModulesArray = assistantController.get('installedModules');
+    const installedModulesArray = assistantController.get('installedModules').concat(assistantController.get('otherDictionaryModules'));
     const installedModules = new Map();
     for (const mod of installedModulesArray) {
       installedModules.set(mod.name, mod.repository || '');
@@ -360,38 +382,18 @@ async function getModulesByLang(languageCode, repositories, installedModules, he
   const currentModuleType = assistantController.get('moduleType');
 
   for (const currentRepo of repositories) {
-    const currentRepoLangModules = await ipcNsi.getRepoModulesByLang(currentRepo,
-                                                                     languageCode,
-                                                                     currentModuleType,
-                                                                     headingsFilter,
-                                                                     strongsFilter,
-                                                                     hebrewStrongsFilter,
-                                                                     greekStrongsFilter);
-    
-    const hiddenModules = [
-      'GerHfa2002',     // The GerHfa2002 (Hoffnung für alle) is excluded from the list, since you cannot purchase an unlock key anymore.
-      'GerHfaLex2002',  // The GerHfaLex2002 (Hoffnung für alle Lexikon) is excluded from the list, since you cannot purchase an unlock key anymore.
-      'Personal',       // The Personal Commentary module is not useful in the context of Ezra Bible App.
-      'NaveLinked'      // The NaveLinked Dictionary module does not work in the context of Ezra Bible App.
-    ];
-
-    // We do not support these categories
-    const unsupportedCategories = [
-      'Daily Devotional'
-    ];
+    const currentRepoLangModules = currentModuleType === 'DEVOTIONAL'
+      ? (await moduleCatalog.getRepositoryModules(currentRepo, currentModuleType)).filter(module => module.language === languageCode)
+      : await ipcNsi.getRepoModulesByLang(currentRepo,
+                                          languageCode,
+                                          currentModuleType,
+                                          headingsFilter,
+                                          strongsFilter,
+                                          hebrewStrongsFilter,
+                                          greekStrongsFilter);
 
     for (const swordModule of currentRepoLangModules) {
-
-      if (hiddenModules.includes(swordModule.name)) {
-        continue;
-      }
-
-      if (unsupportedCategories.includes(swordModule.category)) {
-        continue;
-      }
-
-      // Exclude Morphology modules from the list in case of dictionary modules
-      if (currentModuleType == 'DICT' && swordModule.description.indexOf('Morph') != -1) {
+      if (!swordModuleHelper.isAvailableForInstallation(swordModule, currentModuleType)) {
         continue;
       }
 

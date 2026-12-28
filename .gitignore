@@ -12,6 +12,7 @@ strongs_todo.txt
 .DS_Store
 complexity_metrics.html
 /test_*.*
-/doc
+/test_screenshots
 /dist
 chromedriverlog.txt
+.wdio/session/

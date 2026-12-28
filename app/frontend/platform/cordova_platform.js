@@ -26,6 +26,7 @@ const i18nController = require('../controllers/i18n_controller.js');
 const eventController = require('../controllers/event_controller.js');
 const cacheController = require('../controllers/cache_controller.js');
 const verseListController = require('../controllers/verse_list_controller.js');
+const syncAndroidStatusBar = require('../helpers/android_status_bar.js');
 
 /**
  * This class controls Cordova platform specific functionality and it also contains the entry point to startup on Cordova (init):
@@ -48,6 +49,8 @@ class CordovaPlatform {
     uiHelper.showGlobalLoadingIndicator();
 
     document.addEventListener('deviceready', async () => {
+      syncAndroidStatusBar();
+
       var isDebug = await this.isDebug();
       // Enable to test Sentry in debug version
       // isDebug = false;
@@ -416,7 +419,7 @@ class CordovaPlatform {
 
       if (device.platform == "Android") {
         AndroidFullScreen.showSystemUI(() => {
-          // console.log("Left fullscreen mode");
+          theme_controller.syncAndroidStatusBar();
         }, () => {
           console.error("Could not leave immersive mode");
         });
@@ -466,8 +469,8 @@ class CordovaPlatform {
     this.copyTextToClipboard(html);
   }
 
-  copyToClipboard(text, html) {
-    this.copyTextToClipboard(text);
+  copyToClipboard(text, html, onSuccess, onError) {
+    cordova.plugins.clipboard.copy(text, onSuccess, onError);
   }
 
   setupPanelScrollHandler() {

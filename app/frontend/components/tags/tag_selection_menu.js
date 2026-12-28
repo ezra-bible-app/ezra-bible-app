@@ -16,6 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+const getToolPanel = id => require('../tool_panel/tool_panels.js').getInstance(id);
+
 const { waitUntilIdle } = require('../../helpers/ezra_helper.js');
 const eventController = require('../../controllers/event_controller.js');
 
@@ -32,6 +34,22 @@ class TagSelectionMenu {
 
     this.bindUserEvents();
     this.subscribeAppEvents();
+    this.featureObserver = new MutationObserver(() => {
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
+        this.hideTagMenu().catch(error => console.error('Could not close tag selection menu:', error));
+        const dialogClasses = [
+          'new-tag-dialog', 'add-tags-to-group-dialog', 'edit-tag-dialog',
+          'delete-tag-confirmation-dialog', 'remove-tag-assignment-confirmation-dialog',
+          'add-tag-group-dialog', 'rename-tag-group-dialog', 'delete-tag-group-confirmation-dialog'
+        ];
+        dialogClasses.forEach(dialogClass => {
+          document.querySelectorAll(`.ui-dialog.${dialogClass} .ui-dialog-content`).forEach(dialog => {
+            if ($(dialog).dialog('isOpen')) $(dialog).dialog('close');
+          });
+        });
+      }
+    });
+    this.featureObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   bindUserEvents() {
@@ -60,8 +78,8 @@ class TagSelectionMenu {
   }
 
   subscribeAppEvents() {
-    eventController.subscribe('on-tab-added', (tabIndex) => {
-      this.initForTab(tabIndex);
+    eventController.subscribe('on-tab-added', async (tabIndex) => {
+      await this.initForTab(tabIndex);
     });
 
     eventController.subscribeMultiple(['on-tag-created', 'on-tag-deleted'], async () => {
@@ -85,9 +103,17 @@ class TagSelectionMenu {
     });
   }
 
-  initForTab(tabIndex=undefined) {
+  async initForTab(tabIndex=undefined) {
     var currentVerseListMenu = app_controller.getCurrentVerseListMenu(tabIndex);
-    currentVerseListMenu.find('.tag-select-button').bind('click', (event) => { this.handleTagMenuClick(event); });
+    var tagSelectButton = currentVerseListMenu.find('.tag-select-button');
+    tagSelectButton.bind('click', (event) => { this.handleTagMenuClick(event); });
+
+    var tagCount = await ipcDb.getTagCount();
+    var translationCount = app_controller.translation_controller.getTranslationCount();
+    tagSelectButton.toggleClass('ui-state-disabled', tagCount == 0 || translationCount === 0);
+    if (!tagSelectButton.hasClass('ui-state-disabled')) {
+      uiHelper.configureButtonStyles(currentVerseListMenu[0]);
+    }
   }
 
   hideTagGroupList() {
@@ -147,7 +173,8 @@ class TagSelectionMenu {
     var tagListContainer = this.getTagListContainer();
 
     tagListContainer.find('.tag-browser-tag').filter(function() {
-      return tag_assignment_panel.tag_store.filterRecentlyUsedTags(this);
+      const tagPanel = getToolPanel('tag-panel');
+      return tagPanel.tag_store.filterRecentlyUsedTags(this);
     }).hide();
   }
 
@@ -174,6 +201,7 @@ class TagSelectionMenu {
   }
 
   async handleTagMenuClick(event) {
+    if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) return;
     var currentVerseListMenu = app_controller.getCurrentVerseListMenu();
     var tagSelectButton = currentVerseListMenu.find('.tag-select-button');
 
@@ -206,9 +234,18 @@ class TagSelectionMenu {
       tagListOverlay.css('display', 'flex');
       tagListOverlay.find('.loader').show();
       menu.show();
+      this.tag_menu_is_opened = true;
 
       await waitUntilIdle();
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
+        await this.hideTagMenu();
+        return;
+      }
       await this.updateTagSelectionMenu();
+      if (!document.documentElement.classList.contains('feature-ezraTaggingSystem')) {
+        await this.hideTagMenu();
+        return;
+      }
 
       tagList.show();
       tagListOverlay.hide();
@@ -222,16 +259,16 @@ class TagSelectionMenu {
         $('#tag-selection-filter-input').select();
       }
 
-      this.tag_menu_is_opened = true;
       event.stopPropagation();
     }
   }
 
   async requestTagsForMenu(tagGroupId=null, forceRefresh=false) {
-    var tags = await tag_assignment_panel.getTagList(forceRefresh);
+    const tagPanel = getToolPanel('tag-panel');
+    var tags = await tagPanel.getTagList(forceRefresh);
 
     if (tagGroupId != null && tagGroupId > 0) {
-      tags = await tag_assignment_panel.tag_store.getTagGroupMembers(tagGroupId, tags);
+      tags = await tagPanel.tag_store.getTagGroupMembers(tagGroupId, tags);
     }
 
     this.renderTagsInMenu(tags);

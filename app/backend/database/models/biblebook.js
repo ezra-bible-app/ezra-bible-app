@@ -98,7 +98,12 @@ global.bookMap = {
   "2Esd"   : 79,
   "PrMan"  : 80,
   "AddPs"  : 81,
-  "EpLao"  : 82
+  "EpLao"  : 82,
+  "3Macc"  : 83,
+  "4Macc"  : 84,
+  "EpJer"  : 85,
+  "PssSol" : 86,
+  "Odes"   : 87
 };
 
 global.bible_books = [
@@ -269,7 +274,17 @@ global.bible_books = [
   { long_title : 'Additional Psalm',
     short_title : 'AddPs' },
   { long_title : 'Laodiceans',
-    short_title : 'EpLao' }
+    short_title : 'EpLao' },
+  { long_title : 'III Maccabees',
+    short_title : '3Macc' },
+  { long_title : 'IV Maccabees',
+    short_title : '4Macc' },
+  { long_title : 'Epistle of Jeremiah',
+    short_title : 'EpJer' },
+  { long_title : 'Psalms of Solomon',
+    short_title : 'PssSol' },
+  { long_title : 'Odes',
+    short_title : 'Odes' }
 ];
 
 const otBooks = [ "Gen", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Ruth", "1Sam", "2Sam", "1Kgs", "2Kgs",
@@ -282,7 +297,8 @@ const ntBooks = [ "Matt", "Mark", "Luke", "John", "Acts", "Rom", "1Cor", "2Cor",
                   "1John", "2John", "3John", "Jude", "Rev" ];
 
 const apocryphalBooks = [ "Tob", "Wis", "Jdt", "Sir", "Bar", "1Macc", "2Macc", "AddEsth",
-                          "PrAzar", "Sus", "Bel", "1Esd", "2Esd", "PrMan", "AddPs", "EpLao" ];
+                          "PrAzar", "Sus", "Bel", "1Esd", "2Esd", "PrMan", "AddPs", "EpLao",
+                          "3Macc", "4Macc", "EpJer", "PssSol", "Odes" ];
 
 'use strict';
 
@@ -304,17 +320,51 @@ module.exports = (sequelize, DataTypes) => {
     BibleBook.hasMany(models.VerseReference);
   };
 
-  BibleBook.prototype.getVerseTags = function() {
+  BibleBook.prototype.getVerseTags = function(versification=undefined, startVerseNr=-1, endVerseNr=-1) {
     var query = "SELECT t.title AS tagTitle, b.shortTitle AS bibleBookId, vt.*, " +
                 " vr.absoluteVerseNrEng, vr.absoluteVerseNrHeb, vr.chapter, vr.verseNr" + 
                 " FROM VerseTags vt " +
                 " INNER JOIN VerseReferences vr ON vt.verseReferenceId = vr.id" +
                 " INNER JOIN BibleBooks b ON vr.bibleBookId = b.id" +
                 " INNER JOIN Tags t ON t.id = vt.tagId" +
-                " WHERE vr.bibleBookId=" + this.id +
-                " ORDER BY t.title ASC";
+                " WHERE vr.bibleBookId=" + this.id;
+
+    startVerseNr = parseInt(startVerseNr);
+    endVerseNr = parseInt(endVerseNr);
+
+    if (startVerseNr > 0 && endVerseNr >= startVerseNr) {
+      const verseNrColumn = (versification == 'eng' ? 'vr.absoluteVerseNrEng' : 'vr.absoluteVerseNrHeb');
+      query += " AND " + verseNrColumn + " BETWEEN " + startVerseNr + " AND " + endVerseNr;
+    }
+
+    query += " ORDER BY t.title ASC";
 
     return sequelize.query(query, { model: global.models.VerseTag });
+  };
+
+  BibleBook.prototype.getTaggedChapters = async function(tagIds=null) {
+    if (tagIds !== null && !Array.isArray(tagIds)) {
+      throw new TypeError('tagIds must be an array or null');
+    }
+
+    const numericTagIds = tagIds === null ? null : tagIds.filter(Number.isInteger);
+    if (numericTagIds !== null && numericTagIds.length === 0) {
+      return [];
+    }
+
+    let query = `SELECT DISTINCT vr.chapter
+                 FROM VerseTags vt
+                 INNER JOIN VerseReferences vr ON vt.verseReferenceId = vr.id
+                 INNER JOIN Tags t ON t.id = vt.tagId
+                 WHERE vr.bibleBookId = :bibleBookId`;
+    const replacements = { bibleBookId: this.id };
+    if (numericTagIds !== null) {
+      query += ' AND vt.tagId IN (:tagIds)';
+      replacements.tagIds = numericTagIds;
+    }
+
+    const rows = await sequelize.query(query, { replacements, type: sequelize.QueryTypes.SELECT });
+    return rows.map(row => row.chapter);
   };
 
   BibleBook.prototype.getNotes = function(noteFileId=null) {
@@ -435,6 +485,30 @@ module.exports = (sequelize, DataTypes) => {
 
   BibleBook.swordBooktoEzraBook = function(swordBook) {
     return global.bookMap[swordBook];
+  };
+
+  BibleBook.findBySwordBookReference = async function(bookReference) {
+    const normalizedReference = bookReference.trim().toLowerCase();
+    let bibleBook = await BibleBook.findOne({ where: { shortTitle: bookReference } });
+
+    if (bibleBook != null) {
+      return bibleBook;
+    }
+
+    let bookId = global.bookMap[bookReference];
+
+    if (bookId == null) {
+      const bookDetails = global.bible_books.find(book =>
+        book.long_title.toLowerCase() === normalizedReference ||
+        book.long_title.toLowerCase().startsWith(`${normalizedReference} `)
+      );
+
+      if (bookDetails != null) {
+        bookId = global.bookMap[bookDetails.short_title];
+      }
+    }
+
+    return bookId == null ? null : await BibleBook.findByPk(bookId);
   };
 
   BibleBook.getBookMap = function() {
