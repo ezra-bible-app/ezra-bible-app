@@ -42,6 +42,7 @@ describe('Cordova startup', () => {
     delete window.$;
     delete window.ipcSettings;
     delete window.ipcDb;
+    delete window.ipcCloudSync;
     delete window.app_controller;
     delete window.theme_controller;
     delete window.cordovaStartDatabase;
@@ -76,7 +77,7 @@ describe('Cordova startup', () => {
     }
 
     window.ipcSettings = { preloadAll: jest.fn(), get: jest.fn().mockResolvedValue(true) };
-    window.ipcDb = { isDropboxAccessUpgradeNeeded: jest.fn().mockResolvedValue(false) };
+    window.ipcCloudSync = { isDropboxAccessUpgradeNeeded: jest.fn().mockResolvedValue(false) };
     window.app_controller = {
       optionsMenu: { init: jest.fn(), _checkNewReleasesOption: {} },
       loadSettings: jest.fn(),

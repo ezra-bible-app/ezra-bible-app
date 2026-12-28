@@ -21,6 +21,8 @@ const CustomRepositoryHelper = require('./custom_repository_helper.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
 const NodeSwordInterface = require('node-sword-interface');
 const CloudModuleHelper = require('../cloud_sync/cloud_module_helper.js');
+const StrongsIndexHelper = require('./strongs_index_helper.js');
+const VinesIndexHelper = require('./vines_index_helper.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -47,6 +49,8 @@ class IpcNsiHandler {
     this._nsi = null;
     this._customSwordDir = customSwordDir;
     this._moduleOperationInProgress = false;
+    this._strongsIndexHelper = new StrongsIndexHelper();
+    this._vinesHelper = new VinesIndexHelper();
 
     this.initNSI(this._customSwordDir);
     this._cloudModuleHelper = new CloudModuleHelper(this._platformHelper, this._nsi);
@@ -559,6 +563,42 @@ class IpcNsiHandler {
 
     this._ipcMain.add('nsi_getStrongsEntry', (strongsKey) => {
       return this._nsi.getStrongsEntry(strongsKey);
+    });
+
+    this._ipcMain.add('nsi_strongsIndexExists', (moduleCode) => {
+      return this._strongsIndexHelper.indexExists(moduleCode);
+    });
+
+    this._ipcMain.addWithProgressCallback('nsi_generateStrongsIndex', async (progressCB, moduleCode) => {
+      await this._strongsIndexHelper.generateIndex(moduleCode, this._nsi, progressCB);
+      return 0;
+    }, 'nsi_strongsIndexProgress');
+
+    this._ipcMain.add('nsi_getStrongsOccurrences', (moduleCode, strongsKey) => {
+      return this._strongsIndexHelper.getOccurrences(moduleCode, strongsKey);
+    });
+
+    this._ipcMain.add('nsi_deleteStrongsIndex', (moduleCode) => {
+      this._strongsIndexHelper.deleteIndex(moduleCode);
+      return 0;
+    });
+
+    this._ipcMain.add('nsi_vinesIndexExists', () => {
+      return this._vinesHelper.indexExists();
+    });
+
+    this._ipcMain.addWithProgressCallback('nsi_buildVinesIndex', async (progressCB) => {
+      await this._vinesHelper.buildIndex(this._nsi, progressCB);
+      return 0;
+    }, 'nsi_vinesIndexProgress');
+
+    this._ipcMain.add('nsi_deleteVinesIndex', () => {
+      this._vinesHelper.deleteIndex();
+      return 0;
+    });
+
+    this._ipcMain.add('nsi_getVinesKeysForStrongs', (strongsKey) => {
+      return this._vinesHelper.getVinesKeysForStrongs(strongsKey);
     });
 
     this._ipcMain.add('nsi_getLocalModule', (moduleCode) => {

@@ -18,9 +18,6 @@
 
 const PlatformHelper = require('../../lib/platform_helper.js');
 const IpcMain = require('./ipc_main.js');
-const StrongsIndexHelper = require('./strongs_index_helper.js');
-const VinesIndexHelper = require('./vines_index_helper.js');
-const NextcloudSync = require('../cloud_sync/nextcloud_sync.js');
 
 global.connectionType = undefined;
 
@@ -28,8 +25,6 @@ class IpcGeneralHandler {
   constructor() {
     this._ipcMain = new IpcMain();
     this._platformHelper = new PlatformHelper();
-    this._strongsIndexHelper = new StrongsIndexHelper();
-    this._vinesHelper = new VinesIndexHelper();
     this.initIpcInterface();
   }
 
@@ -201,115 +196,6 @@ class IpcGeneralHandler {
       console.log(`sendCrashReports: ${global.sendCrashReports}`);
     });
 
-    this._ipcMain.add('general_testNextcloudConnection', async(serverUrl, username, password) => {
-      let nextcloudSync = null;
-
-      try {
-        nextcloudSync = new NextcloudSync(serverUrl, username, password);
-      } catch (e) {
-        console.log(`[IpcGeneralHandler] Invalid Nextcloud URL: ${e.message}`);
-        return { success: false, errorKey: 'cloud-sync.nextcloud-url-invalid' };
-      }
-
-      return await nextcloudSync.testConnection();
-    });
-
-    this._ipcMain.add('general_cloudListZipFiles', async() => {
-      const cloudModuleHelper = global.ipcNsiHandler.getCloudModuleHelper();
-
-      if (!cloudModuleHelper.hasCloudStorage()) {
-        return {
-          success: false,
-          error: 'Cloud storage not configured',
-          errorCode: 'not-configured'
-        };
-      }
-
-      try {
-        const files = await cloudModuleHelper.listZipFiles();
-
-        return {
-          success: true,
-          files: files
-        };
-      } catch (error) {
-        console.error('[IpcGeneralHandler] cloudListZipFiles failed:', error.message);
-
-        return {
-          success: false,
-          error: error.message || 'Unknown error',
-          errorCode: error.code
-        };
-      }
-    });
-
-    this._ipcMain.add('general_cloudInstallZipModule', async(filename) => {
-      const cloudModuleHelper = global.ipcNsiHandler.getCloudModuleHelper();
-
-      console.log(`[IpcGeneralHandler] cloudInstallZipModule called for: ${filename}`);
-
-      if (!cloudModuleHelper.hasCloudStorage()) {
-        console.log('[IpcGeneralHandler] Cloud storage not configured');
-        return {
-          success: false,
-          error: 'Cloud storage not configured',
-          errorCode: 'not-configured',
-          errorDetails: 'No cloud sync provider configured'
-        };
-      }
-
-      try {
-        const result = await cloudModuleHelper.installModuleFromZip(filename);
-        console.log(`[IpcGeneralHandler] installModuleFromZip result:`, JSON.stringify(result));
-        return result;
-      } catch (error) {
-        console.error('[IpcGeneralHandler] Error in cloudInstallZipModule:', error);
-        return {
-          success: false,
-          error: error.message || 'Unknown error',
-          errorCode: error.code,
-          errorDetails: error.stack || 'No stack trace available'
-        };
-      }
-    });
-
-    this._ipcMain.add('general_strongsIndexExists', (moduleCode) => {
-      return this._strongsIndexHelper.indexExists(moduleCode);
-    });
-
-    this._ipcMain.addWithProgressCallback('general_generateStrongsIndex', async (progressCB, moduleCode) => {
-      var nsi = global.ipcNsiHandler.getNSI();
-      await this._strongsIndexHelper.generateIndex(moduleCode, nsi, progressCB);
-      return 0;
-    }, 'general_strongsIndexProgress');
-
-    this._ipcMain.add('general_getStrongsOccurrences', (moduleCode, strongsKey) => {
-      return this._strongsIndexHelper.getOccurrences(moduleCode, strongsKey);
-    });
-
-    this._ipcMain.add('general_deleteStrongsIndex', (moduleCode) => {
-      this._strongsIndexHelper.deleteIndex(moduleCode);
-      return 0;
-    });
-
-    this._ipcMain.add('general_deleteVinesIndex', () => {
-      this._vinesHelper.deleteIndex();
-      return 0;
-    });
-
-    this._ipcMain.add('general_vinesIndexExists', () => {
-      return this._vinesHelper.indexExists();
-    });
-
-    this._ipcMain.addWithProgressCallback('general_buildVinesIndex', async (progressCB) => {
-      var nsi = global.ipcNsiHandler.getNSI();
-      await this._vinesHelper.buildIndex(nsi, progressCB);
-      return 0;
-    }, 'general_vinesIndexProgress');
-
-    this._ipcMain.add('general_getVinesKeysForStrongs', (strongsKey) => {
-      return this._vinesHelper.getVinesKeysForStrongs(strongsKey);
-    });
   }
 }
 

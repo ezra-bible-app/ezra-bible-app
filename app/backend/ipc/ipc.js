@@ -21,6 +21,7 @@ const IpcI18nHandler = require('./ipc_i18n_handler.js');
 const IpcNsiHandler = require('./ipc_nsi_handler.js');
 const IpcDbHandler = require('./ipc_db_handler.js');
 const IpcGeneralHandler = require('./ipc_general_handler.js');
+const IpcCloudSyncHandler = require('./ipc_cloud_sync_handler.js');
 const IpcSettingsHandler = require('./ipc_settings_handler.js');
 const IpcBibleSyncHandler = require('./ipc_bible_sync_handler.js');
 
@@ -52,6 +53,7 @@ class IPC {
       global.nonPersistentIpcInitialized = true;
       global.ipcI18nHandler = new IpcI18nHandler();
       global.ipcGeneralHandler = new IpcGeneralHandler();
+      global.ipcCloudSyncHandler = new IpcCloudSyncHandler();
       this.ipcBibleSyncHandler = new IpcBibleSyncHandler();
       global.ipcDbHandler = null;
     }

@@ -18,7 +18,7 @@
 
 const Mousetrap = require('mousetrap');
 const PlatformHelper = require('../../lib/platform_helper.js');
-const { html, sleep } = require('../helpers/ezra_helper.js');
+const { html, sleep, getPlatform } = require('../helpers/ezra_helper.js');
 const eventController = require('../controllers/event_controller.js');
 const exportHelper = require('../helpers/export_helper.js');
 const swordModuleHelper = require('../helpers/sword_module_helper.js');
@@ -104,10 +104,8 @@ class InfoPopup {
     }
 
     var version = "";
-    if (this.platformHelper.isElectron()) {
-      version = app.getVersion();
-    } else if (this.platformHelper.isCordova()) {
-      version = await cordova.getAppVersion.getVersionNumber();
+    if (this.platformHelper.isElectron() || this.platformHelper.isCordova()) {
+      version = await getPlatform().getAppVersion();
     }
 
     const swordVersion = await ipcNsi.getSwordVersion();

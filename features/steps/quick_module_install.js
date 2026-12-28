@@ -207,13 +207,13 @@ Given('the Vine\'s dictionary is missing and its download is simulated', async f
       ipcNsi[name] = implementation;
     }
     const getSetting = ipcSettings.get;
-    const vinesIndexExists = ipcGeneral.vinesIndexExists;
-    const buildVinesIndex = ipcGeneral.buildVinesIndex;
-    const getVinesKeysForStrongs = ipcGeneral.getVinesKeysForStrongs;
+    const vinesIndexExists = ipcNsi.vinesIndexExists;
+    const buildVinesIndex = ipcNsi.buildVinesIndex;
+    const getVinesKeysForStrongs = ipcNsi.getVinesKeysForStrongs;
     ipcSettings.get = (key, ...args) => key === 'lastSwordRepoUpdate'
       ? Promise.resolve('2026-01-01') : getSetting.call(ipcSettings, key, ...args);
-    ipcGeneral.vinesIndexExists = async () => indexExists;
-    ipcGeneral.buildVinesIndex = async progress => {
+    ipcNsi.vinesIndexExists = async () => indexExists;
+    ipcNsi.buildVinesIndex = async progress => {
       window.vinesInstallTest.indexStarts++;
       window.vinesInstallTest.indexStartedAt = Date.now();
       window.vinesInstallTest.dialogOpenWhenIndexStarted = !!document.querySelector('.quick-module-install-dialog');
@@ -224,7 +224,7 @@ Given('the Vine\'s dictionary is missing and its download is simulated', async f
       progress({ totalPercent: 100 });
       return 0;
     };
-    ipcGeneral.getVinesKeysForStrongs = async () => window.vinesInstallTest.noMatch ? null : ['LOVE'];
+    ipcNsi.getVinesKeysForStrongs = async () => window.vinesInstallTest.noMatch ? null : ['LOVE'];
     window.vinesInstallTest = {
       original, getSetting, vinesIndexExists, buildVinesIndex, getVinesKeysForStrongs, downloads,
       indexStarts: 0, failIndex: false, noMatch: false, dialogOpenWhenIndexStarted: null,
@@ -291,9 +291,9 @@ async function restoreVinesTest(client) {
       ipcNsi[name] = implementation;
     }
     ipcSettings.get = window.vinesInstallTest.getSetting;
-    ipcGeneral.vinesIndexExists = window.vinesInstallTest.vinesIndexExists;
-    ipcGeneral.buildVinesIndex = window.vinesInstallTest.buildVinesIndex;
-    ipcGeneral.getVinesKeysForStrongs = window.vinesInstallTest.getVinesKeysForStrongs;
+    ipcNsi.vinesIndexExists = window.vinesInstallTest.vinesIndexExists;
+    ipcNsi.buildVinesIndex = window.vinesInstallTest.buildVinesIndex;
+    ipcNsi.getVinesKeysForStrongs = window.vinesInstallTest.getVinesKeysForStrongs;
     window.vinesInstallTest.dialogObserver.disconnect();
     delete window.vinesInstallTest;
     const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
@@ -323,7 +323,7 @@ Given('the Vine\'s index has no matching entry', async function() {
 
 Then('the Vine\'s section explains that no entry matches', async function() {
   const client = appHelper.getWebClient();
-  await client.waitUntil(async () => await client.execute(() => ipcGeneral.vinesIndexExists()));
+  await client.waitUntil(async () => await client.execute(() => ipcNsi.vinesIndexExists()));
   await client.waitUntil(async () => (await client.$('#vines-box .dictionary-content').getText())
     .includes('No corresponding entry was found'));
   assert.include(await client.$('#vines-box .word-study-title').getText(), 'Vine\'s Expository Dictionary');
@@ -331,12 +331,12 @@ Then('the Vine\'s section explains that no entry matches', async function() {
   const existingIndexResult = await client.execute(async () => {
     const panel = require('./app/frontend/components/tool_panel/tool_panels.js').getInstance('word-study-panel');
     const noMatchHtml = await panel._vinesHelper.getVinesContent({ key: 'G123' });
-    const noMatchFromEmptyArray = ipcGeneral.getVinesKeysForStrongs;
-    ipcGeneral.getVinesKeysForStrongs = async () => [];
+    const noMatchFromEmptyArray = ipcNsi.getVinesKeysForStrongs;
+    ipcNsi.getVinesKeysForStrongs = async () => [];
     try {
       return [noMatchHtml, await panel._vinesHelper.getVinesContent({ key: 'G123' })];
     } finally {
-      ipcGeneral.getVinesKeysForStrongs = noMatchFromEmptyArray;
+      ipcNsi.getVinesKeysForStrongs = noMatchFromEmptyArray;
     }
   });
   assert.isTrue(existingIndexResult.every(html => html.includes('No corresponding entry was found')));
@@ -361,7 +361,7 @@ When('I install Vine\'s and leave the Word Study entry before the dialog closes'
 Then('the Vine\'s index is generated in the background', async function() {
   const client = appHelper.getWebClient();
   await client.waitUntil(async () => await client.execute(() => window.vinesInstallTest.indexStarts) === 1);
-  await client.waitUntil(async () => await client.execute(() => ipcGeneral.vinesIndexExists()));
+  await client.waitUntil(async () => await client.execute(() => ipcNsi.vinesIndexExists()));
   assert.isFalse(await client.execute(() => window.vinesInstallTest.dialogOpenWhenIndexStarted));
   await restoreVinesTest(client);
 });

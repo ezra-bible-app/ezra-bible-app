@@ -29,6 +29,26 @@ const DB_STARTUP_CACHE_EVENTS = [
   'on-db-refresh'
 ];
 
+/**
+ * Provides a Cordova-only persistent startup cache for database-derived UI data.
+ *
+ * The helper stores a versioned snapshot in localStorage under
+ * {@code ezra.dbStartupCache}. The snapshot contains the top-level tag list,
+ * note files and selected Bible-book records. Before SQLite is initialized,
+ * callers can use this snapshot to render cached data while SWORD and the
+ * database backend start.
+ *
+ * After database initialization, cache refreshes retrieve authoritative data
+ * through IPC and replace the persistent snapshot. Concurrent refreshes are
+ * deduplicated with a shared promise. Tag, note-file and database-refresh events
+ * invalidate and rebuild the cache, preserving known Bible-book keys so they are
+ * included in the rebuilt snapshot.
+ *
+ * Missing, malformed or outdated snapshots fall back to empty cache entries.
+ * Storage and rebuild failures are logged and do not block application startup;
+ * rebuild failures invalidate the affected snapshot. Once the database is ready,
+ * live IPC reads take precedence over cached data.
+ */
 class DbStartupCacheHelper {
   constructor(ipcRenderer, enabled = false) {
     this._ipcRenderer = ipcRenderer;

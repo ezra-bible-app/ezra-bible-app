@@ -57,14 +57,14 @@ class StrongsOccurrencesHelper {
       return '';
     }
 
-    const indexExists = await ipcGeneral.strongsIndexExists(translationId);
+    const indexExists = await ipcNsi.strongsIndexExists(translationId);
 
     if (!indexExists) {
       return this._getIndexNotAvailableHtml(translationId);
     }
 
     if (platformHelper.isCordova()) {
-      const occurrences = await ipcGeneral.getStrongsOccurrences(translationId, strongsEntry.key);
+      const occurrences = await ipcNsi.getStrongsOccurrences(translationId, strongsEntry.key);
       const totalCount = Object.values(occurrences).reduce((sum, refs) => sum + refs.length, 0);
 
       return `
@@ -88,7 +88,7 @@ class StrongsOccurrencesHelper {
         </div>`;
     }
 
-    const occurrences = await ipcGeneral.getStrongsOccurrences(translationId, strongsEntry.key);
+    const occurrences = await ipcNsi.getStrongsOccurrences(translationId, strongsEntry.key);
     return await this._renderOccurrencesList(occurrences, strongsEntry.key, translationId);
   }
 
@@ -167,7 +167,7 @@ class StrongsOccurrencesHelper {
       placeholder.innerHTML = `<loading-indicator style="display: inline-block; width: 4em; height: 1.2em; vertical-align: middle;"></loading-indicator>`;
     }
 
-    const occurrences = await ipcGeneral.getStrongsOccurrences(translationId, strongsKey);
+    const occurrences = await ipcNsi.getStrongsOccurrences(translationId, strongsKey);
     const books = Object.keys(occurrences);
 
     if (books.length === 0) {
@@ -256,13 +256,13 @@ class StrongsOccurrencesHelper {
     const $progressBar = $('#strongs-index-progress-bar');
     uiHelper.initProgressBar($progressBar);
 
-    await ipcGeneral.generateStrongsIndex(translationId, (progress) => {
+    await ipcNsi.generateStrongsIndex(translationId, (progress) => {
       $progressBar.progressbar("value", progress.totalPercent);
     });
 
     const currentStrongsEntry = this._wordStudyPanel.currentStrongsEntry;
     if (currentStrongsEntry != null) {
-      const occurrences = await ipcGeneral.getStrongsOccurrences(translationId, currentStrongsEntry.key);
+      const occurrences = await ipcNsi.getStrongsOccurrences(translationId, currentStrongsEntry.key);
       occurrencesBox.outerHTML = await this._renderOccurrencesList(occurrences, currentStrongsEntry.key, translationId);
       this.attachOccurrencesEventHandlers();
     }
@@ -270,7 +270,7 @@ class StrongsOccurrencesHelper {
 
   /** Opens all occurrences of a Strong's key in either a new tab or a popup dialog. */
   async showAllOccurrences(strongsKey, translationId) {
-    const occurrences = await ipcGeneral.getStrongsOccurrences(translationId, strongsKey);
+    const occurrences = await ipcNsi.getStrongsOccurrences(translationId, strongsKey);
     const books = Object.keys(occurrences);
 
     if (books.length === 0) {

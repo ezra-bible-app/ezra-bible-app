@@ -33,6 +33,8 @@ const syncAndroidStatusBar = require('../helpers/android_status_bar.js');
  * - Cordova-specific fullscreen toggling
  * - Code to keep screen awake (keep the display turned on)
  * - Code to copy text to clipboard
+ * - Opening external links in the system browser
+ * - App version and Dropbox authentication redirect subscription
  */
 class CordovaPlatform {
   constructor() {}
@@ -69,7 +71,7 @@ class CordovaPlatform {
       window.open = cordova.InAppBrowser.open;
 
       if (!isDebug && window.sendCrashReports) {
-        var version = await cordova.getAppVersion.getVersionNumber();
+        var version = await this.getAppVersion();
         console.log("Configuring Sentry (WebView) with app version: " + version);
 
         try {
@@ -468,6 +470,20 @@ class CordovaPlatform {
 
   isFullScreen() {
     return this._isFullScreenMode;
+  }
+
+  openLinkInBrowser(link) {
+    window.open(link, '_system');
+  }
+
+  async getAppVersion() {
+    return await cordova.getAppVersion.getVersionNumber();
+  }
+
+  onDropboxAuthRedirect(callback) {
+    universalLinks.subscribe('launchedAppFromLink', (eventData) => {
+      callback(eventData.url);
+    });
   }
 
   keepScreenAwake() {

@@ -171,7 +171,7 @@ module.exports.init = async function() {
           lastConnectionType != 'wifi' &&
           navigator.connection.type == 'wifi') {
 
-        ipcDb.syncCloudStorage();
+        ipcCloudSync.syncDatabase();
       }
 
       ipcGeneral.setConnectionType(navigator.connection.type);
@@ -471,7 +471,7 @@ async function applySettingsUpdate(update) {
 
 async function runFirstSyncIfNeeded() {
   await settingsService.runFirstSyncIfNeeded(
-    ipcDb,
+    ipcCloudSync,
     eventController,
     () => module.exports.showSyncResultMessage()
   );

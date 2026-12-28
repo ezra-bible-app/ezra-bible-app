@@ -104,7 +104,7 @@ module.exports.showCloudZipInstallDialog = async function() {
 
   async function loadCloudZipFiles() {
     try {
-      const response = await ipcGeneral.cloudListZipFiles();
+      const response = await ipcCloudSync.listZipFiles();
       const zipFileList = document.getElementById('zip-file-list');
       zipFileList.innerHTML = '';
 
@@ -265,7 +265,7 @@ module.exports.showCloudZipInstallDialog = async function() {
     for (const filepath of selectedFiles) {
       const displayPath = filepath.replace('/Apps/Ezra Bible App/', '').replace(/^\//, '');
       const row = addInstallationRow(statusTable, displayPath, `module-${selectedFiles.indexOf(filepath)}`);
-      const result = await ipcGeneral.cloudInstallZipModule(filepath);
+      const result = await ipcCloudSync.installZipModule(filepath);
       console.log(`[CloudZipInstall] Installation result for ${displayPath}:`, JSON.stringify(result, null, 2));
       await updateInstallationResult(row, result, displayPath, counts);
     }

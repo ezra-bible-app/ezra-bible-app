@@ -100,11 +100,11 @@ class StepRemove extends HTMLElement {
     }
 
     // Delete Strong's index file if present for this translation
-    await ipcGeneral.deleteStrongsIndex(moduleCode);
+    await ipcNsi.deleteStrongsIndex(moduleCode);
 
     // Delete Vines Strong's index if the Vines module was removed
     if (moduleCode === VINES_MODULE_CODE) {
-      await ipcGeneral.deleteVinesIndex();
+      await ipcNsi.deleteVinesIndex();
     }
 
     const currentBibleTranslationId = app_controller.tab_controller.getTab().getBibleTranslationId();

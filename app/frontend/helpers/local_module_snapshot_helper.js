@@ -31,6 +31,25 @@ const LOCAL_MODULE_SNAPSHOT_EVENTS = [
   'on-commentary-removed'
 ];
 
+/**
+ * Provides a Cordova-only persistent startup snapshot of locally installed SWORD modules.
+ *
+ * The helper stores a versioned snapshot in localStorage under
+ * {@code ezra.localModuleSnapshot}. It contains module lists and IDs grouped by
+ * type (`BIBLE`, `DICT` and `COMMENTARY`), apocrypha availability for Bible
+ * modules, and Strong's availability. Cached entries allow NSI consumers to
+ * render installed-module information while SWORD is still initializing.
+ *
+ * Cache misses return no value, and calls made before SWORD readiness avoid native
+ * IPC calls. Live module queries update the snapshot once the backend is ready.
+ * Concurrent refreshes reuse a shared promise, while translation, dictionary and
+ * commentary mutation events invalidate and rebuild the snapshot from native data.
+ *
+ * Missing, malformed or outdated snapshots fall back to empty cache entries.
+ * Storage and rebuild failures are logged and do not block application startup;
+ * rebuild failures invalidate the affected snapshot. Once SWORD is ready, live
+ * NSI reads take precedence over cached data.
+ */
 class LocalModuleSnapshotHelper {
   constructor(ipcRenderer, enabled=false) {
     this._ipcRenderer = ipcRenderer;

@@ -100,8 +100,8 @@ describe('database refresh with an open book', () => {
 
   it('refreshes the open book after the first Dropbox sync completes', async () => {
     let finishSync;
-    window.ipcDb = {
-      syncCloudStorage: jest.fn(() => new Promise(resolve => { finishSync = resolve; }))
+    window.ipcCloudSync = {
+      syncDatabase: jest.fn(() => new Promise(resolve => { finishSync = resolve; }))
     };
     const showSyncResultMessage = jest.fn().mockResolvedValue();
     const adapter = new CloudSyncDropboxAdapter({
@@ -112,7 +112,7 @@ describe('database refresh with an open book', () => {
     adapter.linkStatus = 'LINKED';
 
     const save = adapter.syncAfterSave();
-    expect(ipcDb.syncCloudStorage).toHaveBeenCalledTimes(1);
+    expect(ipcCloudSync.syncDatabase).toHaveBeenCalledTimes(1);
     expect(controller.populateFromMetaTabs).not.toHaveBeenCalled();
 
     finishSync();

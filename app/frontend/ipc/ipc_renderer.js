@@ -20,6 +20,25 @@
 
 const PlatformHelper = require('../../lib/platform_helper.js');
 
+/**
+ * Platform-neutral frontend IPC transport facade.
+ *
+ * Electron calls are forwarded through Electron's synchronous or asynchronous
+ * IPC APIs. Cordova calls are posted through the Node.js channel and correlated
+ * with a callback registered for the function name. Each function name has a
+ * mutex on Cordova, preventing overlapping calls with the same reply channel.
+ *
+ * Calls beginning with `db_` wait for Cordova database readiness and may trigger
+ * deferred database initialization. Calls beginning with `nsi_` wait for SWORD
+ * readiness. Cordova calls support optional timeouts, and timed-out or otherwise
+ * failed requests normally return `null` or propagate posting errors according
+ * to the transport path.
+ *
+ * Progress callbacks may be registered for a named channel while a request is in
+ * flight. Electron and Cordova listeners dispatch channel messages to the current
+ * callback, which is removed after the request completes. Synchronous Electron
+ * calls are supported; synchronous Cordova calls are not implemented.
+ */
 class IpcRenderer {
   constructor() {
     var platformHelper = new PlatformHelper();
