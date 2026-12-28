@@ -58,6 +58,20 @@ const template = html`
   .language-extra-info-container {
     min-height: 3em;
   }
+  .language-preferences {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    margin: 0.5em 2em 0;
+  }
+  .language-preferences label {
+    cursor: pointer;
+  }
+  .language-preferences button {
+    height: 2em;
+    padding-left: 1em;
+    padding-right: 1em;
+  }
 </style>
 
 <div id="language-step-wrapper">
@@ -74,6 +88,14 @@ const template = html`
     <loading-indicator></loading-indicator>
     <p class="loading-text" i18n="module-assistant.step-languages.loading-languages"></p>
     <p class="update-repository-data-failed error" style="display: none" i18n="module-assistant.update-data.update-repository-data-failed"></p>
+    </div>
+
+    <div class="language-preferences">
+      <label>
+        <input id="save-language-preferences" type="checkbox">
+        <span i18n="module-assistant.step-languages.save-language-preferences"></span>
+      </label>
+      <button id="reset-language-preferences" class="fg-button ui-corner-all ui-state-default" i18n="module-assistant.step-languages.reset-language-preferences"></button>
     </div>
 
     <div class="all-languages"></div>
@@ -110,8 +132,14 @@ class StepLanguages extends HTMLElement {
     this._search = this.querySelector('fuzzy-search');
     this._searchResults = this.querySelector('.search-result');
     this._allLanguages = this.querySelector('.all-languages');
+    this._savePreferences = this.querySelector('#save-language-preferences');
+    this._resetPreferences = this.querySelector('#reset-language-preferences');
+    this._savePreferences.checked = assistantController.isLanguagePreferencesEnabled();
+    this._savePreferences.addEventListener('change', () => this._handleSavePreferencesChanged());
+    this._resetPreferences.addEventListener('click', () => this._resetLanguagePreferences());
 
     this._localize();
+    uiHelper.configureButtonStyles(this);
 
     /** @type {import('./update_repositories')} */
     this.updateRepositories = this.querySelector('update-repositories');
@@ -154,6 +182,14 @@ class StepLanguages extends HTMLElement {
     this._initSearch(languageData.allLanguages);
 
     const selectedLanguages = assistantController.get('selectedLanguages');
+
+    if (assistantController.isLanguagePreferencesEnabled()) {
+      for (const languageCode of selectedLanguages) {
+        if (!languageData.allLanguages.has(languageCode)) {
+          selectedLanguages.delete(languageCode);
+        }
+      }
+    }
     
     this._appendList(this._allLanguages, 
              languageData.appSystemLanguages, 
@@ -254,6 +290,19 @@ class StepLanguages extends HTMLElement {
     }
   }
 
+  async _handleSavePreferencesChanged() {
+    await assistantController.setLanguagePreferencesEnabled(this._savePreferences.checked);
+    this.resetView();
+    await this.listLanguages();
+  }
+
+  async _resetLanguagePreferences() {
+    await assistantController.resetLanguagePreferences();
+    this._savePreferences.checked = false;
+    this.resetView();
+    await this.listLanguages();
+  }
+
   _localize() {
     var title = this._search && this._search.getAttribute('title');
     if (title) {
@@ -303,6 +352,12 @@ async function getAvailableLanguagesFromRepos() {
     if (!repoLanguages || !Array.isArray(repoLanguages)) {
       console.warn(`getRepoLanguages returned non-iterable value for repository ${currentRepo}:`, repoLanguages);
       repoLanguages = [];
+    }
+
+    const preferredLanguages = assistantController.get('selectedLanguages');
+
+    if (assistantController.isLanguagePreferencesEnabled() && preferredLanguages.size > 0) {
+      repoLanguages = repoLanguages.filter(languageCode => preferredLanguages.has(languageCode));
     }
 
     for (const currentLanguageCode of repoLanguages) {

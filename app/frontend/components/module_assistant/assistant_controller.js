@@ -26,6 +26,7 @@ var state = {
   installedModules: [],
   otherDictionaryModules: [],
   selectedLanguages: new Set(),
+  languagePreferencesEnabled: false,
   selectedRepositories: new Set(),
   selectedModules: new Map(),
   moduleType: null, 
@@ -67,7 +68,22 @@ module.exports.initState = async function(moduleType) {
   }
   this.resetRepositoryUpdateSubscribers();
 
+  const languagePreferencesSetting = await ipcSettings.get('languagePreferencesEnabled', null);
   await restoreSelected('Languages');
+
+  if (languagePreferencesSetting === null) {
+    state.languagePreferencesEnabled = state.selectedLanguages.size > 0;
+    if (state.languagePreferencesEnabled) {
+      await ipcSettings.set('languagePreferencesEnabled', true);
+    }
+  } else {
+    state.languagePreferencesEnabled = languagePreferencesSetting === true;
+  }
+
+  if (!state.languagePreferencesEnabled) {
+    state.selectedLanguages.clear();
+  }
+
   await restoreSelected('Repositories');
 };
 
@@ -148,6 +164,20 @@ function restoreSelectedState() {
 
 module.exports.saveSelectedLanguages = async () => saveSelected('Languages');
 module.exports.saveSelectedRepositories = async () => saveSelected('Repositories');
+module.exports.isLanguagePreferencesEnabled = () => state.languagePreferencesEnabled;
+module.exports.setLanguagePreferencesEnabled = async (enabled) => {
+  state.languagePreferencesEnabled = enabled === true;
+  await ipcSettings.set('languagePreferencesEnabled', state.languagePreferencesEnabled);
+  if (state.languagePreferencesEnabled) {
+    await saveSelected('Languages');
+  }
+};
+module.exports.resetLanguagePreferences = async () => {
+  state.languagePreferencesEnabled = false;
+  state.selectedLanguages.clear();
+  await ipcSettings.set('languagePreferencesEnabled', false);
+  await ipcSettings.set('selectedLanguages', []);
+};
 
 
 // *** Functions to save and apply module unlock keys ****************************

@@ -89,7 +89,9 @@
       "most-spoken-languages": "Most Spoken Languages",
       "historical-languages": "Historical Languages",
       "other-languages": "Other Languages",
-      "language-search-results": "Matches Found"
+      "language-search-results": "Matches Found",
+      "save-language-preferences": "Save this language selection for future module listings",
+      "reset-language-preferences": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Select at least one of the following SWORD repositories.",
