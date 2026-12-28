@@ -1,0 +1,281 @@
+# Cordova startup cache
+
+This document describes the layered caching concept used to reduce the time
+between launching Ezra Bible App on Cordova and showing usable UI. The design
+allows the frontend to render from persisted state while SWORD and the database
+backend are still initializing.
+
+## Goals
+
+A Cordova launch has three potentially slow native/backend phases:
+
+1. initialize persistent IPC and the settings backend;
+2. initialize SWORD and discover local modules; and
+3. initialize the SQLite-backed database.
+
+The startup cache separates **rendering** from **backend readiness**. Cached
+snapshots are used to make navigation, tabs and data-dependent components usable
+first; then the native backend refreshes and validates the snapshots in the
+background or at the `on-startup-completed` milestone.
+
+The cache is not a second source of truth. It is a warm-start acceleration path:
+
+- a cache hit can unblock UI immediately;
+- a cache miss must wait for or trigger the real backend operation; and
+- once the backend is ready, live data replaces cached data.
+
+## Cache layers
+
+```mermaid
+flowchart TD
+  Launch[Cordova launch] --> Settings[Persistent IPC and settings]
+  Settings --> Presence[Check persisted startup snapshots]
+
+  Presence --> Tabs[Tab configuration]
+  Presence --> Modules[Local module snapshot]
+  Presence --> DB[Database startup cache]
+  Presence --> Menu[Book-selection menu HTML]
+
+  Tabs --> UI[Restore UI]
+  Modules --> UI
+  DB --> UI
+  Menu --> UI
+
+  UI --> Native[SWORD and database initialize]
+  Native --> Refresh[Refresh snapshots]
+  Refresh --> Live[Publish database refresh and live UI]
+
+  Tabs -. app version, locale or sync changes .-> Validate[Cache validity check]
+  Validate -. invalid .-> Cold[Ignore cached entry]
+```
+
+The independent layers have different storage mechanisms:
+
+| Layer | Storage | Main contents | Primary fast-path consumer |
+| --- | --- | --- | --- |
+| Tab configuration | `html-cache` in settings storage | Saved tabs, selected tab index | Tab controller and startup UI |
+| Book-selection HTML | `html-cache` in settings storage | Rendered book-menu markup | Book-selection menu |
+| Local module snapshot | `ezra.localModuleSnapshot` in `localStorage` | Module lists, module IDs, apocrypha flags and Strong's availability | NSI facade |
+| Database startup snapshot | `ezra.dbStartupCache` in `localStorage` | Tag list/count, note files and cached Bible-book records | Database facade |
+
+See [`cache_controller.js`](../app/frontend/controllers/cache_controller.js),
+[`local_module_snapshot_helper.js`](../app/frontend/helpers/local_module_snapshot_helper.js),
+[`db_startup_cache_helper.js`](../app/frontend/helpers/db_startup_cache_helper.js),
+and [`cordova_platform.js`](../app/frontend/platform/cordova_platform.js).
+
+## Cordova startup sequence
+
+`CordovaPlatform.initPersistenceAndStart()` creates the persistent IPC settings
+bridge before application startup so that cached data is available as soon as
+possible. It checks for cached tabs and both local startup snapshots, sets
+`window.dbInitialized` and `window.swordInitialized` to false, and starts native
+initialization in parallel with frontend rendering:
+
+- `cordovaSwordReady` initializes SWORD.
+- `cordovaBackendReady` waits for SWORD, initializes the database, and marks
+  `window.dbInitialized = true`.
+
+When cached tabs and the local-module snapshot exist, the startup-completed
+handler refreshes the available translation/book menu from the native backend
+and rebuilds the module snapshot. The database startup handler rebuilds the
+database snapshot and publishes `on-db-refresh` when cached tabs and the database
+snapshot existed at launch. This second pass refreshes the UI with live data
+after cached content has already been presented.
+
+The startup sequence has this high-level ordering:
+
+```text
+restore cacheable UI
+  -> start native SWORD/database initialization
+  -> wait only as needed for settings and first meaningful frame
+  -> publish on-startup-completed
+  -> rebuild caches and publish on-db-refresh
+  -> switch to live backend results
+```
+
+## Tab and book-menu cache
+
+The `CacheController` stores tab and menu state in the settings-backed
+`html-cache` namespace. It considers tab configuration invalid when the app
+version or current locale changed, or when the last cloud-sync result requested
+a download.
+
+The tab cache contains the serialized meta tabs and selected tab index. The tab
+controller restores those entries before native database initialization finishes.
+The startup UI uses cache presence to show the verse-list/loading indicators while
+backend work proceeds.
+
+The book-selection menu additionally caches its rendered HTML. On initialization,
+the component accepts the cached markup only if every currently-known link is
+present in the cache. It otherwise falls back to localization through the normal
+application path. After a successful live update, the current menu HTML is stored
+again for the next launch.
+
+This is intentionally an HTML-level cache with a structural sanity check: it
+provides a rendered menu immediately, but prevents an obviously stale cache
+from leaving missing books behind.
+
+## Local module snapshot
+
+`LocalModuleSnapshotHelper` persists SWORD discovery results in
+`ezra.localModuleSnapshot`, with a schema version of `1`. The snapshot contains:
+
+- modules grouped by type (`BIBLE`, `DICT`, `COMMENTARY`);
+- module IDs grouped by type;
+- an apocrypha availability flag for every Bible module; and
+- Strong's availability.
+
+During startup, NSI methods first return a matching snapshot entry. If SWORD is
+not initialized yet and no cache entry exists, they return an empty result rather
+than attempting a native call before readiness. Calls made after initialization
+retrieve live data and update the snapshot.
+
+The snapshot is rebuilt after SWORD becomes usable. Module mutation events
+invalidate it and trigger a rebuild:
+
+- translation added or removed;
+- all translations removed;
+- dictionary added or removed; and
+- commentary added or removed.
+
+A rebuild performs native module discovery and Strong's/apocrypha queries in
+parallel where applicable, stores one complete snapshot, and invalidates the
+snapshot when the rebuild fails.
+
+## Database startup snapshot
+
+`DbStartupCacheHelper` stores warm-start database data in
+`ezra.dbStartupCache`, also with schema version `1`. It caches:
+
+- the top-level tag list;
+- the top-level tag count, derived from that list;
+- note-file metadata; and
+- selected Bible-book records, keyed by SWORD short title.
+
+On construction, the helper loads and validates the snapshot only on Cordova.
+A malformed JSON document or an unsupported version is removed and replaced with
+a default, empty snapshot.
+
+Before `window.dbInitialized` becomes true, database facade methods use the
+snapshot as a fast path:
+
+- `getAllTags(0, false, false)` returns the cached tag list;
+- `getTagCount(0)` returns the cached tag count;
+- `getAllNoteFiles()` returns cached note files; and
+- `getBibleBook(shortTitle)` returns the matching cached book record.
+
+Requests for database-backed variants outside that startup subset return empty
+or undefined cache values rather than manufacturing a backend result. Once the
+database is initialized, these methods call IPC normally and update the persistent
+snapshot after successful live reads.
+
+### Bible-book entries
+
+Bible-book entries are loaded by short title. The helper remembers which titles
+are encountered and rebuilds those entries together with tags and note files.
+For example, when the active translation is first cached, its Bible-book records
+can be warmed for the next launch. The rebuild keeps only non-null records.
+
+### Rebuild and concurrency
+
+The helper exposes a single-refresh promise. Concurrent calls to `refresh()` reuse
+that promise and therefore avoid duplicate rebuilds. The rebuild creates a new
+snapshot and replaces the old one atomically in local storage.
+
+The database cache also listens for domain changes:
+
+- tag created, deleted or renamed;
+- note file changed or deleted; and
+- database refresh.
+
+The handler invalidates the old snapshot before rebuilding. Its refresh key set
+preserves the currently-known Bible-book short titles so those entries are also
+rebuilt. Database-refresh events caused during startup are part of this same
+refresh path.
+
+## Cache hit, miss and cold start
+
+### Warm start
+
+A warm start is any launch with a valid tab cache, module snapshot and database
+snapshot. The frontend can restore serialized tabs and display cached menu/tag/
+book data before native services finish. At startup completion, live module and
+database data refreshes the cache and UI.
+
+### Partial start
+
+A partially cached launch restores only the layers that are present and valid.
+For example, cached tabs may be rendered even when no database snapshot exists.
+Backend-dependent components then wait for the database or use an empty fallback.
+No missing cache entry causes a startup failure.
+
+### Cold start
+
+A cold start occurs after first installation, cache invalidation or corruption,
+or an unsupported cache format. The helper falls back to an empty snapshot; the
+application starts normally and updates the missing cache after native services
+are ready. The loading subtitle may indicate SWORD or database initialization
+while these snapshots are absent.
+
+## Failure behavior
+
+Startup caches are best-effort data, not correctness-critical storage:
+
+- invalid JSON or unsupported schema versions discard the snapshot;
+- local-storage read/write/remove errors are logged and do not abort startup;
+- live backend methods take precedence after readiness flags become true;
+- a rebuild failure invalidates the affected snapshot and rethrows to the caller;
+- a cache-refresh handler failure is logged by the caller rather than blocking
+  the startup-completed event unconditionally.
+
+The system avoids caching genuine failure as a successful result. Empty module
+results from the module facade are not persisted while SWORD is uninitialized,
+and a failed cache rebuild removes the old snapshot rather than leaving a
+partially rebuilt document active.
+
+## Invalidation boundaries
+
+Invalidation is deliberately narrow:
+
+- app/locale/cloud-sync validity rules invalidate the settings-backed tab/menu
+  caches;
+- module mutation events invalidate the local module snapshot;
+- database mutation and refresh events invalidate and rebuild the database
+  startup snapshot;
+- explicit `invalidate()` calls remove the snapshot and reset the in-memory
+  representation;
+- cache schema version mismatches are treated as cold starts.
+
+This boundary model keeps most launches warm while ensuring that relevant
+mutations do not remain hidden from the next launch.
+
+## IndexedDB experiment
+
+An experiment moved the local-module, database-startup and translation
+snapshots from localStorage to IndexedDB; the settings-backed tab cache remained
+unchanged. On a Motorola moto g41 (Android 12), five warm launches per build
+restored the same book tab containing 15 verses. Median time from WebView
+navigation to rendered tab content was 6.508 seconds with localStorage and
+6.506 seconds with IndexedDB. Median startup completion was 9.502 and 9.150
+seconds respectively.
+
+The test found no measurable improvement in tab restoration. The startup
+completion difference is not conclusive given the small, sequential sample.
+The experiment was reverted; the current implementation retains localStorage.
+It did not measure switching between multiple tabs.
+
+## Implementation checklist
+
+When adding a startup cache entry:
+
+1. Store it only as a best-effort local representation of already-authoritative
+   live data.
+2. Include a schema/version field for forward-compatible invalidation.
+3. Expose both a cache-hit method and a live-backend fallback.
+4. Check Cordova/backend readiness explicitly before crossing the native IPC
+   boundary.
+5. Replace snapshots as complete documents rather than mixing old and new fields.
+6. Deduplicate concurrent rebuilds with a shared promise.
+7. Invalidate on mutations or schema corruption and rebuild after readiness.
+8. Verify that cache miss, partial cache and cold start behave without startup
+   errors.
