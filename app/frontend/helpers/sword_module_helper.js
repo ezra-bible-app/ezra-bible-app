@@ -524,13 +524,13 @@ module.exports.getModuleVersionInfo = async function(moduleId, version, getRemot
 };
 
 function makeCharUpperCase(str, index) {
-    let newChar = str[index].toUpperCase();
+  let newChar = str[index].toUpperCase();
 
-    if (index >= 0 && index < str.length) {
-        return str.substring(0, index) + newChar + str.substring(index + 1);
-    }
+  if (index >= 0 && index < str.length) {
+    return str.substring(0, index) + newChar + str.substring(index + 1);
+  }
 
-    return str; // Return the original string if index is out of bounds
+  return str; // Return the original string if index is out of bounds
 }
 
 function transformReferenceToOsis(reference) {
@@ -610,7 +610,7 @@ module.exports.getReferencesFromOsisRef = async function(bibleTranslationId, osi
   }
 
   return references;
-}
+};
 
 module.exports.isReferenceValid = async function(bibleTranslationId, osisRef) {
   let splittedOsisRef = osisRef.split('.');
