@@ -19,6 +19,22 @@
 const IpcRenderer = require('./ipc_renderer.js');
 const { getAlias } = require('../../lib/cloud_sync_settings.js');
 
+/**
+ * Frontend IPC facade for reading and updating persisted application settings.
+ *
+ * Settings are organized into named configuration files, with `config` as the
+ * default. The class can preload a complete configuration into an in-memory
+ * cache, then serve reads and existence checks without additional IPC calls.
+ * Writes update the native settings backend and apply the same value to the
+ * local cache, including cloud-sync aliases where applicable. Deletes remove
+ * both the native and cached entries.
+ *
+ * Test and unsupported platforms receive the requested default value without
+ * invoking IPC. Legacy cloud-sync setting aliases are intentionally resolved
+ * through live IPC reads rather than cached lookups, ensuring compatibility.
+ * The class also exposes convenience operations for the last-used app version
+ * and the settings configuration-file path.
+ */
 class IpcSettings {
   constructor() {
     this._ipcRenderer = new IpcRenderer();

@@ -16,6 +16,25 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/**
+ * Central runtime and environment helper for Electron and Cordova builds.
+ *
+ * The class detects the current process context (Electron main or renderer,
+ * Cordova frontend or backend), operating system, and supported platforms. It
+ * also exposes platform-specific choices for startup behavior, CSS classes,
+ * application data and temporary directories, search limits, notification
+ * placement, and Windows compatibility checks.
+ *
+ * Detection relies on environment-specific globals such as `window`, `navigator`,
+ * `process`, `global.cordova`, Electron's process metadata, and Cordova's device
+ * object. Frontend and backend callers therefore use the same class to make
+ * platform-dependent decisions without duplicating environment checks.
+ *
+ * Methods may require their platform's globals or dependencies: for example,
+ * Electron methods use Electron's `app` module, while Cordova methods use
+ * `cordova.app` and nodejs-mobile globals. Callers should select a supported
+ * platform before using methods that explicitly require desktop or mobile APIs.
+ */
 class PlatformHelper {
   constructor() {
   }

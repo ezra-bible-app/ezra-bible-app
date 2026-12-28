@@ -21,6 +21,22 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 
 const TRANSLATION_CACHE_PREFIX = 'ezra.i18nTranslationCache.';
 
+/**
+ * Frontend IPC facade for loading localized UI translation objects.
+ *
+ * The class creates an IPC renderer and detects whether the app is running on
+ * Cordova. On Cordova, translation objects are read from a per-language
+ * localStorage cache under keys prefixed with
+ * {@code ezra.i18nTranslationCache.}. This cache hit allows i18n initialization
+ * to proceed without waiting for the native Node.js backend.
+ *
+ * Cache misses and non-Cordova platforms call the backend through
+ * {@code i18n_get_translation} with a 20-second timeout. Successful Cordova
+ * reads update the local cache. {@link refreshTranslation} can explicitly fetch
+ * the latest translation after the backend becomes responsive and replace the
+ * cached value for the next launch. Read/write failures are logged and fall back
+ * to live IPC or {@code null}, respectively, without aborting startup.
+ */
 class IpcI18n {
   constructor() {
     this._ipcRenderer = new IpcRenderer();

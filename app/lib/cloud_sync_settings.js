@@ -16,6 +16,17 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
+/**
+ * Maps provider-neutral cloud-sync setting names to names used by older Dropbox
+ * implementations. These aliases support existing user configuration created
+ * before cloud sync became provider-neutral, so settings remain compatible
+ * across upgrades and providers. This compatibility layer was introduced with
+ * Ezra Bible App 1.21.
+ *
+ * TODO: Remove LEGACY_KEYS and the compatibility migration in a future release,
+ * after the supported upgrade period has passed and legacy persisted settings
+ * no longer need to be migrated.
+ */
 const LEGACY_KEYS = {
   cloudSyncOnlyWifi: 'dropboxOnlyWifi',
   cloudSyncEnableBackgroundSync: 'dropboxEnableBackgroundSync',

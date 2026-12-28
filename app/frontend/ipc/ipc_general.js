@@ -21,6 +21,19 @@ const i18nController = require('../controllers/i18n_controller.js');
 
 const INDEX_GENERATION_TIMEOUT_MS = 30000;
 
+/**
+ * Frontend IPC facade for general application and native-backend operations.
+ *
+ * The class exposes startup and platform initialization, app metadata, localized
+ * search/book data, system fonts, IPC diagnostics, crash-report settings, and
+ * Nextcloud cloud-module operations. It also manages on-demand Strong's and
+ * Vine's search-index existence checks, generation, deletion and result lookup.
+ *
+ * Initialization and potentially slow network or index operations use explicit
+ * IPC timeouts. Long-running index generation and Vine's index building expose
+ * progress callbacks through named IPC channels. The app-version result is cached
+ * in memory because it is repeatedly used by startup cache validation.
+ */
 class IpcGeneral {
   constructor() {
     this._ipcRenderer = new IpcRenderer();

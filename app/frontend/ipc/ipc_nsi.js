@@ -21,6 +21,26 @@ const PlatformHelper = require('../../lib/platform_helper.js');
 const HierarchicalObjectCache = require('./hierarchical_object_cache.js');
 const LocalModuleSnapshotHelper = require('../helpers/local_module_snapshot_helper.js');
 
+/**
+ * Frontend IPC facade for the native SWORD module system.
+ *
+ * The class translates module, repository, text, reference, dictionary and
+ * Strong's operations into calls on the IpcRenderer. It tracks whether the
+ * native backend is available and returns safe empty or fallback values when
+ * SWORD support is unavailable or still initializing.
+ *
+ * For startup performance, Cordova uses a persistent local-module snapshot for
+ * module lists, module IDs, apocrypha flags and Strong's availability. Snapshot
+ * reads can unblock the UI before SWORD readiness; live IPC reads replace or
+ * refresh cached entries after initialization. Module mutation events invalidate
+ * and rebuild the persistent snapshot.
+ *
+ * Frequently requested hierarchical data is also retained in in-memory
+ * hierarchical caches, including book lists, chapter/verse counts, headers and
+ * module-book status. Repository and installation operations are exposed through
+ * the same facade, with module-operation serialization and optional progress
+ * callbacks delegated to the native backend.
+ */
 class IpcNsi {
   constructor() {
     this._ipcRenderer = new IpcRenderer();
