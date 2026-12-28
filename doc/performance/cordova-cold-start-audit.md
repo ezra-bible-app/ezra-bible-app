@@ -106,7 +106,7 @@ Preserve early event subscriptions and test restored active panels, feature
 flags, localization and first-use errors. Treat a bundler migration separately:
 the existing Browserify/`brfs` build embeds HTML fragments.
 
-### 4. Reduce Android first-install/update Node asset extraction
+### 4. Reduce Android first-install/update Node asset extraction — Done
 
 **Files and dependency:**
 [NodeJS.java:111](../../../plugins/@tobias-klein/nodejs-mobile-cordova/src/android/java/com/janeasystems/cdvnodejsmobile/NodeJS.java#L111),
