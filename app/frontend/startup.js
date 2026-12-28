@@ -104,7 +104,9 @@ class Startup {
       const enabled = Object.prototype.hasOwnProperty.call(overrides, name) ? overrides[name] : defaultValue;
       featureSelectionDialog.toggleFeatureFlag(name, enabled);
     });
-    await ipcSettings.set('cloudSyncFeatureEnabled', window.featureFlags.ezraCloudSync);
+    if (await ipcSettings.get('cloudSyncFeatureEnabled', null) !== window.featureFlags.ezraCloudSync) {
+      await ipcSettings.set('cloudSyncFeatureEnabled', window.featureFlags.ezraCloudSync);
+    }
   }
 
   async migrateTagNotePreferences() {

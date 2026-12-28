@@ -288,6 +288,32 @@ For reference, the `startupCompleted` medians were 9.514 s for the combined
 current runs and 7.564 s for master. Their startup code sets that flag at
 different points, so these numbers are not equivalent completion milestones.
 
+## Startup profiling and IPC optimization
+
+Temporary instrumentation on the same Android phone measured five warm launches
+of the current branch with the same 15-verse tab. Panel initialization was
+small in this workload: controller initialization took roughly 175–187 ms, with
+individually timed panels totaling only tens of milliseconds. Tab restoration
+itself took approximately 1.47–1.71 s. Three additional profiling runs observed
+28–29 IPC responses before tab readiness and 117–168 ms of summed time between
+the response callback and the polling loop noticing it. Some of those waits
+overlap and the sum is not a predicted startup improvement.
+
+Cordova IPC now resolves pending calls from their response callbacks rather than
+polling every 10 ms; per-channel serialization, readiness checks and timeout
+behavior remain in place. Startup also avoids rewriting the persisted cloud-sync
+feature state when the preloaded value already matches. Changed or missing
+values are still written.
+
+In five-run profiled builds, median tab readiness was 6.661 s before these
+changes and 6.432 s afterward. The small sequential samples overlap, and
+profiling adds overhead, so this is a preliminary result rather than a reliable
+estimate of the improvement. Multi-tab restoration was not measured.
+After removing the profiling instrumentation, five further warm launches of the
+optimized build had a median tab readiness of 6.426 s (range 6.210–6.761 s).
+This is a separate measurement, not a controlled comparison with the profiled
+baseline.
+
 ## Implementation checklist
 
 When adding a startup cache entry:
