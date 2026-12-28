@@ -593,8 +593,6 @@ class Startup {
       document.body.classList.remove('startup-in-progress');
     }
 
-    dbSyncController.init();
-
     setTimeout(() => {
       cloudSyncController.showSyncResultMessage();
     }, 3000);
