@@ -35,6 +35,19 @@ const PlatformHelper = require("../../lib/platform_helper.js");
 const DB_FILE_NAME = 'ezra.sqlite'
 const DB_BACKUP_FILE_NAME = 'ezra-backup.sqlite'
 
+/**
+ * Prepares and maintains the SQLite database used by the backend.
+ *
+ * Copies the bundled database template into the user-data directory when
+ * needed, resolves the configured database directory and applies pending Umzug
+ * migrations through a temporary Sequelize connection. The connection uses
+ * the shared SQLite configuration, immediate transactions and busy retries,
+ * and is closed after migration even if an error occurs.
+ *
+ * Backup, restore and corrupt-file renaming operations work on database files
+ * in the user-data directory; migration can target a separately configured
+ * directory. Startup timing spans cover database preparation and migrations.
+ */
 class DbHelper {
   constructor(userDataDir) {
     this.platformHelper = new PlatformHelper();
