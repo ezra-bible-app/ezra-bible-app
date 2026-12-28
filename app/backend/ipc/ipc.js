@@ -25,6 +25,23 @@ const IpcCloudSyncHandler = require('./ipc_cloud_sync_handler.js');
 const IpcSettingsHandler = require('./ipc_settings_handler.js');
 const IpcBibleSyncHandler = require('./ipc_bible_sync_handler.js');
 
+/**
+ * Coordinates the lifecycle of the backend IPC handlers.
+ *
+ * Creates the non-persistent i18n, general, cloud-sync and BibleSync handlers
+ * separately from settings, SWORD and database initialization. Process-wide
+ * initialization flags and handler references are stored on `global`.
+ *
+ * Electron creates the settings handler during construction and initializes
+ * SWORD and the database in `init`, connecting handlers to the main window.
+ * Cordova can register non-persistent handlers before storage permissions are
+ * available, then initialize settings, SWORD and the database in stages.
+ * Android 11 and later use the platform user-data path for SWORD.
+ *
+ * Also exposes database shutdown and BibleSync stop operations. SWORD and
+ * database initialization durations are recorded when startup profiling is
+ * enabled.
+ */
 class IPC {
   constructor() {
     if (global.ipcInitialized === undefined) {
