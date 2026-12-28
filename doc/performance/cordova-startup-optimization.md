@@ -88,6 +88,37 @@ The after-update run is not equivalent to a fresh install. These samples
 preceded the addition of the separate Node bridge-readiness marker; a later
 device run verified that marker as well.
 
+### Deferred SWORD comparison
+
+On the same Android device and WebView, three cold-process launches were
+recorded immediately before and after the SWORD scheduling change, using debug
+builds with profiling enabled and existing data preserved. The post-change APK
+was installed over the existing installation; its first launch after update was
+excluded. Times below are WebView-relative milliseconds, rounded to the nearest
+millisecond:
+
+| Build / run | SWORD start | SWORD ready | Database start | Meaningful-frame proxy | FCP | Controls unlocked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before 1 | 2,335 | 3,060 | 4,475 | 5,684 | 1,392 | 8,356 |
+| Before 2 | 2,290 | 2,988 | 4,368 | 5,532 | 1,420 | 8,346 |
+| Before 3 | 2,250 | 2,945 | 4,421 | 5,689 | 1,424 | 8,715 |
+| After 1 | 4,200 | 4,974 | 4,974 | 6,217 | 1,760 | 9,097 |
+| After 2 | 3,688 | 4,499 | 4,500 | 5,644 | 1,528 | 8,279 |
+| After 3 | 3,710 | 4,573 | 4,574 | 5,859 | 1,476 | 8,957 |
+| Before median | 2,290 | 2,988 | 4,421 | 5,684 | 1,420 | 8,356 |
+| After median | 3,710 | 4,573 | 4,574 | 5,859 | 1,528 | 8,957 |
+
+SWORD started later, but these samples do **not** establish a speedup: the
+median meaningful-frame proxy was 175 ms later and controls unlocked 601 ms
+later. Database demand can start SWORD before tabs finish rendering, and the
+database still waits for SWORD. Three samples are insufficient for a reliable
+p90 or a causal conclusion; repeat with more launches and release-like builds
+before relying on this optimization. Android activity `TotalTime` medians were
+2,462 ms before and 2,569 ms after, using a separate clock. No iOS device was
+available for this comparison. Profiling was disabled afterward.
+The experimental SWORD scheduling change was subsequently reverted; the
+results are retained here for reference.
+
 ## Goals
 
 A Cordova launch has three potentially slow native/backend phases:
