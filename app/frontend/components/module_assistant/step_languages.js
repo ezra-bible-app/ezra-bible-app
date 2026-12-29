@@ -28,6 +28,8 @@ require('./update_repositories.js');
 require('../generic/loading_indicator.js');
 require('../generic/fuzzy_search.js');
 
+const MANY_MODULES_THRESHOLD = 5;
+
 const template = html`
 <style>
   #language-step-wrapper {
@@ -259,7 +261,7 @@ class StepLanguages extends HTMLElement {
       this._appendList(this._allLanguages, languageData.allLanguages, selectedLanguages, heading, (item) => item.code);
       this._allLanguages.animate({opacity: [0, 1]}, 500);
       await waitUntilIdle();
-      const languageModuleCount = await getLanguageCount([...languageData.allLanguages.keys()]);
+      const languageModuleCount = await getLanguageCount([...languageData.allLanguages.keys()], this.getModuleTypes());
       this._updateLanguageCount(languageModuleCount, this._allLanguages);
       this._loading.hide();
       this._configurePreferencesButton.disabled = false;
@@ -281,7 +283,7 @@ class StepLanguages extends HTMLElement {
     const languages = languageData.languages;
 
     const containerSmallList = document.createElement('div');
-    for(const category of ['bible-languages', 'most-spoken-languages', 'historical-languages']) {      
+    for(const category of ['bible-languages', 'most-spoken-languages']) {
       this._appendList(containerSmallList, 
                        languages[category], 
                        selectedLanguages, 
@@ -295,8 +297,21 @@ class StepLanguages extends HTMLElement {
       
     // schedule other work for idle loop; browser should do layout and paint and be ready to interact with user
     await waitUntilIdle();    
-    const languageModuleCount = this.showsModuleCounts() ? await getLanguageCount([...languageData.allLanguages.keys()]) : null;
-      
+    const languageModuleCount = await getLanguageCount([...languageData.allLanguages.keys()], this.getModuleTypes());
+    const languagesWithManyModules = new Map(
+      [...languageData.allLanguages].filter(([code]) => languageModuleCount[code] >= MANY_MODULES_THRESHOLD)
+    );
+    this._appendList(containerSmallList,
+                     languagesWithManyModules,
+                     selectedLanguages,
+                     i18n.t('module-assistant.step-languages.languages-with-many-modules'),
+                     (item) => item.code);
+    this._appendList(containerSmallList,
+                     languages['historical-languages'],
+                     selectedLanguages,
+                     i18n.t('module-assistant.step-languages.historical-languages'),
+                     (item) => item.code);
+
     await waitUntilIdle();
     const containerLongList = document.createElement('div');
     const otherLanguages = new Map();
@@ -314,9 +329,8 @@ class StepLanguages extends HTMLElement {
     await waitUntilIdle();
     this._allLanguages.appendChild(containerLongList);
 
-    if (languageModuleCount) {
+    if (this.showsModuleCounts()) {
       this._updateLanguageCount(languageModuleCount, this._allLanguages);
-      this._updateLanguageCount(languageModuleCount, containerLongList);
     }
     
     this._loading.hide();
@@ -524,21 +538,30 @@ async function getInstalledLanguages() {
   return Promise.all(installedModules.map(async moduleId => await swordModuleHelper.getModuleLanguage(moduleId)));
 }
 
-async function getLanguageCount(allLanguageCodes) {
+async function getLanguageCount(allLanguageCodes, moduleTypes) {
   const repositories = assistantController.get('allRepositories');
-  const type = assistantController.get('moduleType');
-  if (type === 'DEVOTIONAL' || type === 'DICT') {
-    const moduleCatalog = require('./module_catalog.js');
-    const counts = Object.fromEntries(allLanguageCodes.map(code => [code, 0]));
-    for (const repository of repositories) {
-      for (const module of await moduleCatalog.getRepositoryModules(repository, type)) {
-        if (Object.prototype.hasOwnProperty.call(counts, module.language)) counts[module.language]++;
+  const counts = Object.fromEntries(allLanguageCodes.map(code => [code, 0]));
+
+  for (const type of moduleTypes) {
+    if (type === 'DEVOTIONAL' || type === 'DICT') {
+      const moduleCatalog = require('./module_catalog.js');
+      for (const repository of repositories) {
+        for (const module of await moduleCatalog.getRepositoryModules(repository, type)) {
+          if (Object.prototype.hasOwnProperty.call(counts, module.language)) counts[module.language]++;
+        }
+      }
+    } else {
+      const typeCounts = await ipcNsi.getAllLanguageModuleCount(repositories, allLanguageCodes, type);
+      for (const code of allLanguageCodes) {
+        const count = typeCounts[code];
+        if (!Number.isInteger(count) || count < 0) {
+          throw new Error(`Invalid ${type} module count for language ${code}: ${count}`);
+        }
+
+        counts[code] += count;
       }
     }
-    return counts;
   }
 
-  return ipcNsi.getAllLanguageModuleCount(repositories, 
-                                          allLanguageCodes, 
-                                          assistantController.get('moduleType'));
+  return counts;
 }
