@@ -89,9 +89,15 @@
       "most-spoken-languages": "Most Spoken Languages",
       "historical-languages": "Historical Languages",
       "other-languages": "Other Languages",
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
       "language-search-results": "Matches Found",
-      "save-language-preferences": "Save this language selection for future module listings",
-      "reset-language-preferences": "Reset language preferences"
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Select at least one of the following SWORD repositories.",
@@ -226,6 +232,7 @@
     "configure-translations": "Configure translations",
     "configure-dicts": "Configure dictionaries",
     "configure-commentaries": "Configure commentaries",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Configure custom repositories",
     "context": "Context",
     "general-options": "General options",
