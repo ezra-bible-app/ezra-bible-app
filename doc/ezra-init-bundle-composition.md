@@ -1,6 +1,6 @@
 # `ezra_init.js` bundle composition
 
-This document summarizes the Browserify bundles used by the Cordova app. The startup bundle `dist/ezra_init.js` is produced from [`app/frontend/ezra_init.js`](../app/frontend/ezra_init.js). Electron loads the sources directly and is not affected by the exclusions described here.
+This document summarizes the Browserify bundles used by the Cordova app. The startup bundle `dist/ezra_init.js` is produced from [`app/frontend/ezra_init.js`](../app/frontend/ezra_init.js). Electron loads the sources directly and is not affected by the exclusions described here. Android and iOS builds minify all bundles when preparing the platform assets; the sizes in this document are unminified and exclude source maps.
 
 Update the generated tables with:
 

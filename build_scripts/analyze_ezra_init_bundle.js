@@ -17,7 +17,8 @@ function getBundles(scriptName) {
     .map(command => command.trim().split(/\s+/))
     .filter(tokens => tokens[0].endsWith('browserify'))
     .map(tokens => {
-      const args = tokens.slice(1);
+      // --debug adds inline source maps to transformed modules, which would distort their sizes
+      const args = tokens.slice(1).filter(token => token !== '--debug');
       const [, output] = args.splice(args.indexOf('-o'), 2);
       return { args, output };
     });
@@ -56,6 +57,11 @@ function getCategory(file) {
   return 'internal';
 }
 
+function getSizeWithoutSourceMap(filePath) {
+  const content = fs.readFileSync(filePath, 'utf8');
+  return Buffer.byteLength(content.replace(/\n\/\/# sourceMappingURL=data:.*\s*$/, '\n'));
+}
+
 function formatBytes(bytes) {
   if (bytes >= 1000 * 1000) return `${(bytes / (1000 * 1000)).toFixed(2)} MB`;
   return `${Math.round(bytes / 1000)} KB`;
@@ -75,7 +81,7 @@ const bundleRows = [mainBundle, ...lazyBundles].map(({ output }, index) => {
   const filePath = path.join(projectRoot, output);
   if (!fs.existsSync(filePath)) throw new Error(`Bundle not found: ${filePath}. Run "npm run bundle" first.`);
 
-  return `| \`${output}\` | ${index === 0 ? 'Startup' : 'On first use'} | ${formatBytes(fs.statSync(filePath).size)} |`;
+  return `| \`${output}\` | ${index === 0 ? 'Startup' : 'On first use'} | ${formatBytes(getSizeWithoutSourceMap(filePath))} |`;
 });
 
 const bundleTable = table('| File | Loaded | Size on disk |', '|---|---|---:|', bundleRows);
