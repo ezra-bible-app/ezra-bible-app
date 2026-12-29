@@ -89,6 +89,7 @@ module.exports.filterModuleList = function (list, filter) {
  * @param {boolean} [options.extraIndent=false] add extra indent to make sure that all item icons will be visible
  * @param {string} [options.rowGap="0.5em"] CSS size for the gap between the rows
  * @param {boolean} [options.limitRows=false] Explicity set grid rows height (for performance)
+ * @param {boolean} [options.spanLongLabels=true] allow long labels to span two columns
  * @returns {DocumentFragment} HTML fragment with appropriate <assistant-checkbox> elements for each item
  */
 module.exports.listCheckboxSection = function (arr, selected, sectionTitle="", options={}) {
@@ -101,6 +102,7 @@ module.exports.listCheckboxSection = function (arr, selected, sectionTitle="", o
     info: false,
     extraIndent: false,
     rowGap: '0.5em',
+    spanLongLabels: true,
     // keyFn: function(item) { ... }
     ...options
   };
@@ -158,7 +160,7 @@ function generateCheckbox(item, checked, options) {
   } else {
     const { code, text, description, count, disabled, ...rest } = item;
 
-    const style = text && text.trim().length > 22 && (options.columns === 'auto-fill' || options.columns > 1) ? 'style="grid-column-end: span 2"' : '';
+    const style = options.spanLongLabels && text && text.trim().length > 22 && (options.columns === 'auto-fill' || options.columns > 1) ? 'style="grid-column-end: span 2"' : '';
 
     const extraAttr = Object.entries(rest).map(([attr, val]) => `${attr}="${val}"`);
 
