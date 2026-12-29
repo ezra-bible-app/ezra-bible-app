@@ -299,13 +299,17 @@ class StepLanguages extends HTMLElement {
       
     await waitUntilIdle();
     const containerLongList = document.createElement('div');
-    for(const category of ['iso6391-languages', 'iso6392T-languages', 'iso6393-languages', 'unknown-languages']) {      
-      this._appendList(containerLongList, 
-                       languages[category], 
-                       selectedLanguages, 
-                       category === 'iso6391-languages' ? i18n.t('module-assistant.step-languages.other-languages') : undefined,
-                       (item) => item.code);
+    const otherLanguages = new Map();
+    for (const category of ['iso6391-languages', 'iso6392T-languages', 'iso6393-languages', 'unknown-languages']) {
+      for (const [key, language] of languages[category]) {
+        otherLanguages.set(`${category}:${key}`, language);
+      }
     }
+    this._appendList(containerLongList,
+                     otherLanguages,
+                     selectedLanguages,
+                     i18n.t('module-assistant.step-languages.other-languages'),
+                     (item) => item.code);
 
     await waitUntilIdle();
     this._allLanguages.appendChild(containerLongList);
