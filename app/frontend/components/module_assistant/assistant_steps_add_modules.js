@@ -148,7 +148,7 @@ class AssistantStepsAddModules extends HTMLElement {
   }
 
   async _stepChanged(event, currentIndex, priorIndex) {
-    if (priorIndex == LANGUAGES_INDEX && assistantController.isLanguagePreferencesEnabled()) {
+    if (priorIndex == LANGUAGES_INDEX) {
       assistantController.saveSelectedLanguages();
     } else if (priorIndex == REPOSITORIES_INDEX) {
       assistantController.saveSelectedRepositories();

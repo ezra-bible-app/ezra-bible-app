@@ -26,7 +26,7 @@ var state = {
   installedModules: [],
   otherDictionaryModules: [],
   selectedLanguages: new Set(),
-  languagePreferencesEnabled: false,
+  preferredLanguages: new Set(),
   selectedRepositories: new Set(),
   selectedModules: new Map(),
   moduleType: null, 
@@ -68,22 +68,8 @@ module.exports.initState = async function(moduleType) {
   }
   this.resetRepositoryUpdateSubscribers();
 
-  const languagePreferencesSetting = await ipcSettings.get('languagePreferencesEnabled', null);
+  state.preferredLanguages = new Set(await this.getPreferredLanguages());
   await restoreSelected('Languages');
-
-  if (languagePreferencesSetting === null) {
-    state.languagePreferencesEnabled = state.selectedLanguages.size > 0;
-    if (state.languagePreferencesEnabled) {
-      await ipcSettings.set('languagePreferencesEnabled', true);
-    }
-  } else {
-    state.languagePreferencesEnabled = languagePreferencesSetting === true;
-  }
-
-  if (!state.languagePreferencesEnabled) {
-    state.selectedLanguages.clear();
-  }
-
   await restoreSelected('Repositories');
 };
 
@@ -164,19 +150,13 @@ function restoreSelectedState() {
 
 module.exports.saveSelectedLanguages = async () => saveSelected('Languages');
 module.exports.saveSelectedRepositories = async () => saveSelected('Repositories');
-module.exports.isLanguagePreferencesEnabled = () => state.languagePreferencesEnabled;
-module.exports.setLanguagePreferencesEnabled = async (enabled) => {
-  state.languagePreferencesEnabled = enabled === true;
-  await ipcSettings.set('languagePreferencesEnabled', state.languagePreferencesEnabled);
-  if (state.languagePreferencesEnabled) {
-    await saveSelected('Languages');
-  }
+module.exports.getPreferredLanguages = async () => {
+  const languages = await ipcSettings.get('preferredLanguages', []);
+  return Array.isArray(languages) ? languages : [];
 };
-module.exports.resetLanguagePreferences = async () => {
-  state.languagePreferencesEnabled = false;
-  state.selectedLanguages.clear();
-  await ipcSettings.set('languagePreferencesEnabled', false);
-  await ipcSettings.set('selectedLanguages', []);
+module.exports.savePreferredLanguages = async (languages) => ipcSettings.set('preferredLanguages', [...languages]);
+module.exports.refreshPreferredLanguages = async () => {
+  state.preferredLanguages = new Set(await this.getPreferredLanguages());
 };
 
 
