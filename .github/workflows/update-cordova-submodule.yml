@@ -1,0 +1,43 @@
+name: Update Cordova submodule
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-cordova-submodule
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Cordova development
+        uses: actions/checkout@v4
+        with:
+          repository: ezra-bible-app/ezra-bible-app-cordova
+          ref: development
+          token: ${{ secrets.CORDOVA_REPO_TOKEN }}
+
+      - name: Update submodule and push
+        run: |
+          git submodule update --init ezra-bible-app
+          git -C ezra-bible-app fetch origin master
+          git -C ezra-bible-app checkout --detach FETCH_HEAD
+          git add ezra-bible-app
+
+          if git diff --cached --quiet; then
+            echo "Submodule is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Ezra Bible App submodule"
+          git push origin HEAD:development
