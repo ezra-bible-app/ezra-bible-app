@@ -92,7 +92,15 @@
       "languages-with-many-modules": "Languages with Many Modules",
       "historical-languages": "Historische talen",
       "other-languages": "Andere talen",
-      "language-search-results": "Treffers gevonden"
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
+      "language-search-results": "Treffers gevonden",
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Kies op z'n minst één van de volgende SWORD-depots.",
@@ -227,6 +235,7 @@
     "configure-translations": "Vertalingen configureren",
     "configure-dicts": "Woordenboeken configureren",
     "configure-commentaries": "Commentaren configureren",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Aangepaste depots configureren",
     "context": "Context",
     "general-options": "Algemene opties",

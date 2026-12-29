@@ -90,7 +90,15 @@
       "languages-with-many-modules": "Languages with Many Modules",
       "historical-languages": "zgodovinski jeziki",
       "other-languages": "Drugi jeziki",
-      "language-search-results": "Najdena ujemanja"
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
+      "language-search-results": "Najdena ujemanja",
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Izberite vsaj eno izmed naslednjih SWORD-ovih spletnih shramb.",
@@ -225,6 +233,7 @@
     "configure-translations": "Konfiguriraj prevode",
     "configure-dicts": "Konfiguriraj slovarje",
     "configure-commentaries": "Konfiguriraj komentarje",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Nastavitev repozitorijev po meri",
     "context": "Kontekst",
     "general-options": "Glavne nastavitve",
