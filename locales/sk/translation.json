@@ -87,9 +87,18 @@
       "app-system-languages": "Existujúce jazyky a systémové jazyky",
       "bible-languages": "Preklady Biblie",
       "most-spoken-languages": "Najrozšírenejšie jazyky",
+      "languages-with-many-modules": "Languages with Many Modules",
       "historical-languages": "Historické jazyky",
       "other-languages": "Iné jazyky",
-      "language-search-results": "Nájdené zhody"
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
+      "language-search-results": "Nájdené zhody",
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Vyberte aspoň jedno z nasledujúcich úložísk SWORD.",
@@ -224,6 +233,7 @@
     "configure-translations": "Nastavenie prekladov",
     "configure-dicts": "Nastavenie slovníkov",
     "configure-commentaries": "Konfigurácia komentárov",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Konfigurácia vlastných repozitárov",
     "context": "Kontext",
     "general-options": "Všeobecné možnosti",

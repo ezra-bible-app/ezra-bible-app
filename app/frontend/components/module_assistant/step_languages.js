@@ -28,6 +28,8 @@ require('./update_repositories.js');
 require('../generic/loading_indicator.js');
 require('../generic/fuzzy_search.js');
 
+const MANY_MODULES_THRESHOLD = 5;
+
 const template = html`
 <style>
   #language-step-wrapper {
@@ -55,8 +57,30 @@ const template = html`
     margin-inline-end: 2em;
     font-size: 0.8em;
   }
+  step-languages .language-list > assistant-checkbox,
+  preferred-languages .language-list > assistant-checkbox {
+    /* Auto-sized rows need the dimensions of off-screen checkbox content. */
+    --assistant-checkbox-content-visibility: visible;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .language-extra-info-container {
     min-height: 3em;
+  }
+  .language-preferences-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1em;
+  }
+  .language-preferences-actions button {
+    min-height: 2em;
+    height: auto;
+    max-width: 100%;
+    box-sizing: border-box;
+    line-height: 1.2;
+    white-space: normal;
+    padding: 0.4em 1em;
   }
 </style>
 
@@ -66,6 +90,11 @@ const template = html`
   <div id="language-list-wrapper" class="scrollable">
     <p class="intro" i18n="module-assistant.step-languages.select-language"></p> 
     <p class="assistant-note" i18n="module-assistant.step-languages.total-modules-language"></p>
+
+    <div class="language-preferences-actions">
+      <button class="configure-preferred-languages fg-button ui-corner-all ui-state-default" i18n="general.configure-preferred-languages" disabled></button>
+      <button class="toggle-language-view fg-button ui-corner-all ui-state-default" i18n="module-assistant.step-languages.show-all-languages" hidden></button>
+    </div>
 
     <div class="language-extra-info-container">
     <fuzzy-search max-result="12" style="display: none;" title="search-menu.search" style="display: none;"></fuzzy-search>
@@ -94,6 +123,7 @@ class StepLanguages extends HTMLElement {
   constructor() {
     super();
     this._initialized = false;
+    this._showAllLanguages = false;
   }
 
   connectedCallback() {
@@ -101,7 +131,12 @@ class StepLanguages extends HTMLElement {
       return;
     }
 
-    this.appendChild(template.content.cloneNode(true));
+    const content = template.content.cloneNode(true);
+    if (this.isPreferencesList()) {
+      content.querySelector('update-repositories').remove();
+      content.querySelector('.language-preferences-actions').remove();
+    }
+    this.appendChild(content);
     
     this._loading = this.querySelector('loading-indicator');
     this._loadingText = this.querySelector('.loading-text');
@@ -110,7 +145,6 @@ class StepLanguages extends HTMLElement {
     this._search = this.querySelector('fuzzy-search');
     this._searchResults = this.querySelector('.search-result');
     this._allLanguages = this.querySelector('.all-languages');
-
     this._localize();
 
     /** @type {import('./update_repositories')} */
@@ -119,22 +153,75 @@ class StepLanguages extends HTMLElement {
     this.addEventListener('itemChanged', (e) => this._handleCheckboxClick(e));
     this.addEventListener('searchResultsReady', (e) => this._handleSearchResult(e));
 
-    eventController.subscribe('on-repo-update-started', () => this.resetView());
-    eventController.subscribe('on-repo-update-completed', async status => {
-      console.log('Ready to list languages, repos updated:', status);
-      if (status == 0) {
+    if (!this.isPreferencesList()) {
+      this._configurePreferencesButton = this.querySelector('.configure-preferred-languages');
+      this._toggleLanguageViewButton = this.querySelector('.toggle-language-view');
+      uiHelper.configureButtonStyles(this);
+      this._configurePreferencesButton.addEventListener('click', async () => {
+        const previousPreferences = this.getPreferredLanguages();
+        const preferredLanguagesDialog = require('./preferred_languages_dialog.js');
+        await preferredLanguagesDialog.showDialog();
+        await assistantController.refreshPreferredLanguages();
+        const currentPreferences = this.getPreferredLanguages();
+        if (previousPreferences.size !== currentPreferences.size ||
+            [...previousPreferences].some(code => !currentPreferences.has(code))) {
+          this._showAllLanguages = false;
+        }
+        this.resetView();
         await this.listLanguages();
-      } else {
-        this._loadingText.style.display = 'none';
-        this._loading.hide();
-        this._errorText.style.display = 'block';
-      }
-    });
+      });
+      this._toggleLanguageViewButton.addEventListener('click', async () => {
+        this._showAllLanguages = !this._showAllLanguages;
+        const label = this._showAllLanguages ? 'show-preferred-languages' : 'show-all-languages';
+        this._toggleLanguageViewButton.textContent = i18n.t(`module-assistant.step-languages.${label}`);
+        this.resetView(true);
+        await this.listLanguages();
+      });
+
+      eventController.subscribe('on-repo-update-started', () => this.resetView(true));
+      eventController.subscribe('on-repo-update-completed', async status => {
+        console.log('Ready to list languages, repos updated:', status);
+        if (status == 0) {
+          await this.listLanguages();
+        } else {
+          this._loadingText.style.display = 'none';
+          this._loading.hide();
+          this._errorText.style.display = 'block';
+        }
+      });
+    }
 
     this._initialized = true;
   }
 
-  resetView() {
+  getSelectedLanguages() {
+    return assistantController.get('selectedLanguages');
+  }
+
+  isPreferencesList() {
+    return false;
+  }
+
+  getModuleTypes() {
+    return [assistantController.get('moduleType')];
+  }
+
+  getPreferredLanguages() {
+    return assistantController.get('preferredLanguages');
+  }
+
+  showsModuleCounts() {
+    return true;
+  }
+
+  resetView(keepToggleVisible=false) {
+    if (this._configurePreferencesButton) {
+      this._configurePreferencesButton.disabled = true;
+      this._toggleLanguageViewButton.disabled = true;
+      if (!keepToggleVisible) {
+        this._toggleLanguageViewButton.hidden = true;
+      }
+    }
     this._allLanguages.innerHTML = '';
     this._searchResults.innerHTML = '';
     this._search.style.display = 'none';
@@ -145,15 +232,44 @@ class StepLanguages extends HTMLElement {
   }
 
   async listLanguages() {    
-    const languageData = await getAvailableLanguagesFromRepos(); 
+    const preferredLanguages = this.getPreferredLanguages();
+    const languageData = await getAvailableLanguagesFromRepos(this.getModuleTypes(), this._showAllLanguages ? new Set() : preferredLanguages);
 
-    assistantController.init('languageRepositories', languageData.languageRepositories);
+    if (!this.isPreferencesList()) {
+      assistantController.init('languageRepositories', languageData.languageRepositories);
+    }
     
     this._loadingText.style.display = 'none';
 
     this._initSearch(languageData.allLanguages);
 
-    const selectedLanguages = assistantController.get('selectedLanguages');
+    const selectedLanguages = this.getSelectedLanguages();
+
+    if (languageData.isLimited) {
+      // Do not keep languages selected which the user cannot see
+      for (const languageCode of selectedLanguages) {
+        if (!languageData.allLanguages.has(languageCode)) {
+          selectedLanguages.delete(languageCode);
+        }
+      }
+    }
+
+    if (preferredLanguages.size > 0 && !this._showAllLanguages) {
+      const heading = languageData.isLimited
+        ? i18n.t('module-assistant.step-languages.preferred-languages')
+        : i18n.t('module-assistant.step-languages.all-languages');
+      this._appendList(this._allLanguages, languageData.allLanguages, selectedLanguages, heading, (item) => item.code);
+      this._allLanguages.animate({opacity: [0, 1]}, 500);
+      await waitUntilIdle();
+      const languageModuleCount = await getLanguageCount([...languageData.allLanguages.keys()], this.getModuleTypes());
+      this._updateLanguageCount(languageModuleCount, this._allLanguages);
+      this._loading.hide();
+      this._configurePreferencesButton.disabled = false;
+      this._toggleLanguageViewButton.disabled = false;
+      this._toggleLanguageViewButton.textContent = i18n.t('module-assistant.step-languages.show-all-languages');
+      this._toggleLanguageViewButton.hidden = !languageData.isLimited;
+      return;
+    }
     
     this._appendList(this._allLanguages, 
              languageData.appSystemLanguages, 
@@ -167,7 +283,7 @@ class StepLanguages extends HTMLElement {
     const languages = languageData.languages;
 
     const containerSmallList = document.createElement('div');
-    for(const category of ['bible-languages', 'most-spoken-languages', 'historical-languages']) {      
+    for(const category of ['bible-languages', 'most-spoken-languages']) {
       this._appendList(containerSmallList, 
                        languages[category], 
                        selectedLanguages, 
@@ -181,30 +297,55 @@ class StepLanguages extends HTMLElement {
       
     // schedule other work for idle loop; browser should do layout and paint and be ready to interact with user
     await waitUntilIdle();    
-    const languageModuleCount = await getLanguageCount([...languageData.allLanguages.keys()]); 
-      
+    const languageModuleCount = await getLanguageCount([...languageData.allLanguages.keys()], this.getModuleTypes());
+    const languagesWithManyModules = new Map(
+      [...languageData.allLanguages].filter(([code]) => languageModuleCount[code] >= MANY_MODULES_THRESHOLD)
+    );
+    this._appendList(containerSmallList,
+                     languagesWithManyModules,
+                     selectedLanguages,
+                     i18n.t('module-assistant.step-languages.languages-with-many-modules'),
+                     (item) => item.code);
+    this._appendList(containerSmallList,
+                     languages['historical-languages'],
+                     selectedLanguages,
+                     i18n.t('module-assistant.step-languages.historical-languages'),
+                     (item) => item.code);
+
     await waitUntilIdle();
     const containerLongList = document.createElement('div');
-    for(const category of ['iso6391-languages', 'iso6392T-languages', 'iso6393-languages', 'unknown-languages']) {      
-      this._appendList(containerLongList, 
-                       languages[category], 
-                       selectedLanguages, 
-                       category === 'iso6391-languages' ? i18n.t('module-assistant.step-languages.other-languages') : undefined,
-                       (item) => item.code);
+    const otherLanguages = new Map();
+    for (const category of ['iso6391-languages', 'iso6392T-languages', 'iso6393-languages', 'unknown-languages']) {
+      for (const [key, language] of languages[category]) {
+        otherLanguages.set(`${category}:${key}`, language);
+      }
     }
+    this._appendList(containerLongList,
+                     otherLanguages,
+                     selectedLanguages,
+                     i18n.t('module-assistant.step-languages.other-languages'),
+                     (item) => item.code);
 
     await waitUntilIdle();
     this._allLanguages.appendChild(containerLongList);
 
-    this._updateLanguageCount(languageModuleCount, this._allLanguages);
-    this._updateLanguageCount(languageModuleCount, containerLongList);
+    if (this.showsModuleCounts()) {
+      this._updateLanguageCount(languageModuleCount, this._allLanguages);
+    }
     
     this._loading.hide();
+    if (this._configurePreferencesButton) {
+      this._configurePreferencesButton.disabled = false;
+      this._toggleLanguageViewButton.disabled = false;
+      const hasPreferredLanguage = [...languageData.allLanguages.keys()].some(code => preferredLanguages.has(code));
+      this._toggleLanguageViewButton.textContent = i18n.t('module-assistant.step-languages.show-preferred-languages');
+      this._toggleLanguageViewButton.hidden = !this._showAllLanguages || !hasPreferredLanguage;
+    }
   }
 
   _appendList(container, languageMap, selectedLanguages, sectionHeader, keyFn) {
     if (languageMap.size > 0) {
-      container.appendChild(assistantHelper.listCheckboxSection(languageMap, selectedLanguages, sectionHeader, {limitRows: true, keyFn: keyFn}));
+      container.appendChild(assistantHelper.listCheckboxSection(languageMap, selectedLanguages, sectionHeader, {spanLongLabels: false, keyFn: keyFn}));
     }
   }
 
@@ -233,8 +374,9 @@ class StepLanguages extends HTMLElement {
 
     this._searchResults.innerHTML = '';
     this._searchResults.append(assistantHelper.listCheckboxSection(result, 
-                                                                   assistantController.get('selectedLanguages'), 
-                                                                   i18n.t('module-assistant.step-languages.language-search-results')));
+                                                                   this.getSelectedLanguages(),
+                                                                   i18n.t('module-assistant.step-languages.language-search-results'),
+                                                                   {spanLongLabels: false}));
   }
 
   _handleCheckboxClick(event) {
@@ -248,9 +390,9 @@ class StepLanguages extends HTMLElement {
     });
     
     if (checked) {
-      assistantController.add('selectedLanguages', languageCode);
+      this.getSelectedLanguages().add(languageCode);
     } else {
-      assistantController.remove('selectedLanguages', languageCode);
+      this.getSelectedLanguages().delete(languageCode);
     }
   }
 
@@ -267,8 +409,7 @@ class StepLanguages extends HTMLElement {
 customElements.define('step-languages', StepLanguages);
 module.exports = StepLanguages;
 
-async function getAvailableLanguagesFromRepos() {
-  const moduleCatalog = require('./module_catalog.js');
+async function getAvailableLanguagesFromRepos(moduleTypes, preferredLanguages) {
   var appSystemLanguageCodes = new Set([i18nController.getLocale(), i18nController.getSystemLocale(), ...(await getInstalledLanguages())]);
   var bibleLanguages = new Set(['grc', 'hbo']);
   var mostSpeakingLanguages = new Set(['en', 'zh', 'hi', 'es', 'ar', 'bn', 'fr', 'ru', 'pt', 'ur']); // source: https://en.wikipedia.org/wiki/List_of_languages_by_total_number_of_speakers
@@ -289,21 +430,17 @@ async function getAvailableLanguagesFromRepos() {
   var languageRepositories = {};
 
   const repositories = assistantController.get('allRepositories');
+  const languagesByRepository = new Map();
 
-  for (const currentRepo of repositories) {
-    var repoLanguages;
-    const type = assistantController.get('moduleType');
-    if (type === 'DEVOTIONAL' || type === 'DICT') {
-      repoLanguages = [...new Set((await moduleCatalog.getRepositoryModules(currentRepo, type)).map(module => module.language))];
-    } else {
-      repoLanguages = await ipcNsi.getRepoLanguages(currentRepo, type);
-    }
+  for (const repository of repositories) {
+    languagesByRepository.set(repository, await getRepositoryLanguages(repository, moduleTypes));
+  }
 
-    // Ensure repoLanguages is iterable
-    if (!repoLanguages || !Array.isArray(repoLanguages)) {
-      console.warn(`getRepoLanguages returned non-iterable value for repository ${currentRepo}:`, repoLanguages);
-      repoLanguages = [];
-    }
+  // Fall back to the full list if none of the preferred languages is available
+  const isLimited = [...languagesByRepository.values()].some(codes => codes.some(code => preferredLanguages.has(code)));
+
+  for (const [currentRepo, availableLanguages] of languagesByRepository) {
+    const repoLanguages = isLimited ? availableLanguages.filter(code => preferredLanguages.has(code)) : availableLanguages;
 
     for (const currentLanguageCode of repoLanguages) {
       const languageInfo = languageMapper.getLanguageDetails(currentLanguageCode, i18nController.getLocale());
@@ -345,7 +482,33 @@ async function getAvailableLanguagesFromRepos() {
     languages,
     allLanguages,
     languageRepositories,
+    isLimited,
   };
+}
+
+async function getRepositoryLanguages(repository, moduleTypes) {
+  const moduleCatalog = require('./module_catalog.js');
+  const languageCodes = new Set();
+
+  for (const type of moduleTypes) {
+    let typeLanguages;
+
+    if (type === 'DEVOTIONAL' || type === 'DICT') {
+      typeLanguages = (await moduleCatalog.getRepositoryModules(repository, type)).map(module => module.language);
+    } else {
+      typeLanguages = await ipcNsi.getRepoLanguages(repository, type);
+    }
+
+    // Ensure typeLanguages is iterable
+    if (!typeLanguages || !Array.isArray(typeLanguages)) {
+      console.warn(`getRepoLanguages returned non-iterable value for repository ${repository}:`, typeLanguages);
+      typeLanguages = [];
+    }
+
+    typeLanguages.forEach(code => languageCodes.add(code));
+  }
+
+  return [...languageCodes];
 }
 
 function addLanguage(languageMap, info, fullLanguageCode, starred=false, keyAsLanguageName=true) {
@@ -375,21 +538,30 @@ async function getInstalledLanguages() {
   return Promise.all(installedModules.map(async moduleId => await swordModuleHelper.getModuleLanguage(moduleId)));
 }
 
-async function getLanguageCount(allLanguageCodes) {
+async function getLanguageCount(allLanguageCodes, moduleTypes) {
   const repositories = assistantController.get('allRepositories');
-  const type = assistantController.get('moduleType');
-  if (type === 'DEVOTIONAL' || type === 'DICT') {
-    const moduleCatalog = require('./module_catalog.js');
-    const counts = Object.fromEntries(allLanguageCodes.map(code => [code, 0]));
-    for (const repository of repositories) {
-      for (const module of await moduleCatalog.getRepositoryModules(repository, type)) {
-        if (Object.prototype.hasOwnProperty.call(counts, module.language)) counts[module.language]++;
+  const counts = Object.fromEntries(allLanguageCodes.map(code => [code, 0]));
+
+  for (const type of moduleTypes) {
+    if (type === 'DEVOTIONAL' || type === 'DICT') {
+      const moduleCatalog = require('./module_catalog.js');
+      for (const repository of repositories) {
+        for (const module of await moduleCatalog.getRepositoryModules(repository, type)) {
+          if (Object.prototype.hasOwnProperty.call(counts, module.language)) counts[module.language]++;
+        }
+      }
+    } else {
+      const typeCounts = await ipcNsi.getAllLanguageModuleCount(repositories, allLanguageCodes, type);
+      for (const code of allLanguageCodes) {
+        const count = typeCounts[code];
+        if (!Number.isInteger(count) || count < 0) {
+          throw new Error(`Invalid ${type} module count for language ${code}: ${count}`);
+        }
+
+        counts[code] += count;
       }
     }
-    return counts;
   }
 
-  return ipcNsi.getAllLanguageModuleCount(repositories, 
-                                          allLanguageCodes, 
-                                          assistantController.get('moduleType'));
+  return counts;
 }

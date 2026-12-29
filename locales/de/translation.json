@@ -87,9 +87,18 @@
       "app-system-languages": "Existierende Sprachen und Systemsprachen",
       "bible-languages": "Sprachen der Bibel",
       "most-spoken-languages": "Am Meisten gesprochene Sprachen",
+      "languages-with-many-modules": "Languages with Many Modules",
       "historical-languages": "Historische Sprachen",
       "other-languages": "Andere Sprachen",
-      "language-search-results": "Ergebnisse gefunden"
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
+      "language-search-results": "Ergebnisse gefunden",
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Wählen Sie mindestens eines der folgenden SWORD Modularchive.",
@@ -220,6 +229,7 @@
     "configure-translations": "Übersetzungen konfigurieren",
     "configure-dicts": "Wörterbücher konfigurieren",
     "configure-commentaries": "Bibelkommentare konfigurieren",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Benutzerdefinierte Modularchive konfigurieren",
     "context": "Kontext",
     "general-options": "Allgemeine Optionen",

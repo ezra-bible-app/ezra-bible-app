@@ -87,9 +87,18 @@
       "app-system-languages": "Idiomas Existentes e Idiomas do Sistema",
       "bible-languages": "Idioma da Bíblia",
       "most-spoken-languages": "Idiomas mais falados",
+      "languages-with-many-modules": "Languages with Many Modules",
       "historical-languages": "Idiomas históricos",
       "other-languages": "Outros idiomas",
-      "language-search-results": "Correspondências Encontradas"
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
+      "language-search-results": "Correspondências Encontradas",
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Selecione pelo menos um dos seguintes repositórios The SWORD.",
@@ -224,6 +233,7 @@
     "configure-translations": "Configurar traduções",
     "configure-dicts": "Configurar dicionários",
     "configure-commentaries": "Configurar comentários",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Configurar repositórios personalizados",
     "context": "Contexto",
     "general-options": "Opções gerais",

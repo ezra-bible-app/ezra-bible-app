@@ -100,6 +100,13 @@ the app's desktop and mobile sizing conventions and accessible labels.
 Match existing tool panels' rounded bottom corners. When an inline reference box
 is open, keep the adjoining panel edges square and round the outer bottom corners.
 
+### Dialog and Component Buttons
+Give buttons the classes `fg-button ui-state-default ui-corner-all` and the same
+generous sizing as comparable buttons (e.g. `height: 2em`, `padding-left: 1em`,
+`padding-right: 1em`, as in `update_repositories.js`). After adding buttons to the
+DOM, call `uiHelper.configureButtonStyles(context)` to set up their mouseover and
+mousedown states.
+
 ### Options Menu Buttons
 When adding an options-menu button, match the styling and full-width sizing of
 the existing buttons in `html/display_options_menu.html` and the shared
@@ -216,7 +223,8 @@ See the [Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/
 - Add new languages by copying `locales/en/` and updating `locales/locales.json`
 - Use i18next keys for all user-facing strings
 - Do not perform translations other than the original English locale file. Translation is a manual task.
-- When adding new keys, ensure they are added to all locale files (even if the value is the same as English)
+- When adding localization keys, include each key at the same nested path in every supported locale listed in `locales/locales.json`. Use the English text as a placeholder for missing translations; do not overwrite existing translations.
+- Before finishing localization work, compare the English locale against the target base branch, including both committed and uncommitted changes, and verify that all keys added by the branch exist in every supported locale, not just keys from the latest change.
 
 ### Working with IPC
 - Backend IPC handlers: `app/backend/ipc/`

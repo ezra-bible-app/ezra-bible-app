@@ -26,6 +26,7 @@ var state = {
   installedModules: [],
   otherDictionaryModules: [],
   selectedLanguages: new Set(),
+  preferredLanguages: new Set(),
   selectedRepositories: new Set(),
   selectedModules: new Map(),
   moduleType: null, 
@@ -67,6 +68,7 @@ module.exports.initState = async function(moduleType) {
   }
   this.resetRepositoryUpdateSubscribers();
 
+  state.preferredLanguages = new Set(await this.getPreferredLanguages());
   await restoreSelected('Languages');
   await restoreSelected('Repositories');
 };
@@ -148,6 +150,14 @@ function restoreSelectedState() {
 
 module.exports.saveSelectedLanguages = async () => saveSelected('Languages');
 module.exports.saveSelectedRepositories = async () => saveSelected('Repositories');
+module.exports.getPreferredLanguages = async () => {
+  const languages = await ipcSettings.get('preferredLanguages', []);
+  return Array.isArray(languages) ? languages : [];
+};
+module.exports.savePreferredLanguages = async (languages) => ipcSettings.set('preferredLanguages', [...languages]);
+module.exports.refreshPreferredLanguages = async () => {
+  state.preferredLanguages = new Set(await this.getPreferredLanguages());
+};
 
 
 // *** Functions to save and apply module unlock keys ****************************
