@@ -12,7 +12,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "bundle": "node_modules/.bin/browserify app/frontend/ezra_init.js -u node_modules/electron/index.js -u @electron/remote -u sanitize-html -u app/frontend/helpers/emoji_helper.js -u app/frontend/helpers/fs_helper.js -t brfs --bare --ignore-missing -o dist/ezra_init.js",
+    "bundle": "node_modules/.bin/browserify app/frontend/ezra_init.js -u node_modules/electron/index.js -u @electron/remote -u sanitize-html -u app/frontend/helpers/emoji_helper.js -u app/frontend/helpers/fs_helper.js -u app/frontend/lazy/codemirror.js -u app/frontend/lazy/strongs.js -u app/frontend/lazy/chart.js -u app/frontend/lazy/fuse.js -u app/frontend/components/docx_export/docx_controller.js -t brfs --bare --ignore-missing -o dist/ezra_init.js && npm run bundle-lazy",
+    "bundle-lazy": "node_modules/.bin/browserify app/frontend/lazy/codemirror.js -s ezraCodeMirror -o dist/codemirror.js && node_modules/.bin/browserify app/frontend/lazy/strongs.js -s ezraStrongs -o dist/strongs.js && node_modules/.bin/browserify app/frontend/lazy/chart.js -s ezraChart -o dist/chart.js && node_modules/.bin/browserify app/frontend/lazy/fuse.js -s ezraFuse -o dist/fuse.js",
     "analyze-bundle": "node build_scripts/analyze_ezra_init_bundle.js --update",
     "minify": "node_modules/.bin/terser --compress --mangle -- dist/ezra_init.js > dist/ezra_init.min.js",
     "browserify": "npm run bundle && npm run minify",

@@ -18,6 +18,7 @@
 
 const verseListController = require('../controllers/verse_list_controller.js');
 const eventController = require('../controllers/event_controller.js');
+const lazyLibraryHelper = require('../helpers/lazy_library_helper.js');
 
 /**
  * The VerseStatisticsChart component renders a chart with verse count statistics per bible book. This is used by the ModuleSearch component.
@@ -111,13 +112,12 @@ class VerseStatisticsChart {
   }
 
   async updateChart(tabIndex=undefined, bibleBookStats) {
-    require('chart.js/dist/Chart.bundle.min.js');
-
     var numberOfBooks = Object.keys(bibleBookStats).length;
     if (numberOfBooks < 2) {
       return;
     }
-    
+
+    const Chart = await lazyLibraryHelper.load('chart');
     var currentTranslation = app_controller.tab_controller.getTab(tabIndex).getBibleTranslationId();
     var bookList = await ipcNsi.getBookList(currentTranslation);
 
@@ -136,7 +136,6 @@ class VerseStatisticsChart {
     var useNightMode = app_controller.optionsMenu._nightModeOption.isChecked;
     var labelFontColor = useNightMode ? "white" : "black";
     
-    // eslint-disable-next-line no-undef
     new Chart(chartElement, {
       type: 'bar',
       data: data,

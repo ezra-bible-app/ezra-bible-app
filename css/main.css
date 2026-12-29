@@ -1631,7 +1631,7 @@ main.content {
 
 /* On Android we disable the possibility to export tagged verses to a document */
 .Cordova .export-docx-button {
-  display: none;
+  display: none !important;
 }
 
 #cancel-module-installation-button, .cancel-module-search-button {

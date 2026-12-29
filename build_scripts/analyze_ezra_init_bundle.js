@@ -1,29 +1,32 @@
 #!/usr/bin/env node
 
+// Analyzes the Cordova bundles. Sizes are the UTF-8 source bytes of each module as reported
+// by `browserify --deps` (after transforms, without the Browserify wrapper).
+
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
 const projectRoot = path.resolve(__dirname, '..');
-const bundlePath = path.join(projectRoot, 'dist/ezra_init.js');
 const documentPath = path.join(projectRoot, 'doc/ezra-init-bundle-composition.md');
+const { scripts } = require('../package.json');
 
-const browserifyArgs = [
-  'app/frontend/ezra_init.js',
-  '-u', 'node_modules/electron/index.js',
-  '-u', '@electron/remote',
-  '-u', 'sanitize-html',
-  '-u', 'app/frontend/helpers/emoji_helper.js',
-  '-u', 'app/frontend/helpers/fs_helper.js',
-  '-t', 'brfs',
-  '--bare',
-  '--ignore-missing'
-];
+// Reads the Browserify invocations from package.json, so that they are only defined there
+function getBundles(scriptName) {
+  return scripts[scriptName].split('&&')
+    .map(command => command.trim().split(/\s+/))
+    .filter(tokens => tokens[0].endsWith('browserify'))
+    .map(tokens => {
+      const args = tokens.slice(1);
+      const [, output] = args.splice(args.indexOf('-o'), 2);
+      return { args, output };
+    });
+}
 
-function runBrowserify(extraArgs) {
+function getModules({ args }) {
   const result = spawnSync(
     path.join(projectRoot, 'node_modules/.bin/browserify'),
-    [...browserifyArgs, ...extraArgs],
+    [...args, '--deps'],
     { cwd: projectRoot, encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 }
   );
 
@@ -31,118 +34,138 @@ function runBrowserify(extraArgs) {
     throw new Error(`Browserify failed:\n${result.stderr || result.stdout}`);
   }
 
-  return result.stdout;
+  return JSON.parse(result.stdout).map(entry => ({
+    file: path.relative(projectRoot, path.resolve(projectRoot, entry.file)).split(path.sep).join('/'),
+    size: Buffer.byteLength(entry.source),
+    deps: Object.values(entry.deps || {}).filter(dep => typeof dep === 'string')
+  }));
 }
 
-function classifyFile(filePath) {
-  const resolved = path.resolve(filePath);
+function getPackageName(file) {
+  const segments = file.split('node_modules/');
+  if (segments.length === 1) return null;
 
-  if (resolved.includes(`${path.sep}node_modules${path.sep}`)) {
-    const packageTail = resolved.split(`${path.sep}node_modules${path.sep}`, 2)[1];
-    const parts = packageTail.split(path.sep);
-    const packageName = parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
-    return { category: 'npm', packageName };
-  }
+  const parts = segments[segments.length - 1].split('/');
+  return parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
+}
 
-  if (resolved.startsWith(path.join(projectRoot, 'lib') + path.sep)) {
-    return { category: 'vendored' };
-  }
-
-  return { category: 'internal' };
+function getCategory(file) {
+  if (getPackageName(file)) return 'npm';
+  // lib/ holds third-party code and data, apart from Ezra's own startup profiler
+  if (file.startsWith('lib/') && file !== 'lib/startup_profile.js') return 'vendored';
+  return 'internal';
 }
 
 function formatBytes(bytes) {
-  if (bytes >= 1000 * 1000) {
-    return `${(bytes / (1000 * 1000)).toFixed(2)} MB`;
-  }
-
+  if (bytes >= 1000 * 1000) return `${(bytes / (1000 * 1000)).toFixed(2)} MB`;
   return `${Math.round(bytes / 1000)} KB`;
 }
 
-function linkForAppModule(appModule) {
-  const relativePath = `../${appModule}`;
-  return `[${path.basename(appModule)}](${relativePath})`;
-}
+const sum = modules => modules.reduce((total, module) => total + module.size, 0);
+const percent = (size, total) => `${(size / total * 100).toFixed(2)}%`;
+const link = file => `[${path.basename(file)}](../${file})`;
+const table = (header, alignment, rows) => [header, alignment, ...rows].join('\n');
 
-const listOutput = runBrowserify(['--list']);
-const listFiles = listOutput.trim().split('\n').filter(Boolean);
-const depsOutput = runBrowserify(['--deps']);
-const depsEntries = JSON.parse(depsOutput);
+const [mainBundle] = getBundles('bundle');
+const lazyBundles = getBundles('bundle-lazy').map(bundle => ({ ...bundle, modules: getModules(bundle) }));
+const mainModules = getModules(mainBundle);
+const total = sum(mainModules);
 
-if (!fs.existsSync(bundlePath)) {
-  throw new Error(`Bundle not found: ${bundlePath}`);
-}
+const bundleRows = [mainBundle, ...lazyBundles].map(({ output }, index) => {
+  const filePath = path.join(projectRoot, output);
+  if (!fs.existsSync(filePath)) throw new Error(`Bundle not found: ${filePath}. Run "npm run bundle" first.`);
 
-const bundle = fs.readFileSync(bundlePath, 'utf8');
-const modulePattern = /(?:\{|,)(\d+):\[function\(require,module,exports\)\{/g;
-const moduleMatches = [...bundle.matchAll(modulePattern)];
+  return `| \`${output}\` | ${index === 0 ? 'Startup' : 'On first use'} | ${formatBytes(fs.statSync(filePath).size)} |`;
+});
 
-const composition = { internal: { count: 0, size: 0 }, npm: { count: 0, size: 0 }, vendored: { count: 0, size: 0 } };
-const packageSizes = new Map();
+const bundleTable = table('| File | Loaded | Size on disk |', '|---|---|---:|', bundleRows);
 
-for (let index = 0; index < moduleMatches.length; index++) {
-  const match = moduleMatches[index];
-  const start = match.index + match[0].length;
-  const end = index + 1 < moduleMatches.length ? moduleMatches[index + 1].index : bundle.lastIndexOf('},{');
-  const size = end - start;
-  const filePath = listFiles[index] || '';
-  const classified = classifyFile(filePath);
+const categoryRow = (label, categories) => {
+  const modules = mainModules.filter(module => categories.includes(getCategory(module.file)));
+  return `| ${label} | ${modules.length} | ${formatBytes(sum(modules))} | ${percent(sum(modules), total)} |`;
+};
 
-  composition[classified.category].count++;
-  composition[classified.category].size += size;
+const categoryRows = [
+  categoryRow('Ezra internal code', ['internal']),
+  categoryRow('npm third-party code', ['npm']),
+  categoryRow('Vendored third-party code and data', ['vendored']),
+  categoryRow('**Third-party total**', ['npm', 'vendored']),
+  categoryRow('**Total**', ['internal', 'npm', 'vendored'])
+];
 
-  if (classified.category === 'npm') {
-    packageSizes.set(classified.packageName, (packageSizes.get(classified.packageName) || 0) + size);
+const overallTable = table('| Category | Modules | Source size | Share |', '|---|---:|---:|---:|', categoryRows);
+
+const largestRows = [...mainModules]
+  .sort((left, right) => right.size - left.size)
+  .slice(0, 10)
+  .map(({ file, size }) => `| [\`${file}\`](../${file}) | ${formatBytes(size)} | ${percent(size, total)} |`);
+
+const largestTable = table('| Module | Source size | Share |', '|---|---:|---:|', largestRows);
+
+// Browserifying without any -u exclusions also yields the packages that are not shipped at all
+const unexcludedModules = getModules({
+  args: mainBundle.args.filter((arg, index, args) => arg !== '-u' && args[index - 1] !== '-u')
+});
+
+function getPackageSizes(modules) {
+  const sizes = new Map();
+  for (const module of modules) {
+    const name = getPackageName(module.file);
+    // browser-resolve only provides Browserify's empty stub for ignored modules
+    if (name && name !== 'browser-resolve') sizes.set(name, (sizes.get(name) || 0) + module.size);
   }
+  return sizes;
 }
 
-const packageUsers = new Map();
+const mainPackages = getPackageSizes(mainModules);
+const lazyPackages = lazyBundles.map(({ output, modules }) => ({ output, sizes: getPackageSizes(modules) }));
+const unexcludedPackages = getPackageSizes(unexcludedModules);
 
-for (const entry of depsEntries) {
-  const entryFile = path.resolve(entry.file);
-  if (!entryFile.includes(`${path.sep}app${path.sep}`)) {
-    continue;
-  }
+function findUsers(name) {
+  // Lazy libraries are requested by name through lazy_library_helper.js
+  const lazyBundle = lazyPackages.find(({ sizes }) => sizes.has(name));
+  const libraryName = lazyBundle && path.basename(lazyBundle.output, '.js');
+  const lazyPattern = new RegExp(`lazyLibraryHelper\\.(get|load)\\('${libraryName}'\\)`);
 
-  const relativeAppFile = path.relative(projectRoot, entryFile).split(path.sep).join('/');
-
-  for (const resolved of Object.values(entry.deps || {})) {
-    if (typeof resolved !== 'string' || !resolved.includes(`${path.sep}node_modules${path.sep}`)) {
-      continue;
-    }
-
-    const packageTail = resolved.split(`${path.sep}node_modules${path.sep}`, 2)[1];
-    const parts = packageTail.split(path.sep);
-    const packageName = parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
-
-    if (!packageUsers.has(packageName)) {
-      packageUsers.set(packageName, new Set());
-    }
-
-    packageUsers.get(packageName).add(relativeAppFile);
-  }
+  return unexcludedModules.filter(module => {
+    if (getCategory(module.file) !== 'internal') return false;
+    if (lazyBundle) return lazyPattern.test(fs.readFileSync(path.join(projectRoot, module.file), 'utf8'));
+    return module.deps.some(dep => getPackageName(dep.split(path.sep).join('/')) === name);
+  }).map(module => module.file).sort();
 }
 
-const npmPackages = [...packageSizes.entries()].sort((left, right) => right[1] - left[1]);
+const packageNames = new Set([...unexcludedPackages, ...mainPackages, ...lazyPackages.flatMap(({ sizes }) => [...sizes])]
+  .map(([name]) => name));
 
-let dependencyTable = '| Dependency | Approximate bundled source size | Approximate bundle share | Ezra module(s) using it |\n';
-dependencyTable += '|---|---:|---:|---|\n';
+// Startup bundle first, then the lazy bundles, then packages that are not shipped
+const bundleOrder = [mainBundle, ...lazyBundles].map(({ output }) => output);
+const bundleRank = output => output ? bundleOrder.indexOf(output) : bundleOrder.length;
 
-for (const [packageName, size] of npmPackages) {
-  const users = [...(packageUsers.get(packageName) || [])].sort();
-  const userText = users.length > 0
-    ? users.map(linkForAppModule).join(', ')
-    : 'Transitive dependency; no direct Ezra import found';
+// Transitive dependencies are not listed, since no Ezra module uses them directly
+const dependencyRows = [...packageNames]
+  .map(name => {
+    const lazyBundle = lazyPackages.find(({ sizes }) => sizes.has(name));
+    const size = mainPackages.get(name) || (lazyBundle && lazyBundle.sizes.get(name)) || unexcludedPackages.get(name);
+    const output = mainPackages.has(name) ? mainBundle.output : lazyBundle && lazyBundle.output;
+    return { name, size, output };
+  })
+  .sort((left, right) => bundleRank(left.output) - bundleRank(right.output) || right.size - left.size)
+  .map(dependency => ({ ...dependency, users: findUsers(dependency.name).map(link).join(', ') }))
+  .filter(({ users }) => users)
+  .map(({ name, size, output, users }) => {
+    const bundle = output ? `\`${path.basename(output)}\`` : 'Not shipped';
+    return `| \`${name}\` | ${bundle} | ${formatBytes(size)} | ${users} |`;
+  });
 
-  dependencyTable += `| \`${packageName}\` | ${formatBytes(size)} | ${(size / bundle.length * 100).toFixed(2)}% | ${userText} |\n`;
-}
+const dependencyHeader = '| Dependency | Bundle | Source size | Ezra module(s) using it |';
+const dependencyTable = table(dependencyHeader, '|---|---|---:|---|', dependencyRows);
 
-const overallTable = '| Category | Modules | Approximate share of bundled source |\n'
-  + '|---|---:|---:|\n'
-  + `| Ezra internal code | ${composition.internal.count} | ${(composition.internal.size / bundle.length * 100).toFixed(2)}% |\n`
-  + `| npm third-party code | ${composition.npm.count} | ${(composition.npm.size / bundle.length * 100).toFixed(2)}% |\n`
-  + `| Vendored third-party code | ${composition.vendored.count} | ${(composition.vendored.size / bundle.length * 100).toFixed(2)}% |\n`
-  + `| **Third-party total** | **${composition.npm.count + composition.vendored.count}** | **${((composition.npm.size + composition.vendored.size) / bundle.length * 100).toFixed(2)}%** |`;
+const sections = {
+  BUNDLES: bundleTable,
+  OVERALL_COMPOSITION: overallTable,
+  LARGEST_MODULES: largestTable,
+  NPM_DEPENDENCIES: dependencyTable
+};
 
 function replaceMarkedSection(markdown, markerName, replacement) {
   const startMarker = `<!-- BEGIN GENERATED:${markerName} -->`;
@@ -154,27 +177,17 @@ function replaceMarkedSection(markdown, markerName, replacement) {
     throw new Error(`Missing generated-section markers for ${markerName}`);
   }
 
-  return markdown.slice(0, start + startMarker.length)
-    + `\n${replacement}\n`
-    + markdown.slice(end);
+  return markdown.slice(0, start + startMarker.length) + `\n${replacement}\n` + markdown.slice(end);
 }
 
-const shouldUpdate = process.argv.includes('--update');
-
-if (shouldUpdate) {
+if (process.argv.includes('--update')) {
   let markdown = fs.readFileSync(documentPath, 'utf8');
-  markdown = replaceMarkedSection(markdown, 'OVERALL_COMPOSITION', overallTable);
-  markdown = replaceMarkedSection(markdown, 'NPM_DEPENDENCIES', dependencyTable.trimEnd());
-
-  markdown = markdown.replace(/The Cordova bundle is approximately \*\*[^*]+\*\* and contains \*\*\d+ Browserify modules\*\*\./,
-    `The Cordova bundle is approximately **${formatBytes(Buffer.byteLength(bundle))}** and contains **${moduleMatches.length} Browserify modules**.`);
-  markdown = markdown.replace(/based on the source-character sizes of the \d+ module bodies/,
-    `based on the source-character sizes of the ${moduleMatches.length} module bodies`);
+  for (const [markerName, content] of Object.entries(sections)) {
+    markdown = replaceMarkedSection(markdown, markerName, content);
+  }
 
   fs.writeFileSync(documentPath, markdown);
   console.log(`Updated ${path.relative(projectRoot, documentPath)} with generated bundle analysis.`);
 } else {
-  console.log(overallTable);
-  console.log('\nNpm dependencies:\n');
-  console.log(dependencyTable);
+  console.log(Object.values(sections).join('\n\n'));
 }

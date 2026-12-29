@@ -26,20 +26,8 @@ const verseListController = require('../controllers/verse_list_controller.js');
 const PlatformHelper = require('../../lib/platform_helper.js');
 const { showDialog, sleep } = require('../helpers/ezra_helper.js');
 require('../components/emoji_button_trigger.js');
+const lazyLibraryHelper = require('../helpers/lazy_library_helper.js');
 
-let CodeMirror = null;
-function getCodeMirror() {
-  if (CodeMirror == null) {
-    CodeMirror = require('codemirror/lib/codemirror.js');
-    require("codemirror/mode/markdown/markdown.js");
-    require("codemirror/mode/gfm/gfm.js");
-    require("codemirror/mode/htmlmixed/htmlmixed.js");
-    require("codemirror/addon/edit/continuelist.js");
-    require("codemirror/addon/mode/overlay.js");
-  }
-
-  return CodeMirror;
-}
 
 /**
  * The NotesController handles all user actions related to note taking.
@@ -276,6 +264,13 @@ class NotesController {
     } else {
       var verseBox = verseNotesBox.closest('.verse-box');
       referenceId = new VerseBox(verseBox).getVerseReferenceId();
+    }
+
+    // Only the latest click may open an editor once CodeMirror has been loaded
+    const editRequest = this._editRequest = (this._editRequest || 0) + 1;
+    if (!lazyLibraryHelper.get('codemirror')) {
+      await lazyLibraryHelper.load('codemirror');
+      if (editRequest !== this._editRequest) return;
     }
 
     if (referenceId != this.currentReferenceId) {
@@ -614,7 +609,7 @@ class NotesController {
   }
 
   _createEditor(notesElement, text=null) {
-    var CodeMirror = getCodeMirror();
+    const CodeMirror = lazyLibraryHelper.get('codemirror');
     CodeMirror.commands.save = () => this.restoreCurrentlyEditedNotes();
 
     var notesElementText = notesElement.querySelector('.verse-notes-text');

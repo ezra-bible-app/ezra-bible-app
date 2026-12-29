@@ -19,9 +19,7 @@
 const Mousetrap = require('mousetrap');
 const eventController = require('../../../controllers/event_controller.js');
 const verseListController = require('../../../controllers/verse_list_controller.js');
-
-let jsStrongs = null;
-
+const lazyLibraryHelper = require('../../../helpers/lazy_library_helper.js');
 
 /**
  * The WordStudyEventHandler handles functionality for the lookup of dictionary information based on Strong's keys.
@@ -153,11 +151,7 @@ class WordStudyEventHandler {
   }
 
   getJsStrongs() {
-    if (jsStrongs == null) {
-      jsStrongs = require('strongs');
-    }
-
-    return jsStrongs;
+    return lazyLibraryHelper.get('strongs');
   }
 
   async runAvailabilityCheck() {
@@ -361,6 +355,11 @@ class WordStudyEventHandler {
     if (!document.documentElement.classList.contains('feature-ezraWordStudy')) return;
     const requestId = ++this._wordInfoRequestId;
     var normalizedStrongsIds = [];
+
+    if (!lazyLibraryHelper.get('strongs')) {
+      await lazyLibraryHelper.load('strongs');
+      if (requestId !== this._wordInfoRequestId) return;
+    }
 
     for (var i = 0; i < strongsIds.length; i++) {
       var normalizedStrongsId = this.getNormalizedStrongsId(strongsIds[i]);
