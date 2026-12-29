@@ -90,7 +90,15 @@
       "languages-with-many-modules": "Languages with Many Modules",
       "historical-languages": "Limbi istorice",
       "other-languages": "Alte limbi",
-      "language-search-results": "Potriviri găsite"
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
+      "language-search-results": "Potriviri găsite",
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Selectează cel puțin unul dintre următoarele depozite SWORD.",
@@ -225,6 +233,7 @@
     "configure-translations": "Configurează traducerile",
     "configure-dicts": "Configurează dicționarele",
     "configure-commentaries": "Configurează comentariile",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Configurează depozitele personalizate",
     "context": "Context",
     "general-options": "Opțiuni generale",

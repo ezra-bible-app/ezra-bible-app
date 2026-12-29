@@ -223,7 +223,8 @@ See the [Technology wiki page](https://github.com/ezra-bible-app/ezra-bible-app/
 - Add new languages by copying `locales/en/` and updating `locales/locales.json`
 - Use i18next keys for all user-facing strings
 - Do not perform translations other than the original English locale file. Translation is a manual task.
-- When adding new keys, ensure they are added to all locale files (even if the value is the same as English)
+- When adding localization keys, include each key at the same nested path in every supported locale listed in `locales/locales.json`. Use the English text as a placeholder for missing translations; do not overwrite existing translations.
+- Before finishing localization work, compare the English locale against the target base branch, including both committed and uncommitted changes, and verify that all keys added by the branch exist in every supported locale, not just keys from the latest change.
 
 ### Working with IPC
 - Backend IPC handlers: `app/backend/ipc/`

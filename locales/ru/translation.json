@@ -92,7 +92,15 @@
       "languages-with-many-modules": "Languages with Many Modules",
       "historical-languages": "Исторические языки",
       "other-languages": "Другие языки",
-      "language-search-results": "Результаты поиска"
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
+      "language-search-results": "Результаты поиска",
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Выберите хотя бы один из следующих репозиториев SWORD.",
@@ -227,6 +235,7 @@
     "configure-translations": "Управлять переводами",
     "configure-dicts": "Управлять словарями",
     "configure-commentaries": "Управлять комментариями",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Настроить пользовательские репозитории",
     "context": "Контекст",
     "general-options": "Общие настройки",

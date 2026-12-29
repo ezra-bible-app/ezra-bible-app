@@ -96,7 +96,15 @@
       "languages-with-many-modules": "Languages with Many Modules",
       "historical-languages": "Langues historiques",
       "other-languages": "Autres langues",
-      "language-search-results": "Correspondances trouvées"
+      "preferred-languages": "Preferred languages",
+      "all-languages": "All languages",
+      "language-search-results": "Correspondances trouvées",
+      "show-all-languages": "Show all languages",
+      "show-preferred-languages": "Show preferred languages"
+    },
+    "preferred-languages": {
+      "intro": "Select the languages that are relevant to you. The module assistant will only list these languages. Without a selection all languages are listed.",
+      "reset": "Reset language preferences"
     },
     "step-repositories": {
       "select-repository": "Sélectionnez au moins un des dépôts SWORD suivants.",
@@ -235,6 +243,7 @@
     "configure-translations": "Configurer des traductions",
     "configure-dicts": "Configurer des dictionnaires",
     "configure-commentaries": "Configurer des commentaires",
+    "configure-preferred-languages": "Configure preferred languages",
     "configure-custom-repositories": "Configurer des dépôts personnalisés",
     "context": "Contexte",
     "general-options": "Options générales",
