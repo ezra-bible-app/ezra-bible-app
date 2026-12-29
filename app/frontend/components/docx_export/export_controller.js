@@ -16,7 +16,6 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-const docxController = require('./docx_controller.js');
 
 /**
  * The ExportController saves exported verses with notes or tags as generated Word document.
@@ -30,6 +29,8 @@ module.exports.saveWordDocument = async function (exportFilePath, title, verses,
     return;
   }
 
+  // Required here, because the Word export is excluded from the Cordova bundle
+  const docxController = require('./docx_controller.js');
   const buffer = await docxController.generateDocument(title, verses, mode, bibleBooks, notes);
 
   console.log("Saving word document " + exportFilePath);

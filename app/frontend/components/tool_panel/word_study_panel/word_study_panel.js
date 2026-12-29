@@ -26,9 +26,8 @@ const OpenScripturesHebrewMorphologyParser = require('./oshm_morphology_parser.j
 const StrongsOccurrencesHelper = require('./strongs_occurrences_helper.js');
 const VinesHelper = require('./vines_helper.js');
 const { renderVerseContext, updateVerseContextReference } = require('../verse_context.js');
+const lazyLibraryHelper = require('../../../helpers/lazy_library_helper.js');
 const quickModuleInstallController = require('../../../controllers/quick_module_install_controller.js');
-
-let jsStrongs = null;
 
 const template = html`
 <section id="word-study-panel" class="accordion-panel ui-accordion ui-widget ui-helper-reset ui-accordion-icons">
@@ -114,11 +113,7 @@ class WordStudyPanel {
   }
 
   getJsStrongs() {
-    if (jsStrongs == null) {
-      jsStrongs = require('strongs');
-    }
-
-    return jsStrongs;
+    return lazyLibraryHelper.get('strongs');
   }
 
   clear() {
@@ -222,6 +217,12 @@ class WordStudyPanel {
   async update(strongsEntry, additionalStrongsEntries=[], firstUpdate=false, morphMap={}, wordElement=null) {
     if (strongsEntry == null) {
       return;
+    }
+
+    if (!lazyLibraryHelper.get('strongs')) {
+      const sequenceBeforeLoading = this._updateSequence;
+      await lazyLibraryHelper.load('strongs');
+      if (sequenceBeforeLoading !== this._updateSequence) return;
     }
 
     var jsStrongsEntry = this.getJsStrongs()[strongsEntry.key];

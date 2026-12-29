@@ -630,7 +630,7 @@ class TabController {
             currentTagDistributionMatrix.hide();
 
             verseListController.showVerseListLoadingIndicator(index);
-            app_controller.verse_statistics_chart.resetChart(index);
+            app_controller.verse_statistics_chart.resetChart(index, metaTab.getTextType());
           }
 
           this.lastSelectedTabIndex = index;

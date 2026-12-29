@@ -12,7 +12,9 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "bundle": "node_modules/.bin/browserify app/frontend/ezra_init.js -u node_modules/electron/index.js -u app/frontend/helpers/emoji_helper.js -u app/frontend/helpers/fs_helper.js -t brfs --bare --ignore-missing -o dist/ezra_init.js",
+    "bundle": "node_modules/.bin/browserify --debug app/frontend/ezra_init.js -u node_modules/electron/index.js -u @electron/remote -u sanitize-html -u app/frontend/helpers/emoji_helper.js -u app/frontend/helpers/fs_helper.js -u app/frontend/lazy/codemirror.js -u app/frontend/lazy/strongs.js -u app/frontend/lazy/chart.js -u app/frontend/lazy/fuse.js -u app/frontend/lazy/dropbox.js -u app/frontend/components/docx_export/docx_controller.js -t brfs -t ./build_scripts/trim_languages_transform.js --bare --ignore-missing -o dist/ezra_init.js && npm run bundle-lazy",
+    "bundle-lazy": "node_modules/.bin/browserify --debug app/frontend/lazy/codemirror.js -s ezraCodeMirror -o dist/codemirror.js && node_modules/.bin/browserify --debug app/frontend/lazy/strongs.js -s ezraStrongs -o dist/strongs.js && node_modules/.bin/browserify --debug app/frontend/lazy/chart.js -s ezraChart -o dist/chart.js && node_modules/.bin/browserify --debug app/frontend/lazy/fuse.js -s ezraFuse -o dist/fuse.js && node_modules/.bin/browserify --debug app/frontend/lazy/dropbox.js -s ezraDropbox --bare -o dist/dropbox.js",
+    "analyze-bundle": "node build_scripts/analyze_ezra_init_bundle.js --update",
     "minify": "node_modules/.bin/terser --compress --mangle -- dist/ezra_init.js > dist/ezra_init.min.js",
     "browserify": "npm run bundle && npm run minify",
     "dev-test": "node build_scripts/check_wdio_node.js && wdio run ./wdio.conf.js --bail 1",
@@ -138,8 +140,8 @@
     "electron-builder": "^25.0.5",
     "electron-packager": "^17.0.0",
     "eslint": "^9.14.0",
-    "globals": "^14.0.0",
     "git-to-json": "^2.1.4",
+    "globals": "^14.0.0",
     "jest": "^29.0.3",
     "jest-environment-jsdom": "^29.0.3",
     "jsdoc": "^4.0.0",
@@ -149,7 +151,7 @@
     "pug-cli": "^1.0.0-alpha6",
     "sequelize-cli": "^5.5.1",
     "taffydb": "^2.7.3",
-    "terser": "^5.12.1",
+    "terser": "^5.51.4",
     "xvfb-maybe": "^0.2.1"
   },
   "overrides": {
