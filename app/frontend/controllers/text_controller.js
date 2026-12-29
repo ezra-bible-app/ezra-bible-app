@@ -1063,7 +1063,7 @@ class TextController {
 
     } else {
       if (listType != 'search_results' && listType != 'tagged_verses' && listType != 'xrefs') {
-        await app_controller.verse_statistics_chart.resetChart(tabIndex);
+        await app_controller.verse_statistics_chart.resetChart(tabIndex, listType);
       }
 
       let verseListFrame = verseListController.getCurrentVerseListFrame(tabIndex);

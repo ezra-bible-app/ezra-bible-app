@@ -42,10 +42,13 @@ class VerseStatisticsChart {
     });
   }
 
-  getSearchContainer(tabIndex=undefined) {
+  // Only search results can be shown in a popup. The display mode of a tab is
+  // irrelevant for other verse lists (on Cordova it is 'popup' by default).
+  getChartContainer(tabIndex=undefined, textType='search_results') {
     const currentTab = app_controller.tab_controller.getTab(tabIndex);
     const searchResultsInTab = currentTab != null && currentTab.getSearchResultsInTab();
-    const showSearchResultsInPopup = currentTab != null &&
+    const showSearchResultsInPopup = textType == 'search_results' &&
+      currentTab != null &&
       currentTab.getSearchResultsDisplayMode() == 'popup' &&
       !searchResultsInTab;
     let parentElement = null;
@@ -59,13 +62,13 @@ class VerseStatisticsChart {
     return parentElement;
   }
 
-  getVerseStatisticsChart(tabIndex=undefined) {
-    let parentElement = this.getSearchContainer(tabIndex);
+  getVerseStatisticsChart(tabIndex=undefined, textType=undefined) {
+    let parentElement = this.getChartContainer(tabIndex, textType);
     return parentElement.find('.verse-statistics-chart');
   }
 
-  resetChart(tabIndex=undefined) {
-    let parentElement = this.getSearchContainer(tabIndex);
+  resetChart(tabIndex=undefined, textType=undefined) {
+    let parentElement = this.getChartContainer(tabIndex, textType);
     var container = parentElement[0].querySelector('.verse-statistics-chart-container');
     container.style.display = 'none';
     container.innerHTML = '';
@@ -94,8 +97,8 @@ class VerseStatisticsChart {
     var numberOfBibleBookStatsEntries = Object.keys(bibleBookStats).length;
 
     if (numberOfBibleBookStatsEntries > 0) {
-      this.resetChart(tabIndex);
-      await this.updateChart(tabIndex, bibleBookStats);
+      this.resetChart(tabIndex, textType);
+      await this.updateChart(tabIndex, bibleBookStats, textType);
     }
   }
 
@@ -111,7 +114,7 @@ class VerseStatisticsChart {
     }
   }
 
-  async updateChart(tabIndex=undefined, bibleBookStats) {
+  async updateChart(tabIndex=undefined, bibleBookStats, textType=undefined) {
     var numberOfBooks = Object.keys(bibleBookStats).length;
     if (numberOfBooks < 2) {
       return;
@@ -132,7 +135,7 @@ class VerseStatisticsChart {
       }]
     };
 
-    var chartElement = this.getVerseStatisticsChart(tabIndex);
+    var chartElement = this.getVerseStatisticsChart(tabIndex, textType);
     var useNightMode = app_controller.optionsMenu._nightModeOption.isChecked;
     var labelFontColor = useNightMode ? "white" : "black";
     
