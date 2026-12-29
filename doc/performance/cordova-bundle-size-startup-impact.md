@@ -30,6 +30,12 @@ Cold start times measured on a moto g41 (MediaTek MT6768, Android 12). "Before" 
 - **Debug builds** show no meaningful difference: the 0.1–0.2 s change is within the variation between launches. The inline source maps make the bundles about as large as before, and the APK about 5 MB larger.
 - **Remaining cost** is dominated by work which bundle size does not affect: about 2 s pass between launch and the start of page loading, and in a release build about 3 of the following 5 s lie between the start of SWORD initialization and the database being ready.
 
+## Trimmed language data
+
+[Trimming `lib/languages.json`](../ezra-init-bundle-composition.md#trimmed-language-data) reduces the minified `ezra_init.js` from 1.91 MB to 1.52 MB. On the same phone, evaluating the language data alone in the WebView took 70 ms before and 53 ms after (median of 30 evaluations, repeated three times).
+
+This gain of about 17 ms was not visible in cold starts. After 8–16 launches per variant, the median time from page load to unlocked controls was 6.15 s before and 6.08 s after in the debug build, and 5.00 s before and 5.06 s after in the release build. The measurement was stopped early, so these figures only show that the effect is small compared to the variation between launches.
+
 ## Measurement method
 
 - "Before" is app revision `ec4e6ea17^`, "current" is `c38307064`. The middle release variant is the current revision without minification.

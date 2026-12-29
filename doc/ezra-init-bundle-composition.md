@@ -16,7 +16,7 @@ The `bundle` and `bundle-lazy` scripts in [`package.json`](../package.json) defi
 <!-- BEGIN GENERATED:BUNDLES -->
 | File | Loaded | Size on disk |
 |---|---|---:|
-| `dist/ezra_init.js` | Startup | 3.44 MB |
+| `dist/ezra_init.js` | Startup | 2.66 MB |
 | `dist/codemirror.js` | On first use | 563 KB |
 | `dist/strongs.js` | On first use | 3.08 MB |
 | `dist/chart.js` | On first use | 229 KB |
@@ -29,11 +29,11 @@ The `bundle` and `bundle-lazy` scripts in [`package.json`](../package.json) defi
 <!-- BEGIN GENERATED:OVERALL_COMPOSITION -->
 | Category | Modules | Source size | Share |
 |---|---:|---:|---:|
-| Ezra internal code | 151 | 1.70 MB | 49.62% |
-| npm third-party code | 18 | 378 KB | 11.02% |
-| Vendored third-party code and data | 2 | 1.35 MB | 39.36% |
-| **Third-party total** | 20 | 1.73 MB | 50.38% |
-| **Total** | 171 | 3.43 MB | 100.00% |
+| Ezra internal code | 151 | 1.70 MB | 64.18% |
+| npm third-party code | 18 | 378 KB | 14.24% |
+| Vendored third-party code and data | 2 | 573 KB | 21.58% |
+| **Third-party total** | 20 | 951 KB | 35.82% |
+| **Total** | 171 | 2.65 MB | 100.00% |
 <!-- END GENERATED:OVERALL_COMPOSITION -->
 
 ## Largest modules in the startup bundle
@@ -41,16 +41,16 @@ The `bundle` and `bundle-lazy` scripts in [`package.json`](../package.json) defi
 <!-- BEGIN GENERATED:LARGEST_MODULES -->
 | Module | Source size | Share |
 |---|---:|---:|
-| [`lib/languages.json`](../lib/languages.json) | 1.28 MB | 37.21% |
-| [`node_modules/marked/lib/marked.umd.js`](../node_modules/marked/lib/marked.umd.js) | 95 KB | 2.76% |
-| [`app/frontend/startup.js`](../app/frontend/startup.js) | 91 KB | 2.64% |
-| [`node_modules/i18next/dist/cjs/i18next.js`](../node_modules/i18next/dist/cjs/i18next.js) | 89 KB | 2.59% |
-| [`lib/hammerjs/hammer.js`](../lib/hammerjs/hammer.js) | 74 KB | 2.15% |
-| [`node_modules/buffer/index.js`](../node_modules/buffer/index.js) | 58 KB | 1.70% |
-| [`app/frontend/controllers/tab_controller.js`](../app/frontend/controllers/tab_controller.js) | 48 KB | 1.39% |
-| [`app/frontend/controllers/text_controller.js`](../app/frontend/controllers/text_controller.js) | 46 KB | 1.33% |
-| [`app/frontend/components/tool_panel/commentary_panel.js`](../app/frontend/components/tool_panel/commentary_panel.js) | 42 KB | 1.24% |
-| [`app/frontend/controllers/module_search_controller.js`](../app/frontend/controllers/module_search_controller.js) | 39 KB | 1.14% |
+| [`lib/languages.json`](../lib/languages.json) | 499 KB | 18.80% |
+| [`node_modules/marked/lib/marked.umd.js`](../node_modules/marked/lib/marked.umd.js) | 95 KB | 3.56% |
+| [`app/frontend/startup.js`](../app/frontend/startup.js) | 91 KB | 3.42% |
+| [`node_modules/i18next/dist/cjs/i18next.js`](../node_modules/i18next/dist/cjs/i18next.js) | 89 KB | 3.34% |
+| [`lib/hammerjs/hammer.js`](../lib/hammerjs/hammer.js) | 74 KB | 2.78% |
+| [`node_modules/buffer/index.js`](../node_modules/buffer/index.js) | 58 KB | 2.20% |
+| [`app/frontend/controllers/tab_controller.js`](../app/frontend/controllers/tab_controller.js) | 48 KB | 1.80% |
+| [`app/frontend/controllers/text_controller.js`](../app/frontend/controllers/text_controller.js) | 46 KB | 1.72% |
+| [`app/frontend/components/tool_panel/commentary_panel.js`](../app/frontend/components/tool_panel/commentary_panel.js) | 42 KB | 1.60% |
+| [`app/frontend/controllers/module_search_controller.js`](../app/frontend/controllers/module_search_controller.js) | 39 KB | 1.48% |
 <!-- END GENERATED:LARGEST_MODULES -->
 
 ## npm dependencies
@@ -104,6 +104,10 @@ The startup bundle excludes:
 - [`docx_controller.js`](../app/frontend/components/docx_export/docx_controller.js) and with it `docx`, because the Word export is only available on Electron;
 - [`emoji_helper.js`](../app/frontend/helpers/emoji_helper.js) and [`fs_helper.js`](../app/frontend/helpers/fs_helper.js);
 - the lazy-loaded entry files listed above.
+
+## Trimmed language data
+
+The `bundle` script applies the Browserify transform [`trim_languages_transform.js`](../build_scripts/trim_languages_transform.js), which removes data from [`lib/languages.json`](../lib/languages.json) that the app does not use: `scope`, `iso6392B`, the type `living`, native names which equal the English name and the value of `iso6393`, of which only the presence is checked. All languages and translated names are kept. The source file is unchanged, so Electron uses the full data. Extend the transform and its test if the app starts using one of the removed values.
 
 ## Analysis method
 
