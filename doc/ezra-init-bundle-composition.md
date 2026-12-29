@@ -21,12 +21,14 @@ The Cordova bundle is approximately **8.28 MB** and contains **189 Browserify mo
 
 ## Overall composition
 
+<!-- BEGIN GENERATED:OVERALL_COMPOSITION -->
 | Category | Modules | Approximate share of bundled source |
 |---|---:|---:|
-| Ezra internal code | 152 | 85.71% |
-| npm third-party code | 35 | 14.13% |
-| Vendored third-party code | 2 | 0.06% |
-| **Third-party total** | **37** | **14.19%** |
+| Ezra internal code | 152 | 86.00% |
+| npm third-party code | 35 | 13.81% |
+| Vendored third-party code | 2 | 0.09% |
+| **Third-party total** | **37** | **13.90%** |
+<!-- END GENERATED:OVERALL_COMPOSITION -->
 
 These percentages are based on the source-character sizes of the 189 module bodies in the bundle, rather than final on-disk bytes. The Browserify wrapper and surrounding bundle code are excluded. This is a useful composition overview, but it is not a gzip or runtime-memory measurement.
 
@@ -48,21 +50,31 @@ The largest internal module is [`app/frontend/helpers/verse_box_helper.js`](../a
 
 ### npm dependencies
 
-The Cordova bundle includes 35 modules from `node_modules`. The largest dependencies by bundled source size are:
+The Cordova bundle includes 35 modules from `node_modules`. The complete npm dependency list, with direct Ezra users where applicable, is:
 
-| Dependency | Approximate bundled source size | Approximate bundle share |
-|---|---:|---:|
-| `strongs` | 432 KB | 5.51% |
-| `codemirror` | 321 KB | 4.09% |
-| `docx` | 92 KB | 1.18% |
-| `fuse.js` | 61 KB | 0.78% |
-| `async-mutex` | 59 KB | 0.75% |
-| `darkmode-js` | 31 KB | 0.40% |
-| `dropbox` | 24 KB | 0.30% |
-| `tslib` | 16 KB | 0.21% |
-| `buffer` | 15 KB | 0.19% |
+<!-- BEGIN GENERATED:NPM_DEPENDENCIES -->
+| Dependency | Approximate bundled source size | Approximate bundle share | Ezra module(s) using it |
+|---|---:|---:|---|
+| `codemirror` | 752 KB | 9.35% | [notes_controller.js](../app/frontend/controllers/notes_controller.js) |
+| `docx` | 95 KB | 1.18% | [docx_controller.js](../app/frontend/components/docx_export/docx_controller.js), [docx_helper.js](../app/frontend/components/docx_export/docx_helper.js) |
+| `fuse.js` | 63 KB | 0.78% | [fuzzy_search.js](../app/frontend/components/generic/fuzzy_search.js) |
+| `async-mutex` | 61 KB | 0.76% | [config_option.js](../app/frontend/components/options_menu/config_option.js), [ipc_db.js](../app/frontend/ipc/ipc_db.js), [ipc_renderer.js](../app/frontend/ipc/ipc_renderer.js) |
+| `jquery-i18next` | 24 KB | 0.30% | [i18n_controller.js](../app/frontend/controllers/i18n_controller.js) |
+| `dropbox` | 17 KB | 0.21% | [cloud_sync_dropbox_adapter.js](../app/frontend/controllers/cloud_sync/cloud_sync_dropbox_adapter.js) |
+| `buffer` | 15 KB | 0.19% | [startup.js](../app/frontend/startup.js) |
+| `strongs` | 15 KB | 0.19% | [word_study_event_handler.js](../app/frontend/components/tool_panel/word_study_panel/word_study_event_handler.js), [word_study_panel.js](../app/frontend/components/tool_panel/word_study_panel/word_study_panel.js) |
+| `tslib` | 13 KB | 0.17% | Transitive dependency; no direct Ezra import found |
+| `mousetrap` | 13 KB | 0.16% | [docx_export.js](../app/frontend/components/docx_export/docx_export.js), [info_popup.js](../app/frontend/components/info_popup.js), [module_assistant.js](../app/frontend/components/module_assistant/module_assistant.js), [text_size_settings.js](../app/frontend/components/text_size_settings.js), [commentary_panel.js](../app/frontend/components/tool_panel/commentary_panel.js), [word_study_event_handler.js](../app/frontend/components/tool_panel/word_study_panel/word_study_event_handler.js), [app_controller.js](../app/frontend/controllers/app_controller.js), [cloud_sync_controller.js](../app/frontend/controllers/cloud_sync/cloud_sync_controller.js), [cloud_zip_install_controller.js](../app/frontend/controllers/cloud_sync/cloud_zip_install_controller.js), [custom_repo_controller.js](../app/frontend/controllers/custom_repo_controller.js), [fullscreen_controller.js](../app/frontend/controllers/fullscreen_controller.js), [module_update_controller.js](../app/frontend/controllers/module_update_controller.js), [tab_controller.js](../app/frontend/controllers/tab_controller.js), [verse_list_controller.js](../app/frontend/controllers/verse_list_controller.js), [startup.js](../app/frontend/startup.js) |
+| `base64-js` | 12 KB | 0.14% | Transitive dependency; no direct Ezra import found |
+| `chart.js` | 6 KB | 0.08% | [verse_statistics_chart.js](../app/frontend/components/verse_statistics_chart.js) |
+| `marked` | 5 KB | 0.07% | [docx_controller.js](../app/frontend/components/docx_export/docx_controller.js), [docx_helper.js](../app/frontend/components/docx_export/docx_helper.js), [text_controller.js](../app/frontend/controllers/text_controller.js), [notes_helper.js](../app/frontend/helpers/notes_helper.js) |
+| `remove-markdown` | 5 KB | 0.06% | [notes_helper.js](../app/frontend/helpers/notes_helper.js) |
+| `darkmode-js` | 5 KB | 0.06% | [theme_controller.js](../app/frontend/controllers/theme_controller.js) |
+| `i18next` | 4 KB | 0.05% | [i18n_controller.js](../app/frontend/controllers/i18n_controller.js) |
+| `ieee754` | 3 KB | 0.04% | Transitive dependency; no direct Ezra import found |
+| `@ungap/custom-elements` | 2 KB | 0.02% | [startup.js](../app/frontend/startup.js) |
+<!-- END GENERATED:NPM_DEPENDENCIES -->
 
-Other included npm dependencies include `mousetrap`, `i18next`, `jquery-i18next`, `marked`, `Chart.js`, `DropBox`, `Docx`, `darkmode-js`, `Fuse.js`, `remove-markdown`, `dayjs`, `tslib`, `buffer`, `base64-js`, and DOM parser/serializer utilities.
 
 ### Vendored code
 

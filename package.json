@@ -13,6 +13,7 @@
   "scripts": {
     "start": "electron .",
     "bundle": "node_modules/.bin/browserify app/frontend/ezra_init.js -u node_modules/electron/index.js -u @electron/remote -u sanitize-html -u app/frontend/helpers/emoji_helper.js -u app/frontend/helpers/fs_helper.js -t brfs --bare --ignore-missing -o dist/ezra_init.js",
+    "analyze-bundle": "node build_scripts/analyze_ezra_init_bundle.js --update",
     "minify": "node_modules/.bin/terser --compress --mangle -- dist/ezra_init.js > dist/ezra_init.min.js",
     "browserify": "npm run bundle && npm run minify",
     "dev-test": "node build_scripts/check_wdio_node.js && wdio run ./wdio.conf.js --bail 1",
