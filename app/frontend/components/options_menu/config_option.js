@@ -97,6 +97,7 @@ class ConfigOption extends HTMLElement {
     var labelEl = this.querySelector('.switch-label');
     labelEl.innerText = i18n.t(i18nId);
     labelEl.setAttribute('i18n', i18nId);
+    this.querySelector('.toggle-config-option-switch').setAttribute('aria-label', i18n.t(i18nId));
   }
 
   async _isChecked() {
