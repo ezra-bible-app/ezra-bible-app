@@ -55,6 +55,13 @@ const template = html`
     margin-inline-end: 2em;
     font-size: 0.8em;
   }
+  step-languages .language-list > assistant-checkbox,
+  preferred-languages .language-list > assistant-checkbox {
+    /* Auto-sized rows need the dimensions of off-screen checkbox content. */
+    --assistant-checkbox-content-visibility: visible;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .language-extra-info-container {
     min-height: 3em;
   }
@@ -320,7 +327,7 @@ class StepLanguages extends HTMLElement {
 
   _appendList(container, languageMap, selectedLanguages, sectionHeader, keyFn) {
     if (languageMap.size > 0) {
-      container.appendChild(assistantHelper.listCheckboxSection(languageMap, selectedLanguages, sectionHeader, {limitRows: true, keyFn: keyFn}));
+      container.appendChild(assistantHelper.listCheckboxSection(languageMap, selectedLanguages, sectionHeader, {spanLongLabels: false, keyFn: keyFn}));
     }
   }
 
@@ -350,7 +357,8 @@ class StepLanguages extends HTMLElement {
     this._searchResults.innerHTML = '';
     this._searchResults.append(assistantHelper.listCheckboxSection(result, 
                                                                    this.getSelectedLanguages(),
-                                                                   i18n.t('module-assistant.step-languages.language-search-results')));
+                                                                   i18n.t('module-assistant.step-languages.language-search-results'),
+                                                                   {spanLongLabels: false}));
   }
 
   _handleCheckboxClick(event) {

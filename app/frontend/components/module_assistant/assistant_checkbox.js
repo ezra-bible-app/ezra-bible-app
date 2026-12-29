@@ -32,7 +32,7 @@ const template = html`
     cursor: pointer;
     line-height: 1.2rem;
     margin-inline-start: -1rem;
-    content-visibility: auto;
+    content-visibility: var(--assistant-checkbox-content-visibility, auto);
   }
   #label.disabled {
     color: gray;
@@ -56,24 +56,26 @@ const template = html`
     margin-top: 0.2rem;
   }
 
+  #label-text {
+    min-width: 0;
+  }
   #count {
     opacity: 0.8;
-    margin-inline-start: 0.5em;
+    white-space: nowrap;
   }
   #description {
     margin-inline-start: 1.2rem;
     font-size: 0.7rem;
     line-height: 0.7rem;
     opacity: 0.8;
-    content-visibility: auto;
+    content-visibility: var(--assistant-checkbox-content-visibility, auto);
   }
 </style>
  
   <label id="label">  
     <span id="label-icon"></span>
     <input type="checkbox" id="checkbox">
-    <slot>No text provided</slot>
-    <span id="count"></span>
+    <span id="label-text"><slot>No text provided</slot><span id="count"></span></span>
   </label>
 <div id="description"></div>
 `;
