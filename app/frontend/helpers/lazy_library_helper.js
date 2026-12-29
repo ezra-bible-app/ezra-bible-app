@@ -40,6 +40,11 @@ const libraries = {
     globalName: 'ezraFuse',
     script: 'dist/fuse.js',
     requireLibrary: () => require('../lazy/fuse.js')
+  },
+  dropbox: {
+    globalName: 'ezraDropbox',
+    script: 'dist/dropbox.js',
+    requireLibrary: () => require('../lazy/dropbox.js')
   }
 };
 

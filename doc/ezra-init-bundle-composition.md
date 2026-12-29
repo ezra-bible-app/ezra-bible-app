@@ -16,11 +16,12 @@ The `bundle` and `bundle-lazy` scripts in [`package.json`](../package.json) defi
 <!-- BEGIN GENERATED:BUNDLES -->
 | File | Loaded | Size on disk |
 |---|---|---:|
-| `dist/ezra_init.js` | Startup | 3.53 MB |
+| `dist/ezra_init.js` | Startup | 3.44 MB |
 | `dist/codemirror.js` | On first use | 563 KB |
 | `dist/strongs.js` | On first use | 3.08 MB |
 | `dist/chart.js` | On first use | 229 KB |
 | `dist/fuse.js` | On first use | 65 KB |
+| `dist/dropbox.js` | On first use | 88 KB |
 <!-- END GENERATED:BUNDLES -->
 
 ## Startup bundle composition
@@ -28,11 +29,11 @@ The `bundle` and `bundle-lazy` scripts in [`package.json`](../package.json) defi
 <!-- BEGIN GENERATED:OVERALL_COMPOSITION -->
 | Category | Modules | Source size | Share |
 |---|---:|---:|---:|
-| Ezra internal code | 151 | 1.70 MB | 48.40% |
-| npm third-party code | 19 | 464 KB | 13.20% |
-| Vendored third-party code and data | 2 | 1.35 MB | 38.40% |
-| **Third-party total** | 21 | 1.81 MB | 51.60% |
-| **Total** | 172 | 3.52 MB | 100.00% |
+| Ezra internal code | 151 | 1.70 MB | 49.62% |
+| npm third-party code | 18 | 378 KB | 11.02% |
+| Vendored third-party code and data | 2 | 1.35 MB | 39.36% |
+| **Third-party total** | 20 | 1.73 MB | 50.38% |
+| **Total** | 171 | 3.43 MB | 100.00% |
 <!-- END GENERATED:OVERALL_COMPOSITION -->
 
 ## Largest modules in the startup bundle
@@ -40,16 +41,16 @@ The `bundle` and `bundle-lazy` scripts in [`package.json`](../package.json) defi
 <!-- BEGIN GENERATED:LARGEST_MODULES -->
 | Module | Source size | Share |
 |---|---:|---:|
-| [`lib/languages.json`](../lib/languages.json) | 1.28 MB | 36.30% |
-| [`node_modules/marked/lib/marked.umd.js`](../node_modules/marked/lib/marked.umd.js) | 95 KB | 2.69% |
-| [`app/frontend/startup.js`](../app/frontend/startup.js) | 91 KB | 2.58% |
-| [`node_modules/i18next/dist/cjs/i18next.js`](../node_modules/i18next/dist/cjs/i18next.js) | 89 KB | 2.52% |
-| [`node_modules/dropbox/dist/Dropbox-sdk.min.js`](../node_modules/dropbox/dist/Dropbox-sdk.min.js) | 86 KB | 2.46% |
-| [`lib/hammerjs/hammer.js`](../lib/hammerjs/hammer.js) | 74 KB | 2.10% |
-| [`node_modules/buffer/index.js`](../node_modules/buffer/index.js) | 58 KB | 1.66% |
-| [`app/frontend/controllers/tab_controller.js`](../app/frontend/controllers/tab_controller.js) | 48 KB | 1.35% |
-| [`app/frontend/controllers/text_controller.js`](../app/frontend/controllers/text_controller.js) | 46 KB | 1.30% |
-| [`app/frontend/components/tool_panel/commentary_panel.js`](../app/frontend/components/tool_panel/commentary_panel.js) | 42 KB | 1.21% |
+| [`lib/languages.json`](../lib/languages.json) | 1.28 MB | 37.21% |
+| [`node_modules/marked/lib/marked.umd.js`](../node_modules/marked/lib/marked.umd.js) | 95 KB | 2.76% |
+| [`app/frontend/startup.js`](../app/frontend/startup.js) | 91 KB | 2.64% |
+| [`node_modules/i18next/dist/cjs/i18next.js`](../node_modules/i18next/dist/cjs/i18next.js) | 89 KB | 2.59% |
+| [`lib/hammerjs/hammer.js`](../lib/hammerjs/hammer.js) | 74 KB | 2.15% |
+| [`node_modules/buffer/index.js`](../node_modules/buffer/index.js) | 58 KB | 1.70% |
+| [`app/frontend/controllers/tab_controller.js`](../app/frontend/controllers/tab_controller.js) | 48 KB | 1.39% |
+| [`app/frontend/controllers/text_controller.js`](../app/frontend/controllers/text_controller.js) | 46 KB | 1.33% |
+| [`app/frontend/components/tool_panel/commentary_panel.js`](../app/frontend/components/tool_panel/commentary_panel.js) | 42 KB | 1.24% |
+| [`app/frontend/controllers/module_search_controller.js`](../app/frontend/controllers/module_search_controller.js) | 39 KB | 1.14% |
 <!-- END GENERATED:LARGEST_MODULES -->
 
 ## npm dependencies
@@ -61,7 +62,6 @@ The table lists the packages that Ezra modules use directly, not their transitiv
 |---|---|---:|---|
 | `marked` | `ezra_init.js` | 95 KB | [docx_controller.js](../app/frontend/components/docx_export/docx_controller.js), [docx_helper.js](../app/frontend/components/docx_export/docx_helper.js), [text_controller.js](../app/frontend/controllers/text_controller.js), [notes_helper.js](../app/frontend/helpers/notes_helper.js) |
 | `i18next` | `ezra_init.js` | 89 KB | [i18n_controller.js](../app/frontend/controllers/i18n_controller.js) |
-| `dropbox` | `ezra_init.js` | 86 KB | [cloud_sync_dropbox_adapter.js](../app/frontend/controllers/cloud_sync/cloud_sync_dropbox_adapter.js) |
 | `buffer` | `ezra_init.js` | 58 KB | [startup.js](../app/frontend/startup.js) |
 | `darkmode-js` | `ezra_init.js` | 35 KB | [theme_controller.js](../app/frontend/controllers/theme_controller.js) |
 | `mousetrap` | `ezra_init.js` | 34 KB | [docx_export.js](../app/frontend/components/docx_export/docx_export.js), [info_popup.js](../app/frontend/components/info_popup.js), [module_assistant.js](../app/frontend/components/module_assistant/module_assistant.js), [text_size_settings.js](../app/frontend/components/text_size_settings.js), [commentary_panel.js](../app/frontend/components/tool_panel/commentary_panel.js), [word_study_event_handler.js](../app/frontend/components/tool_panel/word_study_panel/word_study_event_handler.js), [app_controller.js](../app/frontend/controllers/app_controller.js), [cloud_sync_controller.js](../app/frontend/controllers/cloud_sync/cloud_sync_controller.js), [cloud_zip_install_controller.js](../app/frontend/controllers/cloud_sync/cloud_zip_install_controller.js), [custom_repo_controller.js](../app/frontend/controllers/custom_repo_controller.js), [fullscreen_controller.js](../app/frontend/controllers/fullscreen_controller.js), [module_update_controller.js](../app/frontend/controllers/module_update_controller.js), [tab_controller.js](../app/frontend/controllers/tab_controller.js), [verse_list_controller.js](../app/frontend/controllers/verse_list_controller.js), [startup.js](../app/frontend/startup.js) |
@@ -73,6 +73,7 @@ The table lists the packages that Ezra modules use directly, not their transitiv
 | `strongs` | `strongs.js` | 3.07 MB | [word_study_event_handler.js](../app/frontend/components/tool_panel/word_study_panel/word_study_event_handler.js), [word_study_panel.js](../app/frontend/components/tool_panel/word_study_panel/word_study_panel.js) |
 | `chart.js` | `chart.js` | 227 KB | [verse_statistics_chart.js](../app/frontend/components/verse_statistics_chart.js) |
 | `fuse.js` | `fuse.js` | 63 KB | [fuzzy_search.js](../app/frontend/components/generic/fuzzy_search.js) |
+| `dropbox` | `dropbox.js` | 86 KB | [cloud_sync_dropbox_adapter.js](../app/frontend/controllers/cloud_sync/cloud_sync_dropbox_adapter.js) |
 | `docx` | Not shipped | 808 KB | [docx_controller.js](../app/frontend/components/docx_export/docx_controller.js), [docx_helper.js](../app/frontend/components/docx_export/docx_helper.js) |
 | `sanitize-html` | Not shipped | 36 KB | [text_controller.js](../app/frontend/controllers/text_controller.js), [verse_box_helper.js](../app/frontend/helpers/verse_box_helper.js) |
 | `@electron/remote` | Not shipped | 25 KB | [theme_controller.js](../app/frontend/controllers/theme_controller.js), [export_helper.js](../app/frontend/helpers/export_helper.js), [i18next_language_detector.js](../app/frontend/platform/i18next_language_detector.js), [startup.js](../app/frontend/startup.js) |
@@ -89,6 +90,7 @@ The table lists the packages that Ezra modules use directly, not their transitiv
 | strongs | [`lazy/strongs.js`](../app/frontend/lazy/strongs.js) | Strong's dictionary information is shown |
 | Chart.js | [`lazy/chart.js`](../app/frontend/lazy/chart.js) | a verse statistics chart is drawn |
 | Fuse.js | [`lazy/fuse.js`](../app/frontend/lazy/fuse.js) | the module assistant sets up its language search |
+| Dropbox SDK | [`lazy/dropbox.js`](../app/frontend/lazy/dropbox.js) | a Dropbox account is linked |
 
 A new lazy library needs an entry file, an entry in `lazy_library_helper.js`, a `-u` exclusion in `bundle`, a command in `bundle-lazy` and a copy step in the `--fast` path of the Cordova project's `build.sh`.
 

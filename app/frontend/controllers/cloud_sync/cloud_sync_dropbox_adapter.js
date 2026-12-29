@@ -16,8 +16,8 @@
    along with Ezra Bible App. See the file LICENSE.
    If not, see <http://www.gnu.org/licenses/>. */
 
-const Dropbox = require('dropbox');
 const { getPlatform } = require('../../helpers/ezra_helper.js');
+const lazyLibraryHelper = require('../../helpers/lazy_library_helper.js');
 
 const DROPBOX_CLIENT_ID = '6m7e5ri5udcbkp3';
 
@@ -30,7 +30,14 @@ class CloudSyncDropboxAdapter {
   constructor(context) {
     this.context = context;
     this.resetConfiguration = false;
-    this.auth = new Dropbox.DropboxAuth({ clientId: DROPBOX_CLIENT_ID });
+    this.auth = null;
+  }
+
+  /** The Dropbox SDK is only needed for linking an account, so it is loaded on first use. */
+  async getAuth() {
+    const { DropboxAuth } = await lazyLibraryHelper.load('dropbox');
+    this.auth = this.auth || new DropboxAuth({ clientId: DROPBOX_CLIENT_ID });
+    return this.auth;
   }
 
   async load() {
@@ -130,7 +137,7 @@ class CloudSyncDropboxAdapter {
     return 'ezrabible://app';
   }
 
-  handleRedirect(url) {
+  async handleRedirect(url) {
     const match = url.match(/code=([^&]+)/);
     const codeMatch = match ? match[1] : '';
     if (!codeMatch) {
@@ -142,33 +149,36 @@ class CloudSyncDropboxAdapter {
     }
 
     this.context.redirectHandled = true;
-    this.auth.setCodeVerifier(window.sessionStorage.getItem('codeVerifier'));
 
-    this.auth.getAccessTokenFromCode(this.getRedirectUri(), codeMatch)
-      .then(async (response) => {
-        this.token = response.result.access_token;
-        this.refreshToken = response.result.refresh_token;
-        this.linkStatus = 'LINKED';
-        this.resetConfiguration = false;
-        this.updateLinkStatusLabel();
+    try {
+      const auth = await this.getAuth();
+      auth.setCodeVerifier(window.sessionStorage.getItem('codeVerifier'));
 
-        await ipcSettings.set('dropboxToken', this.token);
-        await ipcSettings.set('dropboxRefreshToken', this.refreshToken);
-        await ipcSettings.set('dropboxLinkStatus', this.linkStatus);
-      }).catch((error) => {
-        this.linkStatus = 'FAILED';
-        this.updateLinkStatusLabel();
-        console.error('[Dropbox auth] Token exchange or configuration save failed:', error);
-      });
+      const response = await auth.getAccessTokenFromCode(this.getRedirectUri(), codeMatch);
+      this.token = response.result.access_token;
+      this.refreshToken = response.result.refresh_token;
+      this.linkStatus = 'LINKED';
+      this.resetConfiguration = false;
+      this.updateLinkStatusLabel();
+
+      await ipcSettings.set('dropboxToken', this.token);
+      await ipcSettings.set('dropboxRefreshToken', this.refreshToken);
+      await ipcSettings.set('dropboxLinkStatus', this.linkStatus);
+    } catch (error) {
+      this.linkStatus = 'FAILED';
+      this.updateLinkStatusLabel();
+      console.error('[Dropbox auth] Token exchange or configuration save failed:', error);
+    }
   }
 
   async setupAuthentication() {
     const redirectUri = this.getRedirectUri();
 
     try {
-      const authUrl = await this.auth.getAuthenticationUrl(redirectUri, undefined, 'code', 'offline', undefined, undefined, true);
+      const auth = await this.getAuth();
+      const authUrl = await auth.getAuthenticationUrl(redirectUri, undefined, 'code', 'offline', undefined, undefined, true);
       window.sessionStorage.clear();
-      window.sessionStorage.setItem('codeVerifier', this.auth.codeVerifier);
+      window.sessionStorage.setItem('codeVerifier', auth.codeVerifier);
       this.context.redirectHandled = false;
       getPlatform().openLinkInBrowser(authUrl);
     } catch (error) {
