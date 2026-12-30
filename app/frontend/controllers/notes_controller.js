@@ -166,6 +166,7 @@ class NotesController {
   }
 
   async restoreCurrentlyEditedNotes(persist = true) {
+    const hadEditedNotes = this.currentlyEditedNotes != null;
     if (persist) {
 
       if (this._platformHelper.isCordova()) {
@@ -193,6 +194,9 @@ class NotesController {
 
     this._renderContent(!persist);
     this._reset();
+    if (persist && hadEditedNotes && app_controller.tab_controller?.persistanceEnabled) {
+      await app_controller.tab_controller.saveTabConfiguration();
+    }
   }
 
   _renderContent(original=false) {
@@ -363,9 +367,15 @@ class NotesController {
   async _deleteVerseNotes(verseNotes) {
     this.currentReferenceId = verseNotes.closest('.verse-box').getAttribute('verse-reference-id');
     this.currentlyEditedNotes = verseNotes;
-    await this._saveEditorContent("");
+    const success = await this._saveEditorContent("");
+    if (success === false) {
+      return;
+    }
     this._renderContent(true);
     this._reset();
+    if (app_controller.tab_controller?.persistanceEnabled) {
+      await app_controller.tab_controller.saveTabConfiguration();
+    }
   }
 
   _getCurrentVerseBox() {

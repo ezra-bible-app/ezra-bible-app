@@ -105,7 +105,10 @@ module.exports.getPsalmTranslation = function(lang) {
 
 module.exports.getLocalizedDate = function(timestamp) {
   var locale = i18nController.getLocale();
-  return new Date(Date.parse(timestamp)).toLocaleDateString(locale);
+  const normalized = typeof timestamp === 'string'
+    ? timestamp.replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}(?:\.\d+)?) ([+-]\d{2}:\d{2})$/, '$1T$2$3')
+    : timestamp;
+  return new Date(Date.parse(normalized)).toLocaleDateString(locale);
 };
 
 /**
