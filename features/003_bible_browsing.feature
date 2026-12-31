@@ -233,3 +233,8 @@ Feature: Bible browsing
     And I focus the primary translation selector
     And I press the right arrow with the translation selector focused
     Then the complete Ephesians book and translations remain unchanged
+
+  @screenshot-verse-selection
+  Scenario: Select John 3:16 during startup
+    Given I open John chapter 3 and select verse 16 during startup
+    Then verse 16 in John chapter 3 is selected

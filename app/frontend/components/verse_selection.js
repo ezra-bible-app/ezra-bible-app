@@ -75,8 +75,13 @@ class VerseSelection {
       }
     });
 
-    eventController.subscribe('on-bible-text-loaded', (context) => {
+    eventController.subscribe('on-bible-text-loaded', async (context) => {
       this.init(context.tabIndex);
+      await this.selectConfiguredVerse(context.tabIndex);
+    });
+
+    eventController.subscribe('on-startup-completed', async () => {
+      await this.selectConfiguredVerse();
     });
 
     eventController.subscribe('on-tab-selected', (tabIndex) => {
@@ -263,6 +268,47 @@ class VerseSelection {
 
   versesSelected() {
     return this.selectedVerseBoxElements.length > 0;
+  }
+
+  async selectConfiguredVerse(tabIndex) {
+    const reference = await ipcSettings.get('ezraScreenshotSelectedVerse', null);
+    if (!reference) return;
+
+    const [book, chapter, verse] = reference.split('.');
+    if (!book || !chapter || !verse) return;
+
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const frame = tabIndex === undefined
+        ? verseListController.getCurrentVerseListFrame()
+        : verseListController.getCurrentVerseListFrame(tabIndex);
+      if (!frame || frame.length === 0) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        continue;
+      }
+
+      const verseBoxes = frame.jquery
+        ? frame.find('.verse-box').toArray()
+        : Array.from(frame.querySelectorAll('.verse-box'));
+      const verseBox = verseBoxes.find((candidate) => {
+        const anchor = candidate.querySelector('a.nav');
+        return anchor && anchor.name.endsWith(` ${book} ${chapter}:${verse}`);
+      });
+      if (!verseBox) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        continue;
+      }
+
+      const verseTextContainer = verseBox.querySelector('.verse-text-container');
+      if (!verseTextContainer) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        continue;
+      }
+
+      await this.setVerseAsSelection(verseTextContainer);
+      await ipcSettings.delete('ezraScreenshotSelectedVerse');
+      await app_controller.tab_controller.saveTabConfiguration();
+      return;
+    }
   }
 
   async setVerseAsSelection(verseTextContainer) {

@@ -677,3 +677,34 @@ Then('commentary reference {string} opens {word} chapter {int} verse {int} in a 
   assert.strictEqual(result.ordinaryReferences, 1);
   assert.deepEqual(result.invalidRejected, [true, true]);
 });
+Given('I open John chapter 3 and select verse 16 during startup', async function() {
+  await browser.execute(async () => {
+    const originalGet = ipcSettings.get.bind(ipcSettings);
+    const originalDelete = ipcSettings.delete.bind(ipcSettings);
+    let selectedVerse = 'John.3.16';
+
+    ipcSettings.get = async (key, defaultValue, configName) => {
+      if (key === 'ezraScreenshotSelectedVerse') {
+        return selectedVerse ?? defaultValue;
+      }
+      return originalGet(key, defaultValue, configName);
+    };
+    ipcSettings.delete = async (key, configName) => {
+      if (key === 'ezraScreenshotSelectedVerse') {
+        selectedVerse = null;
+        return;
+      }
+      return originalDelete(key, configName);
+    };
+
+    await app_controller.text_controller.loadBook('John', 'John', 'John', true, 3, true);
+  });
+});
+
+Then('verse 16 in John chapter 3 is selected', async function() {
+  const result = await browser.execute(() => {
+    return Array.from(document.querySelectorAll('.verse-text-container.ui-selected'))
+      .map(element => element.closest('.verse-box')?.querySelector('a.nav')?.name);
+  });
+  assert.include(result.join('|'), 'John 3:16');
+});
