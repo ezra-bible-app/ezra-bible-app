@@ -7,6 +7,36 @@ on:
       - published
 
 jobs:
+    build-win32-ci:
+        name: Build unsigned Windows installer
+        runs-on: windows-2025
+        if: github.event_name == 'push'
+        permissions:
+          contents: read
+        steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with:
+            node-version: '22.12.0'
+        - name: Install dependencies
+          run: npm install --arch=ia32
+          env:
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        - name: Generate commit info
+          run: npm run commit-info
+        - name: Prune dependencies
+          run: npx --no-install clean-modules -y
+        - name: Build unsigned installer
+          run: npm run build-win-eb -- --config.win.certificateSubjectName= --config.win.signAndEditExecutable=false
+          env:
+            CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        - name: Upload unsigned installer
+          uses: actions/upload-artifact@v4.6.2
+          with:
+            name: ezra-bible-app_win32_unsigned
+            path: release/packages/*Setup*.exe
+            if-no-files-found: error
+
     build-win32:
         name: Build Windows installer
         runs-on: [self-hosted-win10]
