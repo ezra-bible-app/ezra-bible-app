@@ -48,6 +48,15 @@ Have a look at the build instructions [here][build].
 
 [build]: https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions
 
+### Linux screenshots
+
+`npm run headless-screenshots` generates PNGs in `screenshots/` using Xvfb and
+the bundled KJV test module. Configure the window size, themes, passages, tags,
+and verse selection in `screenshots.json`. Currently the English KJV fixture is
+the only supported language and translation. Each image uses a fresh temporary
+test profile; it does not modify your application data. CI uploads the images
+as the `linux-screenshots` workflow artifact.
+
 ### Contribution Guidelines
 
 Have a look at the contribution guidelines [here][contributing].

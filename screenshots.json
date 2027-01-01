@@ -1,0 +1,19 @@
+{
+  "window": { "width": 1280, "height": 800 },
+  "languages": [
+    { "locale": "en", "translation": "KJV" }
+  ],
+  "themes": ["light", "dark"],
+  "screenshots": [
+    {
+      "name": "john-3",
+      "passage": "John.3",
+      "tags": "Love,Salvation,Light vs. Darkness",
+      "assign": "Love:John.3.16;Salvation:John.3.16,John.3.17;Light vs. Darkness:John.3.19,John.3.20,John.3.21",
+      "tagPanel": true,
+      "topVerse": "John.3.15",
+      "selectedVerse": "John.3.16",
+      "redLetters": false
+    }
+  ]
+}
