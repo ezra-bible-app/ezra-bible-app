@@ -156,7 +156,8 @@ module.exports = {
   testPathIgnorePatterns: [
     '/node_modules/',
     '/release/',
-    '<rootDir>/build_scripts/screenshots.test.js'
+    '<rootDir>/build_scripts/screenshots.test.js',
+    '<rootDir>/build_scripts/wdio_electron_cdp.test.js'
   ],
 
   // The regexp pattern or array of patterns that Jest uses to detect test files
