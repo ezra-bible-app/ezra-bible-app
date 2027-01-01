@@ -1,9 +1,6 @@
 name: Update Cordova submodule
 
 on:
-  push:
-    branches:
-      - master
   workflow_dispatch:
 
 permissions:
