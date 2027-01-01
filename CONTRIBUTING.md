@@ -8,8 +8,10 @@ Thank you for your interest in contributing to Ezra Bible App. Contributions inc
 - **Translations:** Add the locale, preserve product and SWORD-related names, and submit a pull request for review.
 - **Development:** Recompile Pug templates after editing them, and run the relevant unit or acceptance tests. Android production builds use Browserify and have additional constraints.
 
-Use Node.js 24.24.0 for development, as pinned in `.nvmrc`; the CI build and test
-workflows use this same version.
+Use Node.js 24.24.0 for development, as pinned in `.nvmrc` and used by most CI
+jobs. The 32-bit Windows package job and Ubuntu 24 screenshot job use Node.js
+22.22.2 because the native dependency build currently fails with Node 24 in
+those environments.
 
 `sanitize-html` is pinned to 2.17.5 because later releases use an ESM-only
 `htmlparser2` that Browserify cannot bundle and require Node.js 22.12 or later.
