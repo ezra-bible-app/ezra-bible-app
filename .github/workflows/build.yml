@@ -86,6 +86,50 @@ jobs:
             name: ezra-bible-app_win32_latest
             path: release\packages\ezra-bible-app_win32_setup_latest.exe
 
+    build-mac-ci:
+        name: Build unsigned macOS DMG (${{ matrix.arch }})
+        if: github.event_name == 'push'
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 40
+        permissions:
+          contents: read
+        strategy:
+          fail-fast: false
+          matrix:
+            include:
+              - arch: x64
+                runner: macos-15-intel
+              - arch: arm64
+                runner: macos-15
+        steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with:
+            node-version: '22.12.0'
+            architecture: ${{ matrix.arch }}
+        - name: Build
+          run: npm run build-mac-${{ matrix.arch }}
+        - name: Verify architecture and signing
+          shell: bash
+          run: |
+            app="release/Ezra Bible App-darwin-${{ matrix.arch }}/Ezra Bible App.app"
+            lipo -verify_arch "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}" "$app/Contents/MacOS/Ezra Bible App"
+            if signature=$(codesign -dv "$app" 2>&1); then
+              echo "$signature"
+              grep -q '^Signature=adhoc$' <<< "$signature"
+            else
+              echo "$signature"
+              grep -q 'not signed at all' <<< "$signature"
+            fi
+        - name: Create DMG
+          run: npm run dmg-mac-${{ matrix.arch }}
+        - name: Upload unsigned DMG
+          uses: actions/upload-artifact@v4.6.2
+          with:
+            name: ezra-bible-app_macos_${{ matrix.arch }}_unsigned
+            path: release/Ezra Bible App.dmg
+            if-no-files-found: error
+
     build-mac-x64:
         name: Build macOS DMG file (x64)
         runs-on: [macOS]
