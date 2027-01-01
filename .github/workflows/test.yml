@@ -5,7 +5,7 @@ on: push
 jobs:
     screenshots:
         name: Generate Linux screenshots
-        runs-on: ubuntu-22.04
+        runs-on: ubuntu-24.04
         timeout-minutes: 20
         env:
           JOBS: MAX
