@@ -1,6 +1,8 @@
 #!/bin/sh
 # This script triggers all the steps necessary for building and packaging Ezra Bible App on macOS.
 
+set -e
+
 # Set architecture from first argument, default to x64
 ARCH=${1:-x64}
 
