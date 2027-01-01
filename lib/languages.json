@@ -63770,5 +63770,11 @@
     "type": "living",
     "scope": "individual",
     "iso6393": "ncq"
+  },
+  "sty": {
+    "name": "Siberian Tatar",
+    "type": "living",
+    "scope": "individual",
+    "iso6393": "sty"
   }
 }
