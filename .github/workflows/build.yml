@@ -113,7 +113,7 @@ jobs:
           shell: bash
           run: |
             app="release/Ezra Bible App-darwin-${{ matrix.arch }}/Ezra Bible App.app"
-            lipo -verify_arch "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}" "$app/Contents/MacOS/Ezra Bible App"
+            lipo "$app/Contents/MacOS/Ezra Bible App" -verify_arch "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}"
             if signature=$(codesign -dv "$app" 2>&1); then
               echo "$signature"
               grep -q '^Signature=adhoc$' <<< "$signature"
