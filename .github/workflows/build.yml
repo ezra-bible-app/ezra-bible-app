@@ -17,7 +17,7 @@ jobs:
         - uses: actions/checkout@v4
         - uses: actions/setup-node@v4
           with:
-            node-version: '22.12.0'
+            node-version-file: .nvmrc
         - name: Install dependencies
           run: npm install --arch=ia32
           env:
@@ -59,7 +59,7 @@ jobs:
         - uses: actions/checkout@v4
         - uses: actions/setup-node@v4
           with:
-            node-version: '22.12.0'
+            node-version-file: .nvmrc
         - name: Remove docs folder
           run: Remove-Item -Recurse -Force docs
           shell: pwsh
@@ -105,7 +105,7 @@ jobs:
         - uses: actions/checkout@v4
         - uses: actions/setup-node@v4
           with:
-            node-version: '22.12.0'
+            node-version-file: .nvmrc
             architecture: ${{ matrix.arch }}
         - name: Build
           run: npm run build-mac-${{ matrix.arch }}
@@ -139,7 +139,7 @@ jobs:
         - uses: actions/checkout@v4
         - uses: actions/setup-node@v4
           with:
-            node-version: '22.12.0'
+            node-version-file: .nvmrc
             architecture: 'arm64'
         - name: Build
           run: npm run build-mac-x64
@@ -170,7 +170,7 @@ jobs:
         - uses: actions/checkout@v4
         - uses: actions/setup-node@v4
           with:
-            node-version: '22.12.0'
+            node-version-file: .nvmrc
             architecture: 'arm64'
         - name: Build
           run: npm run build-mac-arm64

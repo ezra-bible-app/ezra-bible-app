@@ -132,7 +132,7 @@ When working with translations or documentation, **do not translate**:
 ## Building and Testing
 
 ### Prerequisites
-- Node.js v18.x (compatibility with other versions not guaranteed)
+- Node.js v24.x (compatibility with other versions not guaranteed)
 - Platform-specific build tools (see the [build instructions](https://github.com/ezra-bible-app/ezra-bible-app/wiki/Build-instructions) for details)
 
 ### Testing Philosophy
