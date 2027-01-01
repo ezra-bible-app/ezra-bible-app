@@ -15,105 +15,18 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
+      - name: Check out Ezra Bible App
+        uses: actions/checkout@v4
+        with:
+          path: ezra-bible-app-repository
+
       - name: Check out Cordova development
         uses: actions/checkout@v4
         with:
           repository: ezra-bible-app/ezra-bible-app-cordova
           ref: development
           token: ${{ secrets.CORDOVA_REPO_TOKEN }}
+          path: cordova-repository
 
       - name: Update submodule and push
-        run: |
-          git submodule update --init ezra-bible-app
-          git -C ezra-bible-app fetch origin master
-          git -C ezra-bible-app checkout --detach FETCH_HEAD
-
-          node <<'NODE'
-          const fs = require('fs');
-
-          const appPackage = require('./ezra-bible-app/package.json');
-          const cordovaPackagePath = './www/nodejs-project/package.json';
-          const cordovaPackage = require(cordovaPackagePath);
-          const appVersion = appPackage.dependencies['node-sword-interface'];
-          const cordovaVersion = cordovaPackage.dependencies['node-sword-interface'];
-
-          function parseVersion(version) {
-            const match = version.match(/^[~^v=]?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
-
-            if (!match) {
-              throw new Error(`Unsupported node-sword-interface version: ${version}`);
-            }
-
-            return {
-              major: Number(match[1]),
-              minor: Number(match[2]),
-              patch: Number(match[3]),
-              prerelease: match[4] ? match[4].split('.') : []
-            };
-          }
-
-          function compareVersions(leftVersion, rightVersion) {
-            const left = parseVersion(leftVersion);
-            const right = parseVersion(rightVersion);
-
-            for (const part of ['major', 'minor', 'patch']) {
-              if (left[part] !== right[part]) {
-                return left[part] - right[part];
-              }
-            }
-
-            if (!left.prerelease.length || !right.prerelease.length) {
-              return right.prerelease.length - left.prerelease.length;
-            }
-
-            for (let index = 0; index < Math.max(left.prerelease.length, right.prerelease.length); index += 1) {
-              if (left.prerelease[index] === undefined) {
-                return -1;
-              }
-
-              if (right.prerelease[index] === undefined) {
-                return 1;
-              }
-
-              const leftIdentifier = left.prerelease[index];
-              const rightIdentifier = right.prerelease[index];
-              const leftNumeric = /^\d+$/.test(leftIdentifier);
-              const rightNumeric = /^\d+$/.test(rightIdentifier);
-
-              if (leftIdentifier !== rightIdentifier) {
-                if (leftNumeric && rightNumeric) {
-                  return Number(leftIdentifier) - Number(rightIdentifier);
-                }
-
-                if (leftNumeric !== rightNumeric) {
-                  return leftNumeric ? -1 : 1;
-                }
-
-                return leftIdentifier < rightIdentifier ? -1 : 1;
-              }
-            }
-
-            return 0;
-          }
-
-          if (compareVersions(appVersion, cordovaVersion) > 0) {
-            cordovaPackage.dependencies['node-sword-interface'] = appVersion;
-            fs.writeFileSync(cordovaPackagePath, `${JSON.stringify(cordovaPackage, null, 2)}\n`);
-            console.log(`Updated Cordova node-sword-interface to ${appVersion}.`);
-          } else {
-            console.log(`Cordova node-sword-interface is already at ${cordovaVersion} or newer.`);
-          }
-          NODE
-
-          git add ezra-bible-app
-          git add www/nodejs-project/package.json
-
-          if git diff --cached --quiet; then
-            echo "Submodule is already up to date."
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update Ezra Bible App submodule"
-          git push origin HEAD:development
+        run: bash ezra-bible-app-repository/build_scripts/update-cordova-submodule.sh cordova-repository
