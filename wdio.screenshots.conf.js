@@ -25,8 +25,23 @@ if (!process.env.EZRA_SCREENSHOT || !process.env.XDG_CONFIG_HOME) {
   throw new Error('Run screenshots through npm run screenshots, not this configuration directly.');
 }
 
+const capabilities = base.capabilities.map(capability => {
+  const serviceOptions = capability['wdio:electronServiceOptions'];
+  return {
+    ...capability,
+    'wdio:electronServiceOptions': {
+      ...serviceOptions,
+      appArgs: [
+        ...serviceOptions.appArgs,
+        ...(process.env.EZRA_SCREENSHOT_DISABLE_SANDBOX === 'true' ? ['--no-sandbox'] : [])
+      ]
+    }
+  };
+});
+
 exports.config = {
   ...base,
+  capabilities,
   specs: ['./features/screenshots/capture.js'],
   framework: 'mocha',
   mochaOpts: { timeout: 180000 },
