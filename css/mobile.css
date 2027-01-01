@@ -121,9 +121,17 @@ Librem 5/Pinephone etc.
   }
 
   .fullscreen-button {
-    top: 0.6em;
-    right: 0.4em;
-    padding: 0.3em 0.4em;
+    top: 0.75em;
+    right: 0.5em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.2em;
+    padding: 0 0.5em;
+    font-size: 1em;
+  }
+
+  .fullscreen-button > i {
     font-size: 1.25em;
   }
 
@@ -316,6 +324,13 @@ html.android-window-insets body.Android.keyboard-shown #app-container {
 @media screen and (max-aspect-ratio: 13/10) and (min-width: 451px) and (max-width: 600px) {
   html.android-window-insets body.Android.fullscreen:not(.keyboard-shown) #app-container {
     padding-bottom: 0.7em !important;
+  }
+}
+
+@media screen and (max-width: 450px), screen and (max-width: 600px) and (max-height: 450px) {
+  .fullscreen-button {
+    padding-top: 1px;
+    padding-bottom: 1px;
   }
 }
 
