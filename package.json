@@ -21,6 +21,8 @@
     "full-test": "npm run wdio",
     "headless-test": "xvfb-run -a npm run wdio",
     "headless-test-startup-profile": "xvfb-run -a npm run wdio:startup-profile",
+    "screenshots": "node build_scripts/check_wdio_node.js && node build_scripts/screenshots.js",
+    "headless-screenshots": "xvfb-run -a -s '-screen 0 1600x1200x24' npm run screenshots",
     "compile-pug": "pug --client --no-debug --pretty -n verseListTemplate app/templates/verse_list.pug",
     "add-github-workspace-to-safe-git-dirs": "git config --global --add safe.directory /github/workspace",
     "commit-info": "git-to-json --dir app --name commit_info",

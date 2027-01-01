@@ -13,6 +13,7 @@ strongs_todo.txt
 complexity_metrics.html
 /test_*.*
 /test_screenshots
+/screenshots
 /dist
 chromedriverlog.txt
 .wdio/session/
