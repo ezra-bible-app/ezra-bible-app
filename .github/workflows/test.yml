@@ -19,8 +19,8 @@ jobs:
           run: sudo apt update && sudo apt install -y libcurl4-gnutls-dev xvfb subversion
         - name: Install node dependencies and build native modules
           run: npm install
-        - name: Check screenshot configuration
-          run: node --test build_scripts/screenshots.test.js
+        - name: Check screenshot configuration and Electron service workaround
+          run: node --test build_scripts/screenshots.test.js build_scripts/wdio_electron_cdp.test.js
         - name: Generate screenshots
           env:
             EZRA_SCREENSHOT_DISABLE_SANDBOX: 'true'

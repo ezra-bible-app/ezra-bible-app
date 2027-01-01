@@ -32,12 +32,11 @@ Before({ timeout: 80000 }, async function () {
 });
 
 After("@reset-book-loading-mode-after-scenario", async function() {
-  var verseListTabs = await appHelper.getWebClient().$('#verse-list-tabs-1');
-  var menuButton = await verseListTabs.$('.display-options-button');
-  await menuButton.click();
-  await appHelper.sleep();
-
-  await uiHelper.setBookLoadingOption("Open books completely");
+  await appHelper.getWebClient().execute(async () => {
+    const value = 'open-complete-book';
+    await ipcSettings.set('bookLoadingMode', value);
+    document.getElementById('bookLoadingModeOption').updateSelectedValue(value, false);
+  });
 });
 
 After("@remove-last-tag-after-scenario", async function() {

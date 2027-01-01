@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs-extra');
 const os = require('os');
 const { execFileSync } = require('child_process');
+const { retryCollectedOriginalApi } = require('./build_scripts/wdio_electron_cdp');
 
 process.env.EZRA_TESTING = 'true';
 
@@ -228,6 +229,10 @@ exports.config = {
             fs.ensureDirSync(swordDir);
             execFileSync('tar', ['-xzf', path.join(__dirname, 'features', 'resources', 'kjv.tar.gz'), '-C', swordDir]);
         }
+    },
+    beforeSession: async function () {
+        const { CdpBridge } = await import('@wdio/native-cdp-bridge');
+        retryCollectedOriginalApi(CdpBridge);
     },
     /**
      * Gets executed before a worker process is spawned and can be used to initialize specific service
