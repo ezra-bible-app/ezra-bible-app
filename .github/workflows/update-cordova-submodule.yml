@@ -20,11 +20,11 @@ jobs:
         with:
           path: ezra-bible-app-repository
 
-      - name: Check out Cordova development
+      - name: Check out Cordova master
         uses: actions/checkout@v4
         with:
           repository: ezra-bible-app/ezra-bible-app-cordova
-          ref: development
+          ref: master
           token: ${{ secrets.CORDOVA_REPO_TOKEN }}
           path: cordova-repository
 

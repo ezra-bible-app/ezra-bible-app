@@ -45,4 +45,4 @@ fi
 git -C "$cordova_repository" config user.name "github-actions[bot]"
 git -C "$cordova_repository" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git -C "$cordova_repository" commit -m "Update Ezra Bible App submodule"
-git -C "$cordova_repository" push origin HEAD:development
+git -C "$cordova_repository" push origin HEAD:master
