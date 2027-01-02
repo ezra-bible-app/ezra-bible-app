@@ -29,6 +29,7 @@
     "postinstall": "npm run compile-pug",
     "rebuild": "electron-rebuild -f -w node-sword-interface -v 34.5.8",
     "rebuild-nsi": "electron-rebuild -f -o node-sword-interface -v 34.5.8",
+    "create-db": "node build_scripts/create_database.js",
     "migrate-db": "sequelize db:migrate",
     "uninstall-strongs": "node build_scripts/uninstall_strongs.js",
     "purge-build-artifacts": "./build_scripts/purge_build_artifacts.sh",

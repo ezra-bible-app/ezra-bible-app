@@ -13,6 +13,11 @@ jobs. The 32-bit Windows package job and Ubuntu 24 screenshot job use Node.js
 22.22.2 because the native dependency build currently fails with Node 24 in
 those environments.
 
+To create a fresh database from migrations and the original Bible books seed,
+run `npm run create-db -- /path/to/new/ezra.sqlite`. The target file must not
+already exist. If creation fails after the file is created, it may be incomplete.
+This command does not modify the bundled database or an existing user database.
+
 `sanitize-html` is pinned to 2.17.5 because later releases use an ESM-only
 `htmlparser2` that Browserify cannot bundle and require Node.js 22.12 or later.
 This temporary pin has known security advisories, including advisories against
