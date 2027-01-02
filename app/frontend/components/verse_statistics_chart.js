@@ -145,6 +145,24 @@ class VerseStatisticsChart {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: {
+          onComplete: () => {
+            const canvas = chartElement[0];
+            if (!canvas || !canvas.isConnected || !canvas.width || !canvas.height) return;
+            const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+            let hasDrawing = false;
+            for (let index = 3; index < pixels.length; index += 4) {
+              if (pixels[index] !== 0) {
+                hasDrawing = true;
+                break;
+              }
+            }
+            if (!hasDrawing) return;
+            const label = i18n.t('bible-browser.verse-statistics-chart', { defaultValue: 'Verse statistics chart' });
+            canvas.setAttribute('role', 'img');
+            canvas.setAttribute('aria-label', `${label}: ${numberOfBooks}`);
+          }
+        },
         legend: {
           display: false
         },
