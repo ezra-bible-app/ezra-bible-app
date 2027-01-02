@@ -25,14 +25,13 @@ const cordovaPackagePath = path.join(cordovaRepository, 'www', 'nodejs-project',
 
 const appPackage = JSON.parse(fs.readFileSync(appPackagePath, 'utf8'));
 const cordovaPackage = JSON.parse(fs.readFileSync(cordovaPackagePath, 'utf8'));
-const appVersion = appPackage.dependencies['node-sword-interface'];
-const cordovaVersion = cordovaPackage.dependencies['node-sword-interface'];
 
-function parseVersion(version) {
-  const semanticVersion = version.match(/^[~^v=]?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
+function parseVersion(version, dependency) {
+  const semanticVersion = typeof version === 'string' &&
+    version.match(/^[~^v=]?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
 
   if (!semanticVersion) {
-    throw new Error(`Unsupported node-sword-interface version: ${version}`);
+    throw new Error(`Unsupported ${dependency} version: ${version}`);
   }
 
   return {
@@ -43,9 +42,9 @@ function parseVersion(version) {
   };
 }
 
-function compareVersions(leftVersion, rightVersion) {
-  const left = parseVersion(leftVersion);
-  const right = parseVersion(rightVersion);
+function compareVersions(leftVersion, rightVersion, dependency) {
+  const left = parseVersion(leftVersion, dependency);
+  const right = parseVersion(rightVersion, dependency);
 
   for (const part of ['major', 'minor', 'patch']) {
     if (left[part] !== right[part]) {
@@ -87,10 +86,21 @@ function compareVersions(leftVersion, rightVersion) {
   return 0;
 }
 
-if (compareVersions(appVersion, cordovaVersion) > 0) {
-  cordovaPackage.dependencies['node-sword-interface'] = appVersion;
+let updated = false;
+
+for (const dependency of ['node-sword-interface', 'node-bible-sync']) {
+  const appVersion = appPackage.dependencies[dependency];
+  const cordovaVersion = cordovaPackage.dependencies[dependency];
+
+  if (compareVersions(appVersion, cordovaVersion, dependency) > 0) {
+    cordovaPackage.dependencies[dependency] = appVersion;
+    updated = true;
+    console.log(`Updated Cordova ${dependency} to ${appVersion}.`);
+  } else {
+    console.log(`Cordova ${dependency} is already at ${cordovaVersion} or newer.`);
+  }
+}
+
+if (updated) {
   fs.writeFileSync(cordovaPackagePath, `${JSON.stringify(cordovaPackage, null, 2)}\n`);
-  console.log(`Updated Cordova node-sword-interface to ${appVersion}.`);
-} else {
-  console.log(`Cordova node-sword-interface is already at ${cordovaVersion} or newer.`);
 }
