@@ -49,8 +49,13 @@ async function createDatabase(databasePath) {
       }
     });
 
+    umzug.on('migrating', name => console.log(`Applying migration: ${name}`));
+
+    console.log('Creating initial database tables...');
     await umzug.up({ to: '20180408211048-create-bible-book.js' });
+    console.log('Seeding the original Bible books...');
     await seedBibleBooks.up(queryInterface, Sequelize);
+    console.log('Applying remaining migrations...');
     await umzug.up();
   } finally {
     await sequelize.close();
