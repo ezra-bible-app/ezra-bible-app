@@ -20,6 +20,10 @@ jobs:
         with:
           path: ezra-bible-app-repository
 
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: ezra-bible-app-repository/.nvmrc
+
       - name: Check out Cordova master
         uses: actions/checkout@v4
         with:
