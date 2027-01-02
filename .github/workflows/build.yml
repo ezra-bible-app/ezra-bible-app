@@ -102,8 +102,8 @@ jobs:
               - arch: arm64
                 runner: macos-15
         steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-node@v4
+        - uses: actions/checkout@v5
+        - uses: actions/setup-node@v5
           with:
             node-version-file: .nvmrc
             architecture: ${{ matrix.arch }}
@@ -124,7 +124,7 @@ jobs:
         - name: Create DMG
           run: npm run dmg-mac-${{ matrix.arch }}
         - name: Upload unsigned DMG
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_macos_${{ matrix.arch }}_unsigned
             path: release/Ezra Bible App.dmg
@@ -136,8 +136,8 @@ jobs:
         if: github.event_name == 'release'
         timeout-minutes: 40
         steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-node@v4
+        - uses: actions/checkout@v5
+        - uses: actions/setup-node@v5
           with:
             node-version-file: .nvmrc
             architecture: 'arm64'
@@ -156,7 +156,7 @@ jobs:
         - name: Rename DMG
           run: mv "release/Ezra Bible App".dmg release/ezra-bible-app-x64.dmg
         - name: Upload dmg
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_macos_x64_latest
             path: release/ezra-bible-app-x64.dmg
@@ -167,8 +167,8 @@ jobs:
         if: github.event_name == 'release'
         timeout-minutes: 40
         steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-node@v4
+        - uses: actions/checkout@v5
+        - uses: actions/setup-node@v5
           with:
             node-version-file: .nvmrc
             architecture: 'arm64'
@@ -187,7 +187,7 @@ jobs:
         - name: Rename DMG
           run: mv "release/Ezra Bible App".dmg release/ezra-bible-app-arm64.dmg
         - name: Upload dmg
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_macos_arm64_latest
             path: release/ezra-bible-app-arm64.dmg
@@ -196,13 +196,13 @@ jobs:
       name: Build Ubuntu 20.04 package
       runs-on: ubuntu-latest
       steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build
         uses: ./.github/actions/build_ubuntu2004
         env:
           SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       - name: Upload deb file
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v6
         with:
           name: ezra-bible-app_ubuntu2004_latest
           path: ezra-bible-app_latest.deb
@@ -211,13 +211,13 @@ jobs:
       name: Build Ubuntu 22.04 package
       runs-on: ubuntu-latest
       steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build
         uses: ./.github/actions/build_ubuntu2204
         env:
           SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       - name: Upload deb file
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v6
         with:
           name: ezra-bible-app_ubuntu2204_latest
           path: ezra-bible-app_latest.deb
@@ -226,13 +226,13 @@ jobs:
       name: Build Ubuntu 24.04 package
       runs-on: ubuntu-latest
       steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build
         uses: ./.github/actions/build_ubuntu2404
         env:
           SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       - name: Upload deb file
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v6
         with:
           name: ezra-bible-app_ubuntu2404_latest
           path: ezra-bible-app_latest.deb
@@ -241,13 +241,13 @@ jobs:
       name: Build Ubuntu 26.04 package
       runs-on: ubuntu-latest
       steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build
         uses: ./.github/actions/build_ubuntu2604
         env:
           SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       - name: Upload deb file
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v6
         with:
           name: ezra-bible-app_ubuntu2604_latest
           path: ezra-bible-app_latest.deb
@@ -257,13 +257,13 @@ jobs:
         name: Build Debian 12 package
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
         - name: Build
           uses: ./.github/actions/build_bookworm
           env:
             SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         - name: Upload deb file
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_debian12_latest
             path: ezra-bible-app_latest.deb
@@ -272,13 +272,13 @@ jobs:
         name: Build Debian 13 package
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
         - name: Build
           uses: ./.github/actions/build_trixie
           env:
             SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         - name: Upload deb file
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_debian13_latest
             path: ezra-bible-app_latest.deb
@@ -287,7 +287,7 @@ jobs:
         name: Build Fedora 35 package
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
         - name: Build
           uses: ./.github/actions/build_fedora35
           env:
@@ -304,7 +304,7 @@ jobs:
         - name: Rename package
           run: mv release/packages/*.rpm $GITHUB_WORKSPACE/ezra-bible-app_latest.rpm
         - name: Upload rpm file
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_fedora35_latest
             path: ezra-bible-app_latest.rpm
@@ -313,7 +313,7 @@ jobs:
         name: Build Fedora 37 package
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
         - name: Build
           uses: ./.github/actions/build_fedora37
           env:
@@ -330,7 +330,7 @@ jobs:
         - name: Rename package
           run: mv release/packages/*.rpm $GITHUB_WORKSPACE/ezra-bible-app_latest.rpm
         - name: Upload rpm file
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_fedora37_latest
             path: ezra-bible-app_latest.rpm
@@ -339,13 +339,13 @@ jobs:
         name: Build Fedora 45 package
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
         - name: Build
           uses: ./.github/actions/build_fedora45
           env:
             SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         - name: Upload rpm file
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_fedora45_latest
             path: ezra-bible-app_latest.rpm
@@ -355,13 +355,13 @@ jobs:
         name: Build CentOS 9 package
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
         - name: Build
           uses: ./.github/actions/build_centos9
           env:
             SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         - name: Upload rpm file
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_centos9_latest
             path: ezra-bible-app_latest.rpm
@@ -370,13 +370,13 @@ jobs:
         name: Build openSUSE Leap 16.1 package
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
         - name: Build
           uses: ./.github/actions/build_opensuseleap16.1
           env:
             SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         - name: Upload rpm file
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_opensuse_leap_16.1_latest
             path: ezra-bible-app_latest.rpm
@@ -398,7 +398,7 @@ jobs:
         env:
           FLATPAK_ARCH: ${{ matrix.arch }}
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
           with:
             persist-credentials: false
         - name: Install Flatpak SDK and runtime
@@ -415,7 +415,7 @@ jobs:
             flatpak install --user --noninteractive -y "release/flatpak/ezra-bible-app-$FLATPAK_ARCH.flatpak"
             timeout 60s bash build_scripts/linux/flatpak/smoke-test.sh "$FLATPAK_ARCH"
         - name: Upload Flatpak bundle
-          uses: actions/upload-artifact@v4.6.2
+          uses: actions/upload-artifact@v6
           with:
             name: ezra-bible-app_flatpak_${{ matrix.arch }}_latest
             path: release/flatpak/ezra-bible-app-${{ matrix.arch }}.flatpak
@@ -435,91 +435,91 @@ jobs:
 
       steps:
       - name: Download win32 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_win32_latest
           path: ezra-bible-app_win32_latest
 
       - name: Download macOS x64 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_macos_x64_latest
           path: ezra-bible-app_macos_x64_latest
 
       - name: Download macOS arm64 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_macos_arm64_latest
           path: ezra-bible-app_macos_arm64_latest
 
       - name: Download ubuntu-2004 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_ubuntu2004_latest
           path: ezra-bible-app_ubuntu2004_latest
 
       - name: Download ubuntu-2204 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_ubuntu2204_latest
           path: ezra-bible-app_ubuntu2204_latest
 
       - name: Download ubuntu-2404 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_ubuntu2404_latest
           path: ezra-bible-app_ubuntu2404_latest
 
       - name: Download ubuntu-2604 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_ubuntu2604_latest
           path: ezra-bible-app_ubuntu2604_latest
 
       - name: Download debian12 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_debian12_latest
           path: ezra-bible-app_debian12_latest
       
       - name: Download debian13 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_debian13_latest
           path: ezra-bible-app_debian13_latest
       
       - name: Download fedora35 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_fedora35_latest
           path: ezra-bible-app_fedora35_latest
 
       - name: Download fedora37 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_fedora37_latest
           path: ezra-bible-app_fedora37_latest
 
       - name: Download fedora45 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_fedora45_latest
           path: ezra-bible-app_fedora45_latest
 
       - name: Download centos9 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_centos9_latest
           path: ezra-bible-app_centos9_latest
 
       - name: Download opensuse leap 16.1 package
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           name: ezra-bible-app_opensuse_leap_16.1_latest
           path: ezra-bible-app_opensuse_leap_16.1_latest
 
       - name: Download Flatpak bundles
-        uses: actions/download-artifact@v4.1.8
+        uses: actions/download-artifact@v7
         with:
           pattern: ezra-bible-app_flatpak_*_latest
           path: flatpak-artifacts
@@ -551,7 +551,7 @@ jobs:
           done
 
       - name: Publish artifacts
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: packages/*.*
